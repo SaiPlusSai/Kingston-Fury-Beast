@@ -19,9 +19,11 @@ class DynamoDbService {
     this.client = getDynamoDbDocClient();
   }
 
-  async get(tableName, key) {
+  async get(tableName, key, { consistentRead } = {}) {
     try {
-      const result = await this.client.send(new GetCommand({ TableName: tableName, Key: key }));
+      const result = await this.client.send(
+        new GetCommand({ TableName: tableName, Key: key, ConsistentRead: consistentRead }),
+      );
       return result.Item || null;
     } catch (error) {
       logger.error('DynamoDB get failed', { tableName, error: error.message });
@@ -29,11 +31,18 @@ class DynamoDbService {
     }
   }
 
-  async put(tableName, item) {
+  async put(tableName, item, onlyIfAbsent) {
     try {
-      await this.client.send(new PutCommand({ TableName: tableName, Item: item }));
+      const condition = onlyIfAbsent
+        ? {
+            ConditionExpression: 'attribute_not_exists(#id)',
+            ExpressionAttributeNames: { '#id': onlyIfAbsent },
+          }
+        : {};
+      await this.client.send(new PutCommand({ TableName: tableName, Item: item, ...condition }));
       return item;
     } catch (error) {
+      if (onlyIfAbsent && error.name === 'ConditionalCheckFailedException') return null;
       logger.error('DynamoDB put failed', { tableName, error: error.message });
       throw new AppError('Database write failed', HTTP_STATUS.SERVICE_UNAVAILABLE, 'AWS_SERVICE_ERROR');
     }

@@ -6,12 +6,16 @@ class ReportRepository extends BaseRepository {
     super(tableNames.reports);
   }
 
-  async findById(reportId) {
-    return super.findById('reportId', reportId);
+  async findById(reportId, options) {
+    return super.findById('reportId', reportId, options);
   }
 
   async create(report) {
     return this.save(report);
+  }
+
+  async createIfAbsent(report) {
+    return this.save(report, 'reportId');
   }
 
   async update(reportId, updates) {
