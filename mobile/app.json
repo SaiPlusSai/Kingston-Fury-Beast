@@ -5,7 +5,24 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "HALO usa tu ubicación para situar un incidente."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "HALO usa la cámara para tomar fotos de evidencia.",
+          "photosPermission": "HALO accede a las fotos que eliges como evidencia.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-secure-store"
+    ],
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
@@ -13,9 +30,13 @@
     },
     "ios": {
       "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "HALO usa tu ubicación para situar un incidente."
+      },
       "bundleIdentifier": "com.kingstonfurybeast.halo"
     },
     "android": {
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0F172A"
