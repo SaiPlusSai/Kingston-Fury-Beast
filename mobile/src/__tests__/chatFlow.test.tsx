@@ -1,0 +1,101 @@
+import React from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AppState } from 'react-native';
+import type { Client } from '../api/client';
+import { ChatScreen } from '../screens/ChatScreen';
+import { useChatStore } from '../store/useChatStore';
+
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => require('crypto').randomUUID(),
+}));
+jest.mock('../api/client', () => ({ wsUrl: 'wss://test.example/dev' }));
+
+class MockSocket {
+  static OPEN = 1;
+  static instances: MockSocket[] = [];
+  readyState = 0;
+  send = jest.fn();
+  onopen?: () => void;
+  onmessage?: (message: { data: string }) => void;
+  onclose?: () => void;
+
+  constructor(
+    readonly url: string,
+    readonly protocols: undefined,
+    readonly options: unknown
+  ) {
+    MockSocket.instances.push(this);
+  }
+
+  open() {
+    this.readyState = 1;
+    this.onopen?.();
+  }
+  close() {
+    this.readyState = 3;
+    this.onclose?.();
+  }
+  receive(frame: unknown) {
+    this.onmessage?.({ data: JSON.stringify(frame) });
+  }
+}
+
+test('authenticates, handles quick replies and heartbeat, and retains history after reconnection', () => {
+  jest.useFakeTimers();
+  const originalSocket = global.WebSocket;
+  const previousState = AppState.currentState;
+  AppState.currentState = 'active';
+  global.WebSocket = MockSocket as unknown as typeof WebSocket;
+  const client = {
+    token: () => 'test-token',
+    refresh: jest.fn(async () => 'refreshed'),
+  } as unknown as Client;
+  try {
+    const { unmount } = render(<ChatScreen client={client} online />);
+    const first = MockSocket.instances[0];
+    expect(first.url).toBe('wss://test.example/dev');
+    expect(first.options).toEqual({
+      headers: { Authorization: 'Bearer test-token' },
+    });
+    act(() => first.open());
+    fireEvent.press(screen.getByText('Ayuda'));
+    expect(first.send).toHaveBeenCalledWith(
+      JSON.stringify({ action: 'sendMessage', text: 'Ayuda' })
+    );
+    expect(screen.getByText('HALO está escribiendo…')).toBeTruthy();
+    act(() =>
+      first.receive({
+        type: 'message',
+        text: 'Opciones disponibles',
+        suggestedActions: ['Consultar estado'],
+      })
+    );
+    expect(screen.getByText('Opciones disponibles')).toBeTruthy();
+    fireEvent.press(screen.getByText('Consultar estado'));
+    expect(first.send).toHaveBeenLastCalledWith(
+      JSON.stringify({ action: 'sendMessage', text: 'Consultar estado' })
+    );
+    act(() =>
+      first.receive({ type: 'message', text: 'Indica tu código de reporte' })
+    );
+    act(() => jest.advanceTimersByTime(30000));
+    expect(first.send).toHaveBeenLastCalledWith(
+      JSON.stringify({ action: 'ping' })
+    );
+    act(() => first.receive({ type: 'pong' }));
+    act(() => first.close());
+    act(() => {
+      jest.advanceTimersByTime(1500);
+    });
+    const second = MockSocket.instances[1];
+    act(() => second.open());
+    expect(screen.getByText('Opciones disponibles')).toBeTruthy();
+    expect(screen.getByText('Conectado')).toBeTruthy();
+    unmount();
+  } finally {
+    global.WebSocket = originalSocket;
+    AppState.currentState = previousState;
+    useChatStore.getState().reset();
+    jest.useRealTimers();
+  }
+});
