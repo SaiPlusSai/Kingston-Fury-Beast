@@ -1,6 +1,6 @@
 # Tareas de Implementación: Dashboard y Mapa (Sprint 3)
 
-Todas las tareas corresponden al Sprint 3 y se encuentran en estado planificado (`- [ ]`), pendientes de aprobación para su implementación.
+Esta lista conserva la numeraci?n t?cnica original. La asignaci?n por sprint del equipo se consulta en ClickUp.
 
 ---
 
@@ -9,7 +9,7 @@ Todas las tareas corresponden al Sprint 3 y se encuentran en estado planificado 
 - [ ] **T-MOB-3.1:** Configurar `expo-location` y `react-native-maps` en `mobile/app.json`, declarando permisos de ubicación en primer plano y claves de API necesarias.
   - **Verificación:** `npx expo config --type public` valida los plugins y permisos configurados sin errores.
 
-- [ ] **T-MOB-3.2:** Implementar el hook `useUserLocation.ts` para solicitar permisos y obtener la posición actual con alta precisión, gestionando errores y coordenadas por defecto.
+- [x] **T-MOB-3.2:** Implementar el hook `useUserLocation.ts` para solicitar permisos y obtener la posición actual con alta precisión, gestionando errores y coordenadas por defecto.
   - **Verificación:** Prueba unitaria con mock de `expo-location` valida el flujo de permisos concedidos y denegados.
 
 ## Fase 2: Componentes del Dashboard

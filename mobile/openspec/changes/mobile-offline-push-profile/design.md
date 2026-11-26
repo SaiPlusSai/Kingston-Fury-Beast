@@ -23,7 +23,9 @@
 
 ### ADR-MOB-011: Cifrado Local de Borradores Sensibles
 - **Contexto**: Un dispositivo extraviado no debe exponer descripciones ni coordenadas geográficas de reportes sin enviar (RNF-MOB-013).
-- **Decisión**: Los borradores offline almacenados en `AsyncStorage` se cifran usando una clave simétrica derivada protegida en `expo-secure-store`.
+- **Decisión**: Los borradores offline se cifran con una clave por instalación protegida en `expo-secure-store`.
+
+Los metadatos del borrador y sus fotos se cifran con AES-GCM y una clave aleatoria guardada en SecureStore. AsyncStorage conserva los metadatos y el almacenamiento privado conserva las fotos cifradas. Cada borrador reutiliza su UUID v4 como `clientRequestId` de `POST /api/reports`. DynamoDB guarda el reporte mediante una escritura condicional y la API devuelve el mismo reporte si la cuenta reintenta con ese identificador.
 
 ---
 

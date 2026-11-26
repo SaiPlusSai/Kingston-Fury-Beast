@@ -26,7 +26,7 @@ rules:
     - Especificar qué componentes nativos o librerías se incorporan
     - Citar la trazabilidad con los contratos de API del OpenSpec raíz
   specs:
-    - Seguir el formato OpenSpec delta: Purpose, ADDED Requirements, ### Requirement: ..., #### Scenario: ...
+    - "Seguir el formato OpenSpec delta: Purpose, ADDED Requirements, ### Requirement: ..., #### Scenario: ..."
     - Incluir escenarios con sintaxis WHEN/THEN explícita
     - Describir flujos de usuario móvil, estados de pantalla y manejo de errores
   design:
