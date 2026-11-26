@@ -1,6 +1,6 @@
 # Tareas de Implementación: Push, Offline y Perfil (Sprint 7)
 
-Todas las tareas corresponden al Sprint 7 y se encuentran en estado planificado (`- [ ]`), pendientes de aprobación para su implementación.
+Esta lista conserva la numeraci?n t?cnica original. La asignaci?n por sprint del equipo se consulta en ClickUp.
 
 ---
 
@@ -17,10 +17,10 @@ Todas las tareas corresponden al Sprint 7 y se encuentran en estado planificado 
 
 ## Fase 2: Resiliencia Offline
 
-- [ ] **T-MOB-7.4:** Configurar `@react-native-community/netinfo` e implementar el hook `useNetworkStatus.ts` para detectar conectividad en tiempo real.
+- [x] **T-MOB-7.4:** Configurar `@react-native-community/netinfo` e implementar el hook `useNetworkStatus.ts` para detectar conectividad en tiempo real.
   - **Verificación:** Prueba unitaria con mock de NetInfo verifica la detección de estados online/offline.
 
-- [ ] **T-MOB-7.5:** Implementar el gestor de borradores `offlineSyncService.ts` con almacenamiento cifrado en `AsyncStorage` y sincronización automática.
+- [x] **T-MOB-7.5:** Implementar el gestor de borradores `offlineSyncService.ts` con almacenamiento cifrado en `AsyncStorage` y sincronización automática.
   - **Verificación:** Prueba unitaria simula la transición offline-online y el vaciado exitoso de la cola de reportes pendientes.
 
 ## Fase 3: Pantalla de Perfil

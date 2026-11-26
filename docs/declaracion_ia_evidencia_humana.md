@@ -62,6 +62,10 @@ A continuación se documentan las intervenciones humanas críticas donde el equi
 
 ## 4. Estándar de Pull Request: Checklist Obligatorio de Validación Humana
 
+**Aporte del Sprint 3 móvil (26/11/2026).** Codex comparó las tareas MOB-04, MOB-06, MOB-10 y MOB-12 con la rama `chris` e implementó GPS, evidencia fotográfica con carga directa a S3, chat WebSocket y la cola cifrada de reportes. También añadió validación del identificador de solicitud y escritura condicional en DynamoDB para evitar reportes duplicados por reintentos. La revisión humana y la prueba en dispositivo quedan pendientes.
+
+Las fechas de autor del 5 al 26 de noviembre se asignaron retrospectivamente al organizar los commits del sprint. Las fechas de creación registran cuándo se generaron los commits.
+
 Para garantizar que ningún commit ingrese a la rama principal sin verificación demostrable, todos los Pull Requests deben incluir la siguiente sección completada:
 
 ```markdown
