@@ -1,18 +1,20 @@
 # Tareas de Implementación: Autenticación y Navegación (Sprint 2)
 
-Todas las tareas corresponden al Sprint 2 y se encuentran en estado planificado (`- [ ]`), pendientes de aprobación para su implementación.
+Las fases agrupan tareas de navegación, almacenamiento y pantallas de autenticación. Cada casilla registra el avance de su tarea.
 
 ---
 
 ## Fase 1: Arquitectura de Navegación y Tipos
 
-- [ ] **T-MOB-2.1:** Configurar dependencias de navegación (`@react-navigation/native`, `@react-navigation/native-stack`, `@react-navigation/bottom-tabs`, `react-native-screens`, `react-native-safe-area-context`) e implementar el sistema de tipos de rutas (`types/navigation.ts`).
+**MOB-01 implementada.** La aprobación de ARCH-04 se confirmó mediante la evidencia EC2 comunicada por el desarrollador. Tipado, lint, exportación Android y las cinco comprobaciones automatizadas de navegación pasaron. El [registro de entrega](../../../../docs/roadmap_sprint_3_4_auditoria.md#entrega-de-mob-01) detalla las comprobaciones y la revisión pendiente.
+
+- [x] **T-MOB-2.1:** Configurar dependencias de navegación (`@react-navigation/native`, `@react-navigation/native-stack`, `@react-navigation/bottom-tabs`, `react-native-screens`, `react-native-safe-area-context`) e implementar el sistema de tipos de rutas (`types/navigation.ts`).
   - **Verificación:** `npx tsc --noEmit` ejecuta sin errores de resolución de tipos de rutas.
 
-- [ ] **T-MOB-2.2:** Implementar `RootNavigator.tsx` con navegación condicional basada en el estado de autenticación (`SplashScreen`, `AuthStack`, `MainTabs`).
+- [x] **T-MOB-2.2:** Implementar `RootNavigator.tsx` con navegación condicional basada en el estado de autenticación (`SplashScreen`, `AuthStack`, `MainTabs`).
   - **Verificación:** `npx expo export --platform android` resuelve la estructura de navegación sin errores de importación.
 
-- [ ] **T-MOB-2.3:** Implementar `MainTabs.tsx` con la barra de navegación inferior de 5 pestañas e iconos adaptativos para Home, MyReports, CreateReport, Chat y Profile.
+- [x] **T-MOB-2.3:** Implementar `MainTabs.tsx` con la barra de navegación inferior de 5 pestañas e iconos adaptativos para Home, MyReports, CreateReport, Chat y Profile.
   - **Verificación:** `npx tsc --noEmit` y `npm run lint` validan la barra de navegación sin violaciones de diseño.
 
 ## Fase 2: Almacenamiento Seguro y Cliente HTTP

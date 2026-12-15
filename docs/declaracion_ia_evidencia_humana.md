@@ -62,6 +62,10 @@ A continuación se documentan las intervenciones humanas críticas donde el equi
 
 ## 4. Estándar de Pull Request: Checklist Obligatorio de Validación Humana
 
+**Aporte de Codex del 15/12/2026.** Auditó el roadmap móvil de los sprints 3 y 4, contrastó la rama `sergio` con los commits de `origin/chris` y ejecutó las validaciones OpenSpec de ambas raíces. Los resultados y el bloqueo de MOB-01 constan en el [registro de auditoría](roadmap_sprint_3_4_auditoria.md). La revisión humana del registro y la confirmación de ARCH-04 están pendientes.
+
+**Implementación de MOB-01 del 15/12/2026.** Tras recibir del desarrollador la confirmación EC2 de ARCH-04, Codex verificó la base Expo e implementó los navegadores tipados, el estado de arranque y la barra de cinco pestañas. Ejecutó las pruebas de navegación y las comprobaciones de tipos, lint, formato y Metro registradas en la [entrega de MOB-01](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-01). La revisión humana del código y la comprobación en un dispositivo Android están pendientes.
+
 Para garantizar que ningún commit ingrese a la rama principal sin verificación demostrable, todos los Pull Requests deben incluir la siguiente sección completada:
 
 ```markdown
