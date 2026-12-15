@@ -132,7 +132,7 @@ El modelo Prophet se considera **aceptado** si cumple **todos** los siguientes c
 | MAPE en holdout | ≤ 15 % en promedio de todas las zonas | 53.87 % | ❌ No cumple |
 | Mejora de RMSE vs. mejor baseline | ≥ 20 % de reducción (RMSE ≤ 0.8252) | 1.0382 (−0.6 %, empeora) | ❌ No cumple |
 | R² en holdout | ≥ 0.65 en promedio | 0.0304 | ❌ No cumple |
-| Tiempo de ejecución del pipeline | ≤ 10 minutos | ≈ 5 s (carga, transformación, ARIMA y Prophet en 7 zonas) | ✅ Cumple |
+| Tiempo de ejecución del pipeline | ≤ 10 minutos | ≈ 15 s (carga, transformación, ARIMA y Prophet en 7 zonas) | ✅ Cumple |
 
 Con el holdout de 14 días la conclusión es la misma: la mejora de RMSE frente al mejor baseline es de −0.2 %.
 
