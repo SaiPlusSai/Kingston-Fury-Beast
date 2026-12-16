@@ -14,10 +14,12 @@ import { markerLimit } from '../api/dashboard';
 import { InteractiveMap } from '../components/dashboard/InteractiveMap';
 import { RecentIncidentsList } from '../components/dashboard/RecentIncidentsList';
 import { SummaryCards } from '../components/dashboard/SummaryCards';
+import { HaloButton } from '../components/HaloButton';
 import { useDashboard } from '../hooks/useDashboard';
 import { useUserLocation } from '../hooks/useUserLocation';
 import { useAuthStore } from '../store/useAuthStore';
 import type { MainTabParamList } from '../types/navigation';
+import { colors, ui } from '../theme';
 
 export function HomeScreen({
   navigation,
@@ -46,32 +48,56 @@ export function HomeScreen({
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <View style={styles.brand}>
-          <Ionicons name="shield-checkmark" color="#ABE9D8" size={20} />
-          <Text style={styles.brandText}>HALO</Text>
-        </View>
+        <View style={styles.heroRing} pointerEvents="none" />
         <Text accessibilityRole="header" style={styles.greeting}>
           {name ? `Hola, ${name}` : 'Inicio'}
         </Text>
-        <Text style={styles.headerText}>Incidentes y alertas de tu zona</Text>
+        <Text style={styles.headerText}>
+          Consulta incidentes y alertas cerca de ti.
+        </Text>
+        <View style={styles.heroAction}>
+          <HaloButton
+            title="Nuevo reporte"
+            icon="add-circle-outline"
+            secondary
+            onPress={createReport}
+          />
+        </View>
       </View>
 
       <View style={styles.section}>
+        <Text accessibilityRole="header" style={ui.section}>
+          Resumen
+        </Text>
+        <SummaryCards
+          active={dashboard.active}
+          today={
+            location.state === 'loading'
+              ? { state: 'loading' }
+              : dashboard.today
+          }
+          alerts={dashboard.alerts}
+        />
+      </View>
+
+      <View style={[ui.card, styles.mapCard]}>
         <View style={styles.sectionHeading}>
-          <Text accessibilityRole="header" style={styles.title}>
-            Mapa de incidentes
-          </Text>
-          <Text style={styles.meta}>Radio de 5 km</Text>
+          <View style={styles.mapTitle}>
+            <Ionicons name="map-outline" color={colors.primary} size={20} />
+            <Text accessibilityRole="header" style={ui.section}>
+              Radar ciudadano
+            </Text>
+          </View>
+          <Text style={styles.radius}>Radio de 5 km</Text>
         </View>
         <InteractiveMap
           key={`${location.center.latitude}:${location.center.longitude}`}
           location={location}
           incidents={incidents}
-          onCreate={createReport}
         />
         {location.state === 'loading' && (
           <View style={styles.inline}>
-            <ActivityIndicator color="#1745A5" />
+            <ActivityIndicator color={colors.primary} />
             <Text style={styles.meta}>Buscando tu ubicación…</Text>
           </View>
         )}
@@ -113,27 +139,25 @@ export function HomeScreen({
       </View>
 
       <View style={styles.section}>
-        <Text accessibilityRole="header" style={styles.title}>
-          Resumen
-        </Text>
-        <SummaryCards
-          active={dashboard.active}
-          today={
-            location.state === 'loading'
-              ? { state: 'loading' }
-              : dashboard.today
-          }
-          alerts={dashboard.alerts}
-        />
-      </View>
-
-      <View style={styles.section}>
-        <Text accessibilityRole="header" style={styles.title}>
-          Incidentes cercanos
-        </Text>
+        <View style={styles.sectionHeading}>
+          <Text accessibilityRole="header" style={ui.section}>
+            Incidentes cercanos
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={dashboard.reload}
+            hitSlop={8}
+            style={styles.refresh}
+          >
+            <Ionicons name="refresh-outline" color={colors.forest} size={17} />
+            <Text style={styles.action}>
+              {hasErrors ? 'Reintentar' : 'Actualizar'}
+            </Text>
+          </Pressable>
+        </View>
         {nearby.state === 'loading' && (
           <View style={styles.inline}>
-            <ActivityIndicator color="#1745A5" />
+            <ActivityIndicator color={colors.primary} />
             <Text style={styles.meta}>Cargando incidentes…</Text>
           </View>
         )}
@@ -143,54 +167,86 @@ export function HomeScreen({
         {nearby.state === 'ready' && (
           <RecentIncidentsList incidents={incidents} />
         )}
-        <Pressable accessibilityRole="button" onPress={dashboard.reload}>
-          <Text style={styles.action}>
-            {hasErrors ? 'Reintentar datos' : 'Actualizar datos'}
-          </Text>
-        </Pressable>
       </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F2F6FB' },
-  content: { padding: 16, paddingBottom: 30, gap: 19 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: {
+    padding: 16,
+    paddingBottom: 30,
+    gap: 20,
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 780,
+  },
   header: {
-    backgroundColor: '#132D57',
-    paddingHorizontal: 20,
-    paddingVertical: 17,
+    backgroundColor: colors.forest,
+    padding: 20,
     borderRadius: 22,
-    gap: 5,
+    gap: 7,
+    overflow: 'hidden',
   },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  brandText: {
-    color: '#ABE9D8',
+  heroRing: {
+    position: 'absolute',
+    width: 168,
+    height: 168,
+    borderRadius: 84,
+    borderWidth: 24,
+    borderColor: '#FFFFFF12',
+    top: -66,
+    right: -28,
+  },
+  greeting: {
+    color: colors.surface,
+    fontSize: 28,
     fontWeight: '800',
-    fontSize: 13,
-    letterSpacing: 2,
+    letterSpacing: -0.6,
   },
-  greeting: { color: '#FFFFFF', fontSize: 25, fontWeight: '800' },
-  headerText: { color: '#D6E2F4', fontSize: 14 },
-  section: { gap: 8 },
+  headerText: { color: colors.onForest, fontSize: 14, lineHeight: 21 },
+  heroAction: { alignSelf: 'flex-start', marginTop: 6 },
+  section: { gap: 10 },
+  mapCard: { padding: 12, gap: 10 },
+  mapTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    flexShrink: 1,
+  },
+  radius: {
+    color: colors.forestDeep,
+    backgroundColor: colors.greenTint,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    fontSize: 12,
+    fontWeight: '600',
+  },
   sectionHeading: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'baseline',
+    alignItems: 'center',
     flexWrap: 'wrap',
     gap: 5,
   },
-  title: { color: '#142C52', fontSize: 19, fontWeight: '800' },
-  meta: { color: '#475569', fontSize: 13 },
+  meta: { color: colors.secondary, fontSize: 13, lineHeight: 19 },
+  refresh: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 44,
+  },
   action: {
-    color: '#1745A5',
+    color: colors.forest,
     fontSize: 14,
     fontWeight: '700',
     paddingVertical: 12,
   },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   notice: {
-    backgroundColor: '#E8EFFF',
+    backgroundColor: colors.greenTint,
     paddingHorizontal: 12,
     paddingTop: 12,
     borderRadius: 12,

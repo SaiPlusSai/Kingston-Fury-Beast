@@ -8,7 +8,7 @@ import { CreateReportScreen } from '../src/screens/CreateReportScreen';
 import { ProfileScreen } from '../src/screens/ProfileScreen';
 
 jest.mock('@react-navigation/native', () => ({
-  DarkTheme: {},
+  DefaultTheme: { colors: {} },
   NavigationContainer: 'NavigationContainer',
   createNavigationContainerRef: () => ({
     isReady: jest.fn(() => false),
@@ -107,6 +107,8 @@ test('keeps the five tabs, labels and focus icons', () => {
       color: 'gray',
       size: 24,
     });
-    expect(active.props.name).not.toBe(inactive.props.name);
+    expect(active.props.children.props.name).not.toBe(
+      inactive.props.children.props.name
+    );
   }
 });

@@ -1,4 +1,6 @@
 import React from 'react';
+import { colors, ui } from '../../theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 import type { NearbyIncident } from '../../api/dashboard';
 import {
@@ -15,11 +17,18 @@ export function RecentIncidentsList({
 }) {
   if (!incidents.length)
     return (
-      <Text style={styles.empty}>No hay incidentes en un radio de 5 km.</Text>
+      <View style={[ui.card, styles.emptyCard]}>
+        <Ionicons
+          name="checkmark-circle-outline"
+          color={colors.primary}
+          size={23}
+        />
+        <Text style={styles.empty}>No hay incidentes en un radio de 5 km.</Text>
+      </View>
     );
 
   return (
-    <View style={styles.list}>
+    <View style={[ui.card, styles.list]}>
       {closestIncidents(incidents).map((incident) => {
         const category = categoryFor(incident.category);
         return (
@@ -42,23 +51,24 @@ export function RecentIncidentsList({
 
 const styles = StyleSheet.create({
   list: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
     paddingHorizontal: 13,
-    paddingBottom: 8,
-    borderWidth: 1,
-    borderColor: '#DCE6F0',
   },
   item: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    paddingVertical: 10,
+    paddingVertical: 13,
     gap: 10,
   },
   dot: { width: 9, height: 9, marginTop: 5, borderRadius: 5 },
   text: { flex: 1, gap: 2 },
-  category: { color: '#475569', fontSize: 12, fontWeight: '600' },
-  title: { color: '#142C52', fontSize: 15, fontWeight: '700' },
-  details: { color: '#475569', fontSize: 13 },
-  empty: { color: '#475569', paddingVertical: 8 },
+  category: { color: colors.secondary, fontSize: 12, fontWeight: '600' },
+  title: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  details: { color: colors.secondary, fontSize: 13 },
+  emptyCard: {
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  empty: { flex: 1, color: colors.secondary, lineHeight: 20 },
 });

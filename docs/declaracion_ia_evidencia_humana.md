@@ -119,3 +119,15 @@ El 15 de diciembre de 2026, Codex revisó las ramas del equipo y asistió en la 
 ### Ejecución local de HALO
 
 Codex preparó el arranque de la web, la API, el chat WebSocket y Expo Metro sin una cuenta AWS. Verificó en escritorio la autenticación, la subida y descarga de evidencias, el reenvío idempotente, el chat y las notificaciones con LocalStack. La [guía local](localstack_guia.md) registra el arranque y la conexión del móvil a través de la red local.
+
+### Compatibilidad con Expo Go para Android
+
+Codex ajustó la inicialización de notificaciones de HALO Mobile a partir del error de arranque reportado en un dispositivo Android. El cambio evita el registro del token push remoto en Expo Go y conserva los listeners de notificaciones locales. La prueba de regresión automatizada reproduce la configuración de Expo Go para Android. La recarga en el teléfono queda como verificación manual.
+
+### Identidad visual del portal ciudadano en HALO Mobile
+
+Codex adaptó el tema claro del portal web al acceso, la navegación, el panel y el radar, los reportes, el chat y el perfil de la aplicación móvil. La implementación se registró en [el cambio de OpenSpec móvil](../mobile/openspec/changes/mobile-web-visual-parity/proposal.md). Se validaron el tipado, ESLint, 41 pruebas automatizadas y la exportación del bundle Android. La revisión visual y del teclado queda a cargo del equipo en el dispositivo físico.
+
+Codex fijó el tema claro en el radar y el selector de ubicación, y recuperó a Kuntur y Zeo en el chat móvil. Los avatares PNG se exportaron de las ilustraciones de los personajes del portal web. La verificación posterior pasó 42 pruebas automatizadas, volvió a exportar el bundle Android y comprobó la autenticación WebSocket usada por la vista previa del navegador.
+
+Codex corrigió el fallo de `setPinColor` reportado en Expo Go para Android. Los marcadores individuales y agrupados usan claves distintas y reciben un color explícito. Se validaron 43 pruebas, incluida la transición entre ambos tipos de marcador, y se exportó el bundle Android corregido. La confirmación del arranque en el teléfono queda pendiente.

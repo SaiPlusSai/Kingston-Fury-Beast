@@ -3,6 +3,7 @@
 
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
+import { isRunningInExpoGo } from 'expo';
 import {
   AndroidImportance,
   addNotificationReceivedListener,
@@ -32,6 +33,11 @@ import { useNotificationStore } from '../store/useNotificationStore';
 
 jest.mock('expo/virtual/env', () => ({
   env: { EXPO_PUBLIC_API_URL: 'https://example.invalid/api' },
+}));
+
+jest.mock('expo', () => ({
+  ...jest.requireActual<typeof import('expo')>('expo'),
+  isRunningInExpoGo: jest.fn(() => false),
 }));
 
 jest.mock('expo-crypto', () => ({
@@ -109,6 +115,28 @@ beforeEach(async () => {
 afterEach(() => {
   httpMock.restore();
   apiMock.restore();
+});
+
+test('keeps local notification listeners active and skips remote push in Android Expo Go', async () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'android');
+  jest.mocked(isRunningInExpoGo).mockReturnValue(true);
+
+  try {
+    attachNotificationListeners();
+    expect(addNotificationReceivedListener).toHaveBeenCalledTimes(1);
+    expect(addNotificationResponseReceivedListener).toHaveBeenCalledTimes(1);
+    expect(addPushTokenListener).not.toHaveBeenCalled();
+    await expect(registerPushTokenForCurrentUser()).resolves.toMatchObject({
+      status: 'unsupported',
+    });
+    expect(useNotificationStore.getState().pushStatus).toBe('unsupported');
+    expect(getPermissionsAsync).not.toHaveBeenCalled();
+    expect(getExpoPushTokenAsync).not.toHaveBeenCalled();
+  } finally {
+    detachNotificationListeners();
+    jest.mocked(isRunningInExpoGo).mockReturnValue(false);
+    platform.restore();
+  }
 });
 
 test('enforces HTTPS and rejects localhost in production API configurations', () => {

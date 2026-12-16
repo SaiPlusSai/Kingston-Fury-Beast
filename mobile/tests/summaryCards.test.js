@@ -14,6 +14,7 @@ jest.mock('react-native', () => ({
   Modal: 'Modal',
   Image: 'Image',
   Pressable: 'Pressable',
+  useWindowDimensions: () => ({ width: 390, fontScale: 1 }),
   Platform: { OS: 'android' },
 }));
 

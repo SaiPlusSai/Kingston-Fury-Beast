@@ -12,7 +12,7 @@ export function AuthStack() {
       <Stack.Screen
         name="Login"
         component={LoginScreen}
-        options={{ title: 'Iniciar sesión' }}
+        options={{ title: 'Iniciar sesión', headerShown: false }}
       />
       <Stack.Screen
         name="Register"

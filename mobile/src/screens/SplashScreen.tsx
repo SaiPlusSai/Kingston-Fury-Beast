@@ -1,4 +1,5 @@
 import React from 'react';
+import { colors } from '../theme';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 export function SplashScreen() {
@@ -9,7 +10,7 @@ export function SplashScreen() {
       </Text>
       <ActivityIndicator
         size="large"
-        color="#38BDF8"
+        color={colors.primary}
         accessibilityLabel="Cargando HALO"
       />
     </View>
@@ -22,10 +23,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 20,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.background,
   },
   title: {
-    color: '#38BDF8',
+    color: colors.primary,
     fontSize: 28,
     fontWeight: '700',
     textAlign: 'center',

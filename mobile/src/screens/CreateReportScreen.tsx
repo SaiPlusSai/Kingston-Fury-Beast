@@ -1,15 +1,11 @@
 import React, { useRef, useState } from 'react';
+import { colors, ui } from '../theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import {
-  Button,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useUserLocation } from '../hooks/useUserLocation';
 import { EvidenceAttachments } from '../components/EvidenceAttachments';
+import { HaloButton } from '../components/HaloButton';
 import { CategorySelector } from '../components/CategorySelector';
 import { LocationPicker } from '../components/LocationPicker';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
@@ -147,110 +143,146 @@ function ReportForm({
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.content}
     >
-      <Text style={styles.title}>Nuevo reporte</Text>
-      <Text accessibilityLiveRegion="polite" style={styles.text}>
+      <Text accessibilityRole="header" style={ui.title}>
+        Nuevo reporte
+      </Text>
+      <Text
+        accessibilityLiveRegion="polite"
+        style={[styles.connection, !online && styles.offline]}
+      >
         {online
           ? 'Con conexión'
           : 'Sin conexión. Puedes guardar el reporte y reintentar el envío cuando vuelva la red.'}
       </Text>
-      <TextInput
-        accessibilityLabel="Título"
-        placeholder="Título"
-        placeholderTextColor="#a3b6cc"
-        value={title}
-        onChangeText={setTitle}
-        style={[
-          styles.input,
-          attempted && title.trim().length < 5 && styles.invalid,
-        ]}
-        maxLength={100}
-        editable={!busy}
-      />
-      <TextInput
-        accessibilityLabel="Descripción"
-        placeholder="Describe el incidente"
-        placeholderTextColor="#a3b6cc"
-        value={description}
-        onChangeText={setDescription}
-        style={[styles.input, descriptionError && styles.invalid]}
-        maxLength={1000}
-        multiline
-        editable={!busy}
-      />
-      {descriptionError && (
-        <Text accessibilityRole="alert" style={styles.error}>
-          Escribe al menos 20 caracteres.
-        </Text>
-      )}
-      <CategorySelector
-        value={category}
-        disabled={busy}
-        onChange={setCategory}
-        error={categoryError ? 'Selecciona una categoría.' : undefined}
-      />
-      <Text style={styles.section}>Ubicación del incidente</Text>
-      <LocationPicker
-        disabled={busy}
-        value={validCoordinates ? { latitude, longitude } : undefined}
-        onChange={(position) => {
-          setLat(String(position.latitude));
-          setLon(String(position.longitude));
-        }}
-      />
-      <Button
-        title={gps.loading ? 'Buscando ubicación…' : 'Usar mi ubicación'}
-        disabled={gps.loading || busy}
-        onPress={() => {
-          void perform(async () => {
-            const position = await gps.locate();
-            if (!position) return;
-            setLat(String(position.latitude));
-            setLon(String(position.longitude));
-          });
-        }}
-      />
-      {!!gps.error && (
-        <Text accessibilityLiveRegion="polite" style={styles.text}>
-          {gps.error}
-        </Text>
-      )}
-      <View style={styles.row}>
+      <View style={[ui.card, styles.formCard]}>
+        <View style={styles.heading}>
+          <Ionicons
+            name="document-text-outline"
+            color={colors.primary}
+            size={20}
+          />
+          <Text accessibilityRole="header" style={ui.section}>
+            Detalles del incidente
+          </Text>
+        </View>
+        <Text style={styles.section}>Título</Text>
         <TextInput
-          accessibilityLabel="Latitud"
-          placeholder="Latitud"
-          placeholderTextColor="#a3b6cc"
-          value={latitudeText}
-          onChangeText={setLat}
-          style={[styles.input, styles.coordinate]}
-          keyboardType="numbers-and-punctuation"
+          accessibilityLabel="Título"
+          placeholder="Ej. Semáforo fuera de servicio"
+          placeholderTextColor={colors.muted}
+          value={title}
+          onChangeText={setTitle}
+          style={[
+            styles.input,
+            attempted && title.trim().length < 5 && styles.invalid,
+          ]}
+          maxLength={100}
           editable={!busy}
         />
+        <Text style={styles.section}>Descripción</Text>
         <TextInput
-          accessibilityLabel="Longitud"
-          placeholder="Longitud"
-          placeholderTextColor="#a3b6cc"
-          value={longitudeText}
-          onChangeText={setLon}
-          style={[styles.input, styles.coordinate]}
-          keyboardType="numbers-and-punctuation"
+          accessibilityLabel="Descripción"
+          placeholder="Describe el incidente"
+          placeholderTextColor={colors.muted}
+          value={description}
+          onChangeText={setDescription}
+          style={[
+            styles.input,
+            styles.multiline,
+            descriptionError && styles.invalid,
+          ]}
+          maxLength={1000}
+          multiline
           editable={!busy}
+        />
+        {descriptionError && (
+          <Text accessibilityRole="alert" style={styles.error}>
+            Escribe al menos 20 caracteres.
+          </Text>
+        )}
+        <CategorySelector
+          value={category}
+          disabled={busy}
+          onChange={setCategory}
+          error={categoryError ? 'Selecciona una categoría.' : undefined}
         />
       </View>
-      <EvidenceAttachments
-        photos={photos}
-        busy={busy}
-        progress={progress}
-        onAttach={(source) => {
-          void attach(source);
-        }}
-        onRemove={(photo) => {
-          setPhotos((current) =>
-            current.filter((item) => item.uri !== photo.uri)
-          );
-          void removePhoto(photo.uri);
-        }}
-      />
-      <Button
+      <View style={[ui.card, styles.formCard]}>
+        <View style={styles.heading}>
+          <Ionicons name="location-outline" color={colors.primary} size={21} />
+          <Text accessibilityRole="header" style={ui.section}>
+            Ubicación del incidente
+          </Text>
+        </View>
+        <LocationPicker
+          disabled={busy}
+          value={validCoordinates ? { latitude, longitude } : undefined}
+          onChange={(position) => {
+            setLat(String(position.latitude));
+            setLon(String(position.longitude));
+          }}
+        />
+        <HaloButton
+          title={gps.loading ? 'Buscando ubicación…' : 'Usar mi ubicación'}
+          icon="locate-outline"
+          secondary
+          disabled={gps.loading || busy}
+          onPress={() => {
+            void perform(async () => {
+              const position = await gps.locate();
+              if (!position) return;
+              setLat(String(position.latitude));
+              setLon(String(position.longitude));
+            });
+          }}
+        />
+        {!!gps.error && (
+          <Text accessibilityLiveRegion="polite" style={styles.text}>
+            {gps.error}
+          </Text>
+        )}
+        <View style={styles.row}>
+          <TextInput
+            accessibilityLabel="Latitud"
+            placeholder="Latitud"
+            placeholderTextColor={colors.muted}
+            value={latitudeText}
+            onChangeText={setLat}
+            style={[styles.input, styles.coordinate]}
+            keyboardType="numbers-and-punctuation"
+            editable={!busy}
+          />
+          <TextInput
+            accessibilityLabel="Longitud"
+            placeholder="Longitud"
+            placeholderTextColor={colors.muted}
+            value={longitudeText}
+            onChangeText={setLon}
+            style={[styles.input, styles.coordinate]}
+            keyboardType="numbers-and-punctuation"
+            editable={!busy}
+          />
+        </View>
+      </View>
+      <View style={[ui.card, styles.formCard]}>
+        <EvidenceAttachments
+          photos={photos}
+          busy={busy}
+          progress={progress}
+          onAttach={(source) => {
+            void attach(source);
+          }}
+          onRemove={(photo) => {
+            setPhotos((current) =>
+              current.filter((item) => item.uri !== photo.uri)
+            );
+            void removePhoto(photo.uri);
+          }}
+        />
+      </View>
+      <HaloButton
+        icon={online ? 'paper-plane-outline' : 'save-outline'}
+        busy={busy || sending}
         title={
           busy
             ? 'Procesando…'
@@ -281,8 +313,9 @@ function ReportForm({
         {feedback || (pending ? pending + ' reporte(s) en espera' : '')}
       </Text>
       {!!pending && online && (
-        <Button
+        <HaloButton
           title="Reintentar envío"
+          secondary
           disabled={busy || sending}
           onPress={() => {
             void perform(() => run());
@@ -294,20 +327,34 @@ function ReportForm({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0f172a' },
-  content: { gap: 12, padding: 16 },
-  title: { color: '#f0f6ff', fontSize: 24, fontWeight: '700' },
-  text: { color: '#b4c9de' },
-  section: { color: '#e5f0ff', fontWeight: '700' },
-  input: {
-    color: '#f0f6ff',
-    backgroundColor: '#203149',
-    minHeight: 44,
-    borderRadius: 8,
-    padding: 10,
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: {
+    gap: 14,
+    padding: 16,
+    paddingBottom: 28,
+    width: '100%',
+    maxWidth: 660,
+    alignSelf: 'center',
   },
+  text: ui.body,
+  connection: {
+    color: colors.forestDeep,
+    backgroundColor: colors.greenTint,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9,
+    alignSelf: 'flex-start',
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  offline: { color: colors.amber, backgroundColor: colors.amberTint },
+  formCard: { gap: 10, padding: 15 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  section: { color: colors.text, fontWeight: '700', fontSize: 14 },
+  input: ui.input,
+  multiline: { minHeight: 98, textAlignVertical: 'top' },
   coordinate: { flex: 1 },
-  invalid: { borderColor: '#fca5a5', borderWidth: 1 },
+  invalid: { borderColor: colors.danger, borderWidth: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  error: { color: '#fca5a5' },
+  error: { color: colors.danger },
 });

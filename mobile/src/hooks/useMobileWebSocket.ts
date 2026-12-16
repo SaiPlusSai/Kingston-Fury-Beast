@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { wsUrl, type Client } from '../api/client';
 import { useChatStore } from '../store/useChatStore';
 
@@ -72,15 +72,19 @@ export function useMobileWebSocket(client: Client, online: boolean) {
         ) {
           throw new Error('Se requiere WSS.');
         }
-        // React Native supports authenticated upgrade headers and the API accepts Bearer JWTs.
+        // Browsers use the same token query parameter as the web portal.
+        const browserUrl = Platform.OS === 'web' ? new URL(wsUrl) : null;
+        browserUrl?.searchParams.set('token', token);
         const NativeWebSocket = WebSocket as unknown as new (
           url: string,
           protocols: undefined,
           options: { headers: Record<string, string> }
         ) => WebSocket;
-        const ws = new NativeWebSocket(wsUrl, undefined, {
-          headers: { Authorization: 'Bearer ' + token },
-        });
+        const ws = browserUrl
+          ? new WebSocket(browserUrl.toString())
+          : new NativeWebSocket(wsUrl, undefined, {
+              headers: { Authorization: 'Bearer ' + token },
+            });
         current = ws;
         socket.current = ws;
         opened = false;

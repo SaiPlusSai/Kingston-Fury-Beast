@@ -1,21 +1,25 @@
 import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
+import { chatMascots, type MascotId } from '../components/chatMascots';
 
 export type ChatMessage = {
   id: string;
   text: string;
   sender: 'user' | 'bot' | 'system';
+  mascot?: MascotId;
 };
 const initialReplies = ['Reportar incidente', 'Mis reportes', 'Ayuda'];
-const welcome: ChatMessage = {
-  id: 'welcome',
-  sender: 'bot',
-  text: 'Hola, soy HALO. Puedo ayudarte a reportar un incidente o consultar un reporte.',
-};
+const defaultMascot: MascotId = 'kuntur';
+
+function welcome(mascot: MascotId, id = 'welcome'): ChatMessage {
+  return { id, sender: 'bot', mascot, text: chatMascots[mascot].greeting };
+}
 
 type ChatState = {
   messages: ChatMessage[];
+  mascot: MascotId;
   replies: string[];
+  selectMascot: (mascot: MascotId) => void;
   append: (
     text: string,
     sender: ChatMessage['sender'],
@@ -25,12 +29,37 @@ type ChatState = {
 };
 
 export const useChatStore = create<ChatState>((set) => ({
-  messages: [welcome],
+  mascot: defaultMascot,
+  messages: [welcome(defaultMascot)],
   replies: initialReplies,
+  selectMascot: (mascot) =>
+    set((state) => {
+      if (mascot === state.mascot) return state;
+      return {
+        mascot,
+        messages:
+          state.messages.length === 1
+            ? [welcome(mascot)]
+            : [welcome(mascot, randomUUID()), ...state.messages],
+      };
+    }),
   append: (text, sender, replies) =>
     set((state) => ({
-      messages: [{ id: randomUUID(), text, sender }, ...state.messages],
+      messages: [
+        {
+          id: randomUUID(),
+          text,
+          sender,
+          mascot: sender === 'bot' ? state.mascot : undefined,
+        },
+        ...state.messages,
+      ],
       replies: replies ?? state.replies,
     })),
-  reset: () => set({ messages: [welcome], replies: initialReplies }),
+  reset: () =>
+    set({
+      mascot: defaultMascot,
+      messages: [welcome(defaultMascot)],
+      replies: initialReplies,
+    }),
 }));

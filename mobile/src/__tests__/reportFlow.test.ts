@@ -23,6 +23,8 @@ import { Marker } from 'react-native-maps';
 import { EvidenceAttachments } from '../components/EvidenceAttachments';
 import { CategorySelector } from '../components/CategorySelector';
 import { LocationPicker } from '../components/LocationPicker';
+import { InteractiveMap } from '../components/dashboard/InteractiveMap';
+import type { NearbyIncident } from '../api/dashboard';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import {
   DEFAULT_CITY_COORDINATES,
@@ -62,10 +64,46 @@ test('uses the coordinates returned by dragging the report pin', () => {
   const view = render(
     createElement(LocationPicker, { disabled: false, onChange, value })
   );
-  fireEvent(view.UNSAFE_getByType(Marker), 'dragEnd', {
+  const marker = view.UNSAFE_getByType(Marker);
+  expect(marker.props.pinColor).toMatch(/^#[0-9a-f]{6}$/i);
+  fireEvent(marker, 'dragEnd', {
     nativeEvent: { coordinate: next },
   });
   expect(onChange).toHaveBeenCalledWith(next);
+});
+
+test('passes valid pin colors as nearby reports group and separate', () => {
+  const location = {
+    state: 'denied' as const,
+    center: DEFAULT_CITY_COORDINATES,
+  };
+  const report: NearbyIncident = {
+    ...location.center,
+    reportId: 'report-1',
+    title: 'Reporte cercano',
+    category: 'constructor',
+    distanceKm: 0.1,
+    createdAt: '2026-12-16T00:00:00Z',
+  };
+  const view = render(
+    createElement(InteractiveMap, { location, incidents: [report] })
+  );
+  expect(view.UNSAFE_getByType(Marker).props.pinColor).toBe('#475569');
+
+  view.rerender(
+    createElement(InteractiveMap, {
+      location,
+      incidents: [report, { ...report, reportId: 'report-2' }],
+    })
+  );
+  expect(view.getByLabelText('2 incidentes: Otros').props.pinColor).toBe(
+    '#475569'
+  );
+
+  view.rerender(
+    createElement(InteractiveMap, { location, incidents: [report] })
+  );
+  expect(view.UNSAFE_getByType(Marker).props.pinColor).toBe('#475569');
 });
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -77,6 +115,7 @@ jest.mock('@react-native-community/netinfo', () => ({
   addEventListener: jest.fn(),
   NetInfoStateType: { wifi: 'wifi' },
 }));
+jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(async () => null),
   setItemAsync: jest.fn(async () => undefined),

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors } from '../theme';
 import { categories, type ReportInput } from '../services/offlineSyncService';
 
 type Props = {
@@ -43,14 +44,14 @@ const styles = StyleSheet.create({
   group: { gap: 8 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: {
-    backgroundColor: '#203149',
-    borderColor: '#51657c',
+    backgroundColor: colors.surface,
+    borderColor: colors.controlBorder,
     borderWidth: 1,
     borderRadius: 8,
     padding: 12,
   },
-  selected: { backgroundColor: '#075985', borderColor: '#7dd3fc' },
-  invalid: { borderColor: '#fca5a5' },
-  label: { color: '#e5f0ff', fontWeight: '700' },
-  error: { color: '#fca5a5' },
+  selected: { backgroundColor: colors.greenTint, borderColor: colors.forest },
+  invalid: { borderColor: colors.danger },
+  label: { color: colors.text, fontWeight: '700' },
+  error: { color: colors.danger },
 });

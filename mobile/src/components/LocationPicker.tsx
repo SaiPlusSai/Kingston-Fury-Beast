@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { colors } from '../theme';
 import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import {
@@ -34,6 +35,7 @@ export function LocationPicker({ value, disabled, onChange }: Props) {
       </Text>
       <MapView
         ref={map}
+        userInterfaceStyle="light"
         accessibilityLabel="Mapa de ubicación del incidente"
         initialRegion={region(value ?? DEFAULT_CITY_COORDINATES)}
         style={styles.map}
@@ -47,6 +49,7 @@ export function LocationPicker({ value, disabled, onChange }: Props) {
           <Marker
             title="Ubicación del incidente"
             coordinate={value}
+            pinColor={colors.danger}
             draggable={!disabled}
             onDragEnd={({ nativeEvent }) => {
               if (!disabled) onChange(nativeEvent.coordinate);
@@ -60,6 +63,6 @@ export function LocationPicker({ value, disabled, onChange }: Props) {
 
 const styles = StyleSheet.create({
   container: { gap: 6 },
-  hint: { color: '#b4c9de' },
+  hint: { color: colors.secondary },
   map: { height: 210, borderRadius: 8 },
 });

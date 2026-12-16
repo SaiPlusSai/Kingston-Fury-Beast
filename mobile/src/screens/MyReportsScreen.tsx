@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { colors, ui } from '../theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
@@ -70,6 +72,9 @@ export function MyReportsScreen({
       <Text accessibilityRole="header" style={styles.title}>
         Mis Reportes
       </Text>
+      <Text style={ui.body}>
+        Consulta el estado de tus reportes y su seguimiento.
+      </Text>
 
       <View style={styles.filters}>
         {STATUS_FILTERS.map((filter) => {
@@ -79,6 +84,7 @@ export function MyReportsScreen({
               key={filter.label}
               accessibilityRole="button"
               accessibilityLabel={`Filtrar por ${filter.label}`}
+              accessibilityState={{ selected: active }}
               onPress={() => {
                 setError('');
                 setLoading(true);
@@ -101,7 +107,11 @@ export function MyReportsScreen({
       )}
 
       {loading ? (
-        <ActivityIndicator size="large" color="#38BDF8" style={styles.loader} />
+        <ActivityIndicator
+          size="large"
+          color={colors.primary}
+          style={styles.loader}
+        />
       ) : (
         <FlatList
           data={reports}
@@ -114,13 +124,20 @@ export function MyReportsScreen({
                 setRefreshing(true);
                 setRefreshTick((n) => n + 1);
               }}
-              tintColor="#38BDF8"
+              tintColor={colors.primary}
             />
           }
           ListEmptyComponent={
-            <Text style={styles.empty}>
-              No tienes reportes registrados con el filtro actual.
-            </Text>
+            <View style={styles.empty}>
+              <Ionicons
+                name="document-outline"
+                size={25}
+                color={colors.primary}
+              />
+              <Text style={styles.emptyText}>
+                No tienes reportes registrados con el filtro actual.
+              </Text>
+            </View>
           }
           renderItem={({ item }) => (
             <Pressable
@@ -135,11 +152,23 @@ export function MyReportsScreen({
             >
               <View style={styles.cardHeader}>
                 <Text style={styles.reportId}>{item.reportId}</Text>
-                <Text style={styles.badge}>
+                <Text
+                  style={[
+                    styles.badge,
+                    item.status === 'pending' && styles.pendingBadge,
+                  ]}
+                >
                   {STATUS_LABELS[item.status] || item.status}
                 </Text>
               </View>
-              <Text style={styles.cardTitle}>{item.title}</Text>
+              <View style={styles.cardHeading}>
+                <Text style={styles.cardTitle}>{item.title}</Text>
+                <Ionicons
+                  name="chevron-forward"
+                  color={colors.forest}
+                  size={18}
+                />
+              </View>
               <Text style={styles.cardMeta} numberOfLines={2}>
                 {item.description}
               </Text>
@@ -154,58 +183,59 @@ export function MyReportsScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.background,
     padding: 16,
     gap: 12,
+    width: '100%',
+    maxWidth: 690,
+    alignSelf: 'center',
   },
-  title: {
-    color: '#F8FAFC',
-    fontSize: 22,
-    fontWeight: '800',
-  },
+  title: ui.title,
   filters: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
   chip: {
-    backgroundColor: '#1E293B',
-    borderColor: '#334155',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 18,
     paddingHorizontal: 12,
     paddingVertical: 6,
+    minHeight: 42,
+    justifyContent: 'center',
   },
   chipActive: {
-    backgroundColor: '#0284C7',
-    borderColor: '#38BDF8',
+    backgroundColor: colors.forest,
+    borderColor: colors.forest,
   },
   chipText: {
-    color: '#CBD5E1',
+    color: colors.secondary,
     fontSize: 12,
     fontWeight: '600',
   },
   chipTextActive: {
-    color: '#FFFFFF',
+    color: colors.surface,
   },
   error: {
-    color: '#FCA5A5',
+    color: colors.danger,
     fontSize: 13,
   },
   loader: {
     marginTop: 24,
   },
   empty: {
-    color: '#94A3B8',
-    textAlign: 'center',
-    marginTop: 32,
+    ...ui.card,
+    alignItems: 'center',
+    padding: 24,
+    gap: 9,
+    marginTop: 6,
   },
+  emptyText: { ...ui.body, textAlign: 'center' },
   card: {
-    backgroundColor: '#1E293B',
-    borderColor: '#334155',
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 14,
+    ...ui.card,
+    padding: 15,
     marginBottom: 10,
     gap: 6,
   },
@@ -213,24 +243,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 7,
   },
+  cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   reportId: {
-    color: '#94A3B8',
+    color: colors.muted,
     fontSize: 12,
     fontWeight: '600',
   },
   badge: {
-    color: '#38BDF8',
+    color: colors.forestDeep,
+    backgroundColor: colors.greenTint,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 9,
     fontSize: 12,
     fontWeight: '700',
   },
+  pendingBadge: { color: colors.amber, backgroundColor: colors.amberTint },
   cardTitle: {
-    color: '#F8FAFC',
+    flex: 1,
+    color: colors.text,
     fontSize: 16,
     fontWeight: '700',
   },
   cardMeta: {
-    color: '#CBD5E1',
+    color: colors.secondary,
     fontSize: 13,
   },
 });
