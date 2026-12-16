@@ -4,12 +4,15 @@ const toPublicUser = (user) => {
     password,
     refreshToken,
     passwordResetToken,
+    pushTokens,
     ...publicUser
   } = user;
   
   if (publicUser.trustScore === undefined) {
     publicUser.trustScore = 50;
   }
+
+  publicUser.pushNotificationsEnabled = Array.isArray(pushTokens) && pushTokens.length > 0;
   
   return publicUser;
 };
@@ -25,6 +28,7 @@ const createUserEntity = ({
   avatarUrl = null,
   isActive = true,
   trustScore = 50,
+  pushTokens = [],
   createdAt,
   updatedAt,
 }) => ({
@@ -38,6 +42,7 @@ const createUserEntity = ({
   avatarUrl,
   isActive,
   trustScore,
+  pushTokens,
   createdAt,
   updatedAt,
 });

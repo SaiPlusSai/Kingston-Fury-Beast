@@ -4,8 +4,14 @@ import {
   isAxiosError,
   type InternalAxiosRequestConfig,
 } from 'axios';
-import { isSession, type Session } from '../services/authStorage';
+import {
+  clearPushRegistration,
+  isSession,
+  readPushRegistration,
+  type Session,
+} from '../services/authStorage';
 import { useAuthStore } from '../store/useAuthStore';
+import { useNotificationStore } from '../store/useNotificationStore';
 
 type SessionRequest = InternalAxiosRequestConfig & {
   sessionEpoch?: number;
@@ -14,6 +20,37 @@ type SessionRequest = InternalAxiosRequestConfig & {
 };
 
 const refreshWindowMs = 5 * 60 * 1000;
+
+export function isValidApiBaseUrl(baseURL?: string): baseURL is string {
+  if (!baseURL || !/^https?:\/\/[^/]+/i.test(baseURL)) {
+    return false;
+  }
+  const isDev = typeof __DEV__ === 'undefined' ? true : __DEV__;
+  if (!isDev) {
+    try {
+      const parsed = new URL(baseURL);
+      const host = parsed.hostname.toLowerCase();
+      if (
+        parsed.protocol !== 'https:' ||
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        host === '10.0.2.2' ||
+        host.endsWith('.local')
+      ) {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function isTemporaryNetworkError(error: unknown): boolean {
+  if (!isAxiosError(error)) return false;
+  if (!error.response) return true;
+  return error.response.status >= 500 || error.response.status === 429;
+}
 
 export const wsUrl = process.env.EXPO_PUBLIC_WS_URL ?? '';
 export type ApiResponse<T> = { data: T };
@@ -59,6 +96,11 @@ export function createApiClient(baseURL?: string) {
     if (!baseURL || !/^https?:\/\/[^/]+/i.test(baseURL)) {
       throw new Error(
         'Configura EXPO_PUBLIC_API_URL con la URL base de la API, incluido /api.'
+      );
+    }
+    if (!isValidApiBaseUrl(baseURL)) {
+      throw new Error(
+        'En producción EXPO_PUBLIC_API_URL debe usar HTTPS remoto.'
       );
     }
     if (
@@ -127,4 +169,38 @@ export async function login(email: string, password: string) {
   if (!isSession(data.data))
     throw new Error('La API devolvió una sesión inválida.');
   await useAuthStore.getState().signIn(data.data);
+}
+
+export async function logout() {
+  const currentSession = useAuthStore.getState().session;
+  const accessToken = currentSession?.tokens.accessToken;
+  const refreshToken = currentSession?.tokens.refreshToken;
+  const registration = await readPushRegistration().catch(() => null);
+  const baseURL = process.env.EXPO_PUBLIC_API_URL;
+
+  useNotificationStore.getState().reset();
+  await clearPushRegistration().catch(() => undefined);
+  await useAuthStore.getState().signOut();
+
+  if (!accessToken || !isValidApiBaseUrl(baseURL)) {
+    return;
+  }
+
+  try {
+    await create({ baseURL, timeout: 4000 }).post(
+      '/auth/logout',
+      {
+        ...(refreshToken ? { refreshToken } : {}),
+        ...(registration?.pushToken
+          ? { pushToken: registration.pushToken }
+          : {}),
+        ...(registration?.deviceId ? { deviceId: registration.deviceId } : {}),
+      },
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }
+    );
+  } catch {
+    // Best-effort remote revoke/unlink; local session is already terminated.
+  }
 }

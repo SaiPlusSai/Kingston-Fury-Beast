@@ -1,13 +1,14 @@
 import React from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { HomeScreen } from '../screens/HomeScreen';
 import { CreateReportScreen } from '../screens/CreateReportScreen';
+import { HomeScreen } from '../screens/HomeScreen';
 import { PendingScreen } from '../screens/PendingScreen';
+import { ProfileScreen } from '../screens/ProfileScreen';
 import type { MainTabParamList } from '../types/navigation';
+import { MyReportsStack } from './MyReportsStack';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
-
 const tabOptions: Record<
   keyof MainTabParamList,
   { title: string; activeIcon: IconName; inactiveIcon: IconName }
@@ -18,24 +19,24 @@ const tabOptions: Record<
     inactiveIcon: 'home-outline',
   },
   MyReports: {
-    title: 'Mis reportes',
-    activeIcon: 'list-circle',
-    inactiveIcon: 'list-circle-outline',
+    title: 'Mis Reportes',
+    activeIcon: 'document-text',
+    inactiveIcon: 'document-text-outline',
   },
   CreateReport: {
-    title: 'Nuevo reporte',
+    title: 'Reportar',
     activeIcon: 'add-circle',
     inactiveIcon: 'add-circle-outline',
   },
   Chat: {
     title: 'Chat',
-    activeIcon: 'chatbubbles',
-    inactiveIcon: 'chatbubbles-outline',
+    activeIcon: 'chatbubble-ellipses',
+    inactiveIcon: 'chatbubble-ellipses-outline',
   },
   Profile: {
     title: 'Perfil',
-    activeIcon: 'person-circle',
-    inactiveIcon: 'person-circle-outline',
+    activeIcon: 'person',
+    inactiveIcon: 'person-outline',
   },
 };
 
@@ -62,10 +63,14 @@ export function MainTabs() {
       }}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="MyReports" component={PendingScreen} />
+      <Tab.Screen
+        name="MyReports"
+        component={MyReportsStack}
+        options={{ headerShown: false }}
+      />
       <Tab.Screen name="CreateReport" component={CreateReportScreen} />
       <Tab.Screen name="Chat" component={PendingScreen} />
-      <Tab.Screen name="Profile" component={PendingScreen} />
+      <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
 }

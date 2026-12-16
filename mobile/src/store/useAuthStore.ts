@@ -17,6 +17,7 @@ type AuthState = {
   restore: () => Promise<void>;
   signIn: (session: Session) => Promise<void>;
   signOut: () => Promise<void>;
+  updateUser: (user: Session['user']) => Promise<void>;
   replaceTokens: (epoch: number, session: Session) => Promise<boolean>;
   expire: (epoch: number) => Promise<void>;
 };
@@ -89,6 +90,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         message: null,
       });
       await clearSession();
+    }),
+  updateUser: (user) =>
+    serialize(async () => {
+      const current = get();
+      if (!current.session || current.session.user.userId !== user.userId) {
+        return;
+      }
+      const next: Session = { ...current.session, user };
+      await saveSession(next);
+      set({ session: next });
     }),
   replaceTokens: (epoch, data) =>
     serialize(async () => {

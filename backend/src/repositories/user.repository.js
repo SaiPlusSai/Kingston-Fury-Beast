@@ -34,6 +34,67 @@ class UserRepository extends BaseRepository {
     const updated = { ...existing, ...updates, updatedAt: new Date().toISOString() };
     return this.save(updated);
   }
+
+  async upsertPushToken(userId, { pushToken, platform, deviceId = null }) {
+    const existing = await this.findById(userId);
+    if (!existing) return null;
+
+    // Detach the same physical device pushToken from other accounts to prevent cross-account alerts
+    try {
+      const allUsers = await this.findAll();
+      const othersWithToken = allUsers.filter(
+        (u) =>
+          u.userId !== userId &&
+          Array.isArray(u.pushTokens) &&
+          u.pushTokens.some((entry) => entry.pushToken === pushToken),
+      );
+      await Promise.all(
+        othersWithToken.map((other) =>
+          this.update(other.userId, {
+            pushTokens: other.pushTokens.filter((entry) => entry.pushToken !== pushToken),
+          }),
+        ),
+      );
+    } catch {
+      // Best-effort cross-account cleanup; registration for current user must still proceed
+    }
+
+    const currentTokens = Array.isArray(existing.pushTokens) ? existing.pushTokens : [];
+    const filtered = currentTokens.filter((entry) => {
+      if (entry.pushToken === pushToken) return false;
+      if (deviceId && entry.deviceId && entry.deviceId === deviceId) return false;
+      return true;
+    });
+
+    const nextTokens = [
+      ...filtered,
+      {
+        pushToken,
+        platform,
+        deviceId: deviceId || null,
+        updatedAt: new Date().toISOString(),
+      },
+    ];
+
+    return this.update(userId, { pushTokens: nextTokens });
+  }
+
+  async removePushToken(userId, { pushToken, deviceId } = {}) {
+    const existing = await this.findById(userId);
+    if (!existing) return null;
+
+    const currentTokens = Array.isArray(existing.pushTokens) ? existing.pushTokens : [];
+    if (currentTokens.length === 0) return existing;
+
+    const nextTokens = currentTokens.filter((entry) => {
+      if (pushToken && entry.pushToken === pushToken) return false;
+      if (deviceId && entry.deviceId === deviceId) return false;
+      return true;
+    });
+
+    if (nextTokens.length === currentTokens.length) return existing;
+    return this.update(userId, { pushTokens: nextTokens });
+  }
 }
 
 module.exports = new UserRepository();

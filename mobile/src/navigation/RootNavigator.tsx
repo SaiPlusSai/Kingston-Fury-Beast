@@ -1,9 +1,11 @@
 import React from 'react';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { SplashScreen } from '../screens/SplashScreen';
+import { flushPendingNotificationTarget } from '../services/notificationRouter';
 import type { SessionStatus } from '../types/navigation';
 import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
+import { navigationRef } from './navigationRef';
 
 export function RootNavigator({
   sessionStatus,
@@ -15,7 +17,16 @@ export function RootNavigator({
   }
 
   return (
-    <NavigationContainer key={sessionStatus} theme={DarkTheme}>
+    <NavigationContainer
+      key={sessionStatus}
+      ref={navigationRef}
+      theme={DarkTheme}
+      onReady={() => {
+        if (sessionStatus === 'signedIn') {
+          flushPendingNotificationTarget();
+        }
+      }}
+    >
       {sessionStatus === 'signedIn' ? <MainTabs /> : <AuthStack />}
     </NavigationContainer>
   );
