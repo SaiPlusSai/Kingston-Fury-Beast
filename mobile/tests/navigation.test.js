@@ -23,6 +23,11 @@ jest.mock('@react-navigation/bottom-tabs', () => ({
 }));
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../src/store/useAuthStore', () => ({ useAuthStore: jest.fn() }));
+jest.mock('../src/api/client', () => ({ api: { get: jest.fn() } }));
+jest.mock('../src/hooks/useNetworkStatus', () => ({
+  useNetworkStatus: jest.fn(() => true),
+}));
+jest.mock('../src/screens/ChatScreen', () => ({ ChatScreen: 'ChatScreen' }));
 jest.mock('../src/screens/HomeScreen', () => ({ HomeScreen: 'HomeScreen' }));
 jest.mock('../src/navigation/MyReportsStack', () => ({
   MyReportsStack: 'MyReportsStack',

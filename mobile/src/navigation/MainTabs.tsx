@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { api, type Client } from '../api/client';
+import { useNetworkStatus } from '../hooks/useNetworkStatus';
+import { ChatScreen } from '../screens/ChatScreen';
 import { CreateReportScreen } from '../screens/CreateReportScreen';
 import { HomeScreen } from '../screens/HomeScreen';
-import { PendingScreen } from '../screens/PendingScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
+import { useAuthStore } from '../store/useAuthStore';
 import type { MainTabParamList } from '../types/navigation';
 import { MyReportsStack } from './MyReportsStack';
 
@@ -42,6 +45,22 @@ const tabOptions: Record<
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
+function ChatTabScreen() {
+  const online = useNetworkStatus();
+  const client = useMemo<Client>(
+    () => ({
+      token: () => useAuthStore.getState().session?.tokens.accessToken ?? '',
+      refresh: async () => {
+        await api.get('/auth/me');
+        return useAuthStore.getState().session?.tokens.accessToken ?? '';
+      },
+    }),
+    [],
+  );
+
+  return <ChatScreen client={client} online={online} />;
+}
+
 export function MainTabs() {
   return (
     <Tab.Navigator
@@ -69,7 +88,7 @@ export function MainTabs() {
         options={{ headerShown: false }}
       />
       <Tab.Screen name="CreateReport" component={CreateReportScreen} />
-      <Tab.Screen name="Chat" component={PendingScreen} />
+      <Tab.Screen name="Chat" component={ChatTabScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
