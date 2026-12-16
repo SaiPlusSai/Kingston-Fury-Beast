@@ -15,6 +15,7 @@ import {
 } from './src/services/notificationService';
 import { useAuthStore } from './src/store/useAuthStore';
 import { useNotificationStore } from './src/store/useNotificationStore';
+import { colors } from './src/theme';
 
 export default function App() {
   const [isStarting, setIsStarting] = useState(true);
@@ -78,7 +79,7 @@ export default function App() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <RootNavigator sessionStatus={sessionStatus} />
       <ForegroundNotificationToast />
     </View>
@@ -86,5 +87,5 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0F172A' },
+  root: { flex: 1, backgroundColor: colors.background },
 });

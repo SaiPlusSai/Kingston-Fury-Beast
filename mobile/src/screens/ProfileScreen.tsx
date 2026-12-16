@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { colors, ui } from '../theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import {
   ActivityIndicator,
@@ -16,6 +18,21 @@ import { registerPushTokenForCurrentUser } from '../services/notificationService
 import { useAuthStore } from '../store/useAuthStore';
 import { useNotificationStore } from '../store/useNotificationStore';
 import type { MainTabParamList } from '../types/navigation';
+
+const permissionLabels = {
+  undetermined: 'Sin solicitar',
+  granted: 'Permitido',
+  denied: 'Denegado',
+};
+const pushLabels = {
+  idle: 'Sin sincronizar',
+  registering: 'Sincronizando…',
+  registered: 'Activo',
+  denied: 'Permiso denegado',
+  unsupported: 'No disponible en este entorno',
+  'missing-project-id': 'Configuración incompleta',
+  error: 'Error de sincronización',
+};
 
 export function ProfileScreen(
   _props: BottomTabScreenProps<MainTabParamList, 'Profile'>
@@ -110,11 +127,22 @@ export function ProfileScreen(
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
     >
-      <Text accessibilityRole="header" style={styles.title}>
-        Perfil ciudadano
-      </Text>
+      <View style={styles.identity}>
+        <View style={styles.avatar}>
+          <Ionicons name="person-outline" color={colors.onForest} size={25} />
+        </View>
+        <View style={styles.identityCopy}>
+          <Text style={styles.identityLabel}>Perfil ciudadano</Text>
+          <Text accessibilityRole="header" style={styles.identityName}>
+            {user?.name ?? 'Mi perfil'}
+          </Text>
+        </View>
+      </View>
 
       <View style={styles.card}>
+        <Text accessibilityRole="header" style={ui.section}>
+          Datos personales
+        </Text>
         <Text style={styles.label}>Nombre</Text>
         <TextInput
           accessibilityLabel="Nombre"
@@ -136,7 +164,7 @@ export function ProfileScreen(
           onChangeText={setPhoneDraft}
           keyboardType="phone-pad"
           placeholder="Opcional"
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={colors.muted}
           style={styles.input}
           editable={!saving}
         />
@@ -154,7 +182,7 @@ export function ProfileScreen(
           ]}
         >
           {saving ? (
-            <ActivityIndicator color="#0F172A" />
+            <ActivityIndicator color={colors.surface} />
           ) : (
             <Text style={styles.primaryBtnText}>Guardar cambios</Text>
           )}
@@ -162,19 +190,16 @@ export function ProfileScreen(
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Notificaciones Push</Text>
+        <Text accessibilityRole="header" style={ui.section}>
+          Notificaciones
+        </Text>
         <Text style={styles.meta}>
-          Permiso del sistema: {permissionStatus} · Estado: {pushStatus}
+          {pushLabels[pushStatus]} · Permiso:{' '}
+          {permissionLabels[permissionStatus]}
         </Text>
         {!!pushStatusDetail && (
           <Text style={styles.detail}>{pushStatusDetail}</Text>
         )}
-        <Text style={styles.detail}>
-          Nota Android: Algunos fabricantes restringen notificaciones en segundo
-          plano por ahorro de batería o tras cierre forzado. Si notas retrasos,
-          revisa la optimización de batería de HALO Mobile en Ajustes del
-          sistema.
-        </Text>
         <View style={styles.row}>
           <Pressable
             accessibilityRole="button"
@@ -184,7 +209,7 @@ export function ProfileScreen(
             }}
             style={styles.secondaryBtn}
           >
-            <Text style={styles.secondaryBtnText}>Sincronizar Push</Text>
+            <Text style={styles.secondaryBtnText}>Sincronizar</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -223,72 +248,90 @@ export function ProfileScreen(
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: '#0F172A' },
-  container: { padding: 16, gap: 14 },
-  title: { color: '#F8FAFC', fontSize: 22, fontWeight: '800' },
+  scroll: { flex: 1, backgroundColor: colors.background },
+  container: {
+    padding: 16,
+    paddingBottom: 28,
+    gap: 14,
+    width: '100%',
+    maxWidth: 660,
+    alignSelf: 'center',
+  },
+  identity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    padding: 17,
+    borderRadius: 20,
+    backgroundColor: colors.forest,
+  },
+  identityCopy: { flex: 1 },
+  identityLabel: { color: colors.onForest, fontSize: 13 },
+  identityName: {
+    color: colors.surface,
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+  },
+  avatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 17,
+    backgroundColor: colors.forestDeep,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   card: {
-    backgroundColor: '#1E293B',
-    borderColor: '#334155',
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 14,
-    gap: 8,
+    ...ui.card,
+    padding: 16,
+    gap: 10,
   },
-  sectionTitle: {
-    color: '#F8FAFC',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  label: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
+  label: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   readonly: {
-    color: '#CBD5E1',
+    color: colors.secondary,
     fontSize: 14,
     paddingVertical: 6,
   },
-  input: {
-    color: '#F8FAFC',
-    backgroundColor: '#0F172A',
-    borderColor: '#334155',
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  meta: { color: '#7DD3FC', fontSize: 13, fontWeight: '600' },
-  detail: { color: '#94A3B8', fontSize: 12, lineHeight: 18 },
+  input: ui.input,
+  meta: { color: colors.forest, fontSize: 13, fontWeight: '600' },
+  detail: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   row: { flexDirection: 'row', gap: 10, marginTop: 4 },
   primaryBtn: {
-    backgroundColor: '#38BDF8',
+    backgroundColor: colors.forest,
     borderRadius: 10,
     paddingVertical: 11,
     alignItems: 'center',
     marginTop: 4,
   },
-  primaryBtnText: { color: '#0F172A', fontWeight: '700' },
+  primaryBtnText: { color: colors.surface, fontWeight: '700' },
   secondaryBtn: {
     flex: 1,
-    backgroundColor: '#0F172A',
-    borderColor: '#334155',
+    backgroundColor: colors.background,
+    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
   },
-  secondaryBtnText: { color: '#E2E8F0', fontWeight: '600', fontSize: 13 },
+  secondaryBtnText: {
+    color: colors.forestDeep,
+    fontWeight: '600',
+    fontSize: 13,
+  },
   feedback: {
-    color: '#A7F3D0',
+    color: colors.forest,
     fontSize: 13,
     textAlign: 'center',
     fontWeight: '600',
   },
   logoutBtn: {
-    backgroundColor: '#7F1D1D',
-    borderColor: '#DC2626',
+    backgroundColor: colors.dangerTint,
+    borderColor: colors.danger,
     borderWidth: 1,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
   },
-  logoutBtnText: { color: '#FECACA', fontWeight: '700' },
+  logoutBtnText: { color: colors.danger, fontWeight: '700' },
   disabled: { opacity: 0.55 },
 });

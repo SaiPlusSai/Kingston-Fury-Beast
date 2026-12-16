@@ -8,6 +8,7 @@ import type { Client } from '../api/client';
 import { ChatScreen } from '../screens/ChatScreen';
 import { useChatStore } from '../store/useChatStore';
 
+jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('expo-crypto', () => ({
   randomUUID: () =>
     jest
@@ -68,7 +69,7 @@ test('authenticates, handles quick replies and heartbeat, and retains history af
     expect(first.send).toHaveBeenCalledWith(
       JSON.stringify({ action: 'sendMessage', text: 'Ayuda' })
     );
-    expect(screen.getByText('HALO está escribiendo…')).toBeTruthy();
+    expect(screen.getByText('Kuntur está escribiendo…')).toBeTruthy();
     act(() =>
       first.receive({
         type: 'message',
@@ -103,5 +104,29 @@ test('authenticates, handles quick replies and heartbeat, and retains history af
     AppState.currentState = previousState;
     useChatStore.getState().reset();
     jest.useRealTimers();
+  }
+});
+
+test('switches between Kuntur and Zeo while keeping prior replies attributed to their author', () => {
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(<ChatScreen client={client} online={false} />);
+  try {
+    expect(screen.getByText(/Soy Kuntur/)).toBeTruthy();
+    fireEvent.press(screen.getByRole('radio', { name: 'Zeo' }));
+    expect(screen.getByText(/Soy Zeo/)).toBeTruthy();
+    expect(screen.queryByText(/Soy Kuntur/)).toBeNull();
+
+    act(() => useChatStore.getState().append('Consulta recibida.', 'bot'));
+    fireEvent.press(screen.getByRole('radio', { name: 'Kuntur' }));
+    expect(screen.getByText(/Soy Kuntur/)).toBeTruthy();
+    expect(screen.getByText('Consulta recibida.')).toBeTruthy();
+    expect(
+      useChatStore
+        .getState()
+        .messages.find(({ text }) => text === 'Consulta recibida.')?.mascot
+    ).toBe('zeo');
+  } finally {
+    unmount();
+    useChatStore.getState().reset();
   }
 });

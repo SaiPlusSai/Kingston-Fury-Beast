@@ -1,7 +1,7 @@
 import { isCancel } from 'axios';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import type { EventSubscription } from 'expo';
+import { isRunningInExpoGo, type EventSubscription } from 'expo';
 import {
   AndroidImportance,
   AndroidNotificationVisibility,
@@ -46,6 +46,10 @@ let channelsConfigured = false;
 let permissionPromptedInSession = false;
 
 let activeSubscriptions: EventSubscription[] = [];
+
+function supportsRemotePush(): boolean {
+  return Platform.OS !== 'android' || !isRunningInExpoGo();
+}
 
 export function maskPushToken(token: string): string {
   if (!token) return '[empty]';
@@ -217,6 +221,13 @@ export async function registerPushTokenForCurrentUser(options?: {
   const auth = useAuthStore.getState();
   if (auth.loading || !auth.session) {
     return { status: 'error', message: 'Sesión no autenticada.' };
+  }
+
+  if (!supportsRemotePush()) {
+    const message =
+      'Para probar las notificaciones push en Android, usa una compilación de desarrollo.';
+    useNotificationStore.getState().setPushStatus('unsupported', message);
+    return { status: 'unsupported', message };
   }
 
   const capturedEpoch = auth.epoch;
@@ -441,19 +452,18 @@ export function attachNotificationListeners(): () => void {
     }
   );
 
-  const tokenSubscription = addPushTokenListener(() => {
-    const { loading, session } = useAuthStore.getState();
-    if (loading || !session) return;
-    void registerPushTokenForCurrentUser({ force: true }).catch(
-      () => undefined
-    );
-  });
+  activeSubscriptions = [receivedSubscription, responseSubscription];
 
-  activeSubscriptions = [
-    receivedSubscription,
-    responseSubscription,
-    tokenSubscription,
-  ];
+  if (supportsRemotePush()) {
+    const tokenSubscription = addPushTokenListener(() => {
+      const { loading, session } = useAuthStore.getState();
+      if (loading || !session) return;
+      void registerPushTokenForCurrentUser({ force: true }).catch(
+        () => undefined
+      );
+    });
+    activeSubscriptions.push(tokenSubscription);
+  }
 
   void readColdStartNotificationResponse()
     .then((lastResponse) => {

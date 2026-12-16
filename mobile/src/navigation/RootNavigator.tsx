@@ -1,11 +1,25 @@
 import React from 'react';
-import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { SplashScreen } from '../screens/SplashScreen';
 import { flushPendingNotificationTarget } from '../services/notificationRouter';
 import type { SessionStatus } from '../types/navigation';
 import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
 import { navigationRef } from './navigationRef';
+import { colors } from '../theme';
+
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: colors.background,
+    card: colors.surface,
+    primary: colors.primary,
+    text: colors.text,
+    border: colors.border,
+    notification: colors.danger,
+  },
+};
 
 export function RootNavigator({
   sessionStatus,
@@ -20,7 +34,7 @@ export function RootNavigator({
     <NavigationContainer
       key={sessionStatus}
       ref={navigationRef}
-      theme={DarkTheme}
+      theme={navigationTheme}
       onReady={() => {
         if (sessionStatus === 'signedIn') {
           flushPendingNotificationTarget();

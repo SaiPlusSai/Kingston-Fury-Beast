@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { colors, ui } from '../theme';
 import { isAxiosError } from 'axios';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
@@ -93,7 +94,7 @@ export function ReportDetailScreen({
   if (loading) {
     return (
       <View style={styles.center} testID="report-detail-loading">
-        <ActivityIndicator size="large" color="#38BDF8" />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.muted}>Cargando detalle del reporte…</Text>
       </View>
     );
@@ -229,11 +230,18 @@ export function ReportDetailScreen({
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: '#0F172A' },
-  container: { padding: 16, gap: 14 },
+  scroll: { flex: 1, backgroundColor: colors.background },
+  container: {
+    padding: 16,
+    paddingBottom: 28,
+    gap: 14,
+    width: '100%',
+    maxWidth: 690,
+    alignSelf: 'center',
+  },
   center: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
@@ -245,8 +253,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   idBadge: {
-    color: '#CBD5E1',
-    backgroundColor: '#1E293B',
+    color: colors.secondary,
+    backgroundColor: colors.surface,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -254,8 +262,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   statusBadge: {
-    color: '#0F172A',
-    backgroundColor: '#38BDF8',
+    color: colors.forestDeep,
+    backgroundColor: colors.greenTint,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -263,9 +271,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   priorityBadge: {
-    color: '#FDE68A',
-    backgroundColor: '#1E293B',
-    borderColor: '#F59E0B',
+    color: colors.amber,
+    backgroundColor: colors.amberTint,
+    borderColor: colors.accent,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -273,37 +281,29 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  title: {
-    color: '#F8FAFC',
-    fontSize: 22,
-    fontWeight: '800',
-  },
+  title: ui.title,
   category: {
-    color: '#7DD3FC',
+    color: colors.forest,
     fontSize: 14,
     fontWeight: '600',
   },
   card: {
-    backgroundColor: '#1E293B',
-    borderColor: '#334155',
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 14,
-    gap: 6,
+    ...ui.card,
+    padding: 16,
+    gap: 8,
   },
   sectionLabel: {
-    color: '#94A3B8',
-    fontSize: 12,
+    color: colors.forestDeep,
+    fontSize: 15,
     fontWeight: '700',
-    textTransform: 'uppercase',
   },
   body: {
-    color: '#F8FAFC',
+    color: colors.text,
     fontSize: 15,
     lineHeight: 22,
   },
   muted: {
-    color: '#94A3B8',
+    color: colors.muted,
     fontSize: 13,
     textAlign: 'center',
   },
@@ -317,35 +317,37 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   errorTitle: {
-    color: '#FCA5A5',
+    color: colors.danger,
     fontSize: 20,
     fontWeight: '800',
   },
   errorActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     gap: 10,
     marginTop: 8,
   },
   primaryBtn: {
-    backgroundColor: '#38BDF8',
+    backgroundColor: colors.forest,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 10,
   },
   primaryBtnText: {
-    color: '#0F172A',
+    color: colors.surface,
     fontWeight: '700',
   },
   secondaryBtn: {
-    backgroundColor: '#1E293B',
-    borderColor: '#334155',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 10,
   },
   secondaryBtnText: {
-    color: '#E2E8F0',
+    color: colors.forestDeep,
     fontWeight: '600',
   },
 });

@@ -1,12 +1,8 @@
 import React from 'react';
-import {
-  Button,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { colors, ui } from '../theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { HaloButton } from './HaloButton';
 import { PHOTO_LIMIT, type Evidence } from '../services/mediaService';
 import type { SyncProgress } from '../services/offlineSyncService';
 
@@ -32,20 +28,25 @@ export function EvidenceAttachments({
   );
   return (
     <View style={styles.section}>
-      <Text style={styles.title}>
-        Evidencia ({photos.length}/{PHOTO_LIMIT})
-      </Text>
+      <View style={styles.heading}>
+        <Ionicons name="camera-outline" color={colors.primary} size={20} />
+        <Text accessibilityRole="header" style={ui.section}>
+          Evidencia ({photos.length}/{PHOTO_LIMIT})
+        </Text>
+      </View>
       <Text style={styles.hint}>
         Fotos opcionales. Puedes usar la cámara o la galería.
       </Text>
       <View style={styles.buttons}>
-        <Button
+        <HaloButton
           title="Tomar foto"
+          secondary
           disabled={busy || full}
           onPress={() => onAttach('camera')}
         />
-        <Button
+        <HaloButton
           title="Elegir de galería"
+          secondary
           disabled={busy || full}
           onPress={() => onAttach('library')}
         />
@@ -63,8 +64,9 @@ export function EvidenceAttachments({
                 source={{ uri: photo.uri }}
                 style={styles.photo}
               />
-              <Button
+              <HaloButton
                 title="Quitar"
+                secondary
                 accessibilityLabel={'Quitar evidencia ' + (index + 1)}
                 disabled={busy}
                 onPress={() => onRemove(photo)}
@@ -93,15 +95,16 @@ export function EvidenceAttachments({
 
 const styles = StyleSheet.create({
   section: { gap: 8 },
-  title: { color: '#e5f0ff', fontWeight: '700' },
-  hint: { color: '#b4c9de' },
-  buttons: { flexDirection: 'row', gap: 8 },
+  title: { color: colors.text, fontWeight: '700' },
+  hint: { color: colors.secondary },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  buttons: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   photo: { width: 80, height: 80, borderRadius: 8 },
   progressTrack: {
     height: 6,
-    backgroundColor: '#364960',
+    backgroundColor: colors.inset,
     borderRadius: 3,
     marginTop: 4,
   },
-  progressFill: { height: 6, backgroundColor: '#38bdf8', borderRadius: 3 },
+  progressFill: { height: 6, backgroundColor: colors.primary, borderRadius: 3 },
 });

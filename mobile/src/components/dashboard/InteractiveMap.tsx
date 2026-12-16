@@ -1,20 +1,19 @@
 import React, { useMemo, useRef, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker, type Region } from 'react-native-maps';
 import type { NearbyIncident } from '../../api/dashboard';
 import type { UserLocation } from '../../hooks/useUserLocation';
+import { colors } from '../../theme';
 import { categoryFor, formatDistance } from './incidentPresentation';
 
 type Props = {
   location: UserLocation;
   incidents: NearbyIncident[];
-  onCreate: () => void;
 };
 
 const initialDelta = 0.11;
 
-export function InteractiveMap({ location, incidents, onCreate }: Props) {
+export function InteractiveMap({ location, incidents }: Props) {
   const map = useRef<MapView>(null);
   const [delta, setDelta] = useState(initialDelta);
   const groups = useMemo(() => {
@@ -40,6 +39,7 @@ export function InteractiveMap({ location, incidents, onCreate }: Props) {
     <View style={styles.frame}>
       <MapView
         ref={map}
+        userInterfaceStyle="light"
         style={StyleSheet.absoluteFill}
         initialRegion={{
           ...location.center,
@@ -55,8 +55,8 @@ export function InteractiveMap({ location, incidents, onCreate }: Props) {
           <Circle
             center={location.center}
             radius={location.accuracy}
-            fillColor="#2563EB22"
-            strokeColor="#2563EB66"
+            fillColor="#4C9F7022"
+            strokeColor="#4C9F7066"
           />
         )}
         {groups.map(([key, group]) => {
@@ -69,7 +69,7 @@ export function InteractiveMap({ location, incidents, onCreate }: Props) {
           if (group.length === 1) {
             return (
               <Marker
-                key={key}
+                key={`incident:${first.reportId}`}
                 coordinate={center}
                 pinColor={color}
                 title={first.title}
@@ -79,8 +79,9 @@ export function InteractiveMap({ location, incidents, onCreate }: Props) {
           }
           return (
             <Marker
-              key={key}
+              key={`cluster:${key}`}
               coordinate={center}
+              pinColor={color}
               tracksViewChanges={false}
               accessibilityLabel={`${group.length} incidentes: ${label}`}
               onPress={() =>
@@ -101,15 +102,6 @@ export function InteractiveMap({ location, incidents, onCreate }: Props) {
           );
         })}
       </MapView>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Nuevo reporte"
-        onPress={onCreate}
-        style={styles.report}
-      >
-        <Ionicons name="add" color="#FFFFFF" size={23} />
-        <Text style={styles.reportText}>Reportar</Text>
-      </Pressable>
     </View>
   );
 }
@@ -117,23 +109,10 @@ export function InteractiveMap({ location, incidents, onCreate }: Props) {
 const styles = StyleSheet.create({
   frame: {
     height: 320,
-    backgroundColor: '#DCE9EF',
-    borderRadius: 22,
+    backgroundColor: colors.inset,
+    borderRadius: 15,
     overflow: 'hidden',
   },
-  report: {
-    position: 'absolute',
-    bottom: 25,
-    right: 12,
-    minHeight: 48,
-    borderRadius: 28,
-    backgroundColor: '#1745A5',
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    gap: 4,
-    alignItems: 'center',
-  },
-  reportText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   cluster: {
     borderRadius: 18,
     padding: 6,

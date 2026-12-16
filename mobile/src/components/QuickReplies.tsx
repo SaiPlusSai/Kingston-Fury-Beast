@@ -1,5 +1,6 @@
 import React from 'react';
-import { Button, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { HaloButton } from './HaloButton';
 
 export function QuickReplies({
   replies,
@@ -19,10 +20,11 @@ export function QuickReplies({
         contentContainerStyle={styles.row}
       >
         {replies.map((reply, index) => (
-          <Button
+          <HaloButton
             key={reply + index}
             title={reply}
             disabled={disabled}
+            secondary
             onPress={() => onReply(reply)}
           />
         ))}

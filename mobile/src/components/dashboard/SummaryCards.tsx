@@ -1,10 +1,11 @@
 import React from 'react';
+import { colors, ui } from '../../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import type { DashboardResult } from '../../hooks/useDashboard';
@@ -26,41 +27,41 @@ export function SummaryCards({
   today: DashboardResult<number>;
   alerts: DashboardResult<number>;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stack = width < 340 || fontScale > 1.25;
   const cards: Card[] = [
     {
       label: 'Mis reportes activos',
       icon: 'document-text-outline',
-      tone: '#1745A5',
-      surface: '#E8EFFF',
+      tone: colors.forest,
+      surface: colors.greenTint,
       result: active,
     },
     {
       label: 'Incidentes cercanos hoy',
       icon: 'location-outline',
-      tone: '#0F766E',
-      surface: '#DFF5F0',
+      tone: colors.forest,
+      surface: colors.greenTint,
       result: today,
     },
     {
       label: 'Alertas sin leer',
       icon: 'notifications-outline',
-      tone: '#9A3412',
-      surface: '#FCECE3',
+      tone: colors.amber,
+      surface: colors.amberTint,
       result: alerts,
     },
   ];
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
-    >
+    <View style={[styles.row, stack && styles.stack]}>
       {cards.map(({ label, icon, tone, surface, result }) => (
-        <View key={label} style={styles.card}>
+        <View
+          key={label}
+          style={[ui.card, styles.card, stack && styles.stackCard]}
+        >
           <View style={[styles.icon, { backgroundColor: surface }]}>
             <Ionicons name={icon} color={tone} size={19} />
           </View>
-          <Text style={styles.label}>{label}</Text>
           {result.state === 'loading' && (
             <ActivityIndicator
               accessibilityLabel={`Cargando ${label}`}
@@ -74,22 +75,22 @@ export function SummaryCards({
           {result.state === 'ready' && (
             <Text style={styles.value}>{result.data}</Text>
           )}
+          <Text style={styles.label}>{label}</Text>
         </View>
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: 10 },
+  row: { flexDirection: 'row', gap: 8 },
+  stack: { flexDirection: 'column' },
+  stackCard: { flex: 0 },
   card: {
-    width: 134,
-    borderRadius: 18,
-    padding: 12,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#DCE6F0',
-    gap: 7,
+    flex: 1,
+    minWidth: 0,
+    padding: 11,
+    gap: 5,
   },
   icon: {
     height: 32,
@@ -98,8 +99,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  label: { color: '#334155', fontSize: 13, fontWeight: '600' },
-  value: { color: '#142C52', fontSize: 26, fontWeight: '800' },
+  label: { color: colors.border, fontSize: 13, fontWeight: '600' },
+  value: { color: colors.text, fontSize: 26, fontWeight: '800' },
   loading: { alignSelf: 'flex-start', minHeight: 32 },
-  error: { color: '#9C241B', fontSize: 13, fontWeight: '600' },
+  error: { color: colors.danger, fontSize: 13, fontWeight: '600' },
 });

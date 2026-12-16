@@ -1,4 +1,5 @@
 import React from 'react';
+import { colors } from '../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { navigateToNotificationTarget } from '../navigation/navigationRef';
@@ -36,7 +37,7 @@ export function ForegroundNotificationToast() {
         style={styles.card}
       >
         <View style={styles.iconBox}>
-          <Ionicons name="notifications" size={20} color="#38BDF8" />
+          <Ionicons name="notifications" size={20} color={colors.primary} />
         </View>
         <View style={styles.textBox}>
           <Text style={styles.title} numberOfLines={1}>
@@ -56,7 +57,7 @@ export function ForegroundNotificationToast() {
           hitSlop={10}
           style={styles.closeBtn}
         >
-          <Ionicons name="close" size={18} color="#94A3B8" />
+          <Ionicons name="close" size={18} color={colors.muted} />
         </Pressable>
       </Pressable>
     </View>
@@ -75,8 +76,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#1E293B',
-    borderColor: '#38BDF8',
+    backgroundColor: colors.surface,
+    borderColor: colors.primary,
     borderWidth: 1,
     borderRadius: 14,
     paddingHorizontal: 14,
@@ -90,7 +91,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -99,16 +100,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    color: '#F8FAFC',
+    color: colors.text,
     fontWeight: '700',
     fontSize: 14,
   },
   body: {
-    color: '#CBD5E1',
+    color: colors.secondary,
     fontSize: 13,
   },
   cta: {
-    color: '#38BDF8',
+    color: colors.primary,
     fontSize: 12,
     fontWeight: '600',
     marginTop: 2,

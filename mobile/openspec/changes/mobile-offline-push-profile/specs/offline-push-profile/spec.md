@@ -6,11 +6,15 @@ Especificar los requerimientos funcionales para la entrega de alertas push del s
 
 ### Requirement: RF-MOB-011 - Registro de Token de Notificaciones Push
 
-La app móvil SHALL solicitar permisos de notificaciones al inicio de sesión y registrar el token push del dispositivo en el backend.
+En compilaciones compatibles con push remoto, la app móvil SHALL solicitar permisos de notificaciones al inicio de sesión y registrar el token push del dispositivo en el backend.
 
 #### Scenario: Registro exitoso de token push
 - **WHEN** el usuario inicia sesión y concede permisos de notificaciones
 - **THEN** la app obtiene el Expo Push Token y lo registra contra `POST /api/users/push-token` asociándolo al ID del usuario
+
+#### Scenario: Pruebas con Expo Go en Android
+- **WHEN** la app se abre en Expo Go para Android
+- **THEN** la app inicia sin activar el listener ni solicitar un token push remoto y muestra en Perfil que su sincronización requiere una compilación de desarrollo
 
 ### Requirement: RF-MOB-012 - Recepción y Enrutamiento de Notificaciones
 

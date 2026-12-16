@@ -11,7 +11,9 @@ const categories: Record<string, { label: string; color: string }> = {
 };
 
 export function categoryFor(value: string) {
-  return categories[value] ?? categories.otros;
+  return Object.hasOwn(categories, value)
+    ? categories[value]
+    : categories.otros;
 }
 
 export function closestIncidents(incidents: NearbyIncident[]) {

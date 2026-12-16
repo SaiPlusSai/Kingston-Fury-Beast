@@ -11,8 +11,7 @@ export function MyReportsStack() {
     <Stack.Navigator
       initialRouteName="MyReportsList"
       screenOptions={{
-        headerStyle: { backgroundColor: '#0F172A' },
-        headerTintColor: '#F8FAFC',
+        headerShadowVisible: false,
       }}
     >
       <Stack.Screen
