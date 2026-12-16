@@ -42,11 +42,37 @@ app.use(express.urlencoded({ extended: true }));
 app.use(requestId);
 app.use(sanitizeRequest);
 
-if (env.isDevelopment) {
-  app.use(morgan('dev'));
-} else {
-  app.use(morgan('combined'));
+for (const prefix of ['/predictions', '/admin/predictions']) {
+  app.use(env.apiPrefix + prefix, (req, res, next) => {
+    const started = performance.now();
+    res.once('finish', () => {
+      console.info(
+        JSON.stringify({
+          event: 'prediction.request',
+          requestId: req.requestId,
+          method: req.method,
+          status: res.statusCode,
+          durationMs: Math.round(performance.now() - started),
+        })
+      );
+    });
+    next();
+  });
 }
+
+app.use(
+  env.isDevelopment
+    ? morgan('dev')
+    : morgan((tokens, req, res) =>
+        JSON.stringify({
+          event: 'http.request',
+          requestId: req.requestId,
+          method: tokens.method(req, res),
+          status: Number(tokens.status(req, res)) || null,
+          durationMs: Number(tokens['response-time'](req, res)) || null,
+        })
+      )
+);
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 

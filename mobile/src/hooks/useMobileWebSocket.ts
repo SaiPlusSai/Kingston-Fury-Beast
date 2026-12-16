@@ -64,7 +64,14 @@ export function useMobileWebSocket(client: Client, online: boolean) {
             ? await client.refresh().catch(() => client.token())
             : client.token();
         if (closed) return;
-        if (!/^wss:\/\//i.test(wsUrl)) throw new Error('Se requiere WSS.');
+        const localDevelopment =
+          __DEV__ && process.env.EXPO_PUBLIC_HALO_LOCAL === '1';
+        if (
+          !/^wss:\/\//i.test(wsUrl) &&
+          !(localDevelopment && /^ws:\/\//i.test(wsUrl))
+        ) {
+          throw new Error('Se requiere WSS.');
+        }
         // React Native supports authenticated upgrade headers and the API accepts Bearer JWTs.
         const NativeWebSocket = WebSocket as unknown as new (
           url: string,

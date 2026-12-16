@@ -111,3 +111,11 @@ Para elevar aún más el estándar de calidad y trazabilidad de cara a las entre
 **MOB-07.** Codex integró el formulario ciudadano con el cliente Axios existente, el selector, el mapa y los adjuntos. La [evidencia de revisión](../mobile/openspec/changes/mobile-reports-media/tasks.md) registra las comprobaciones automatizadas y la aceptación pendiente en dispositivo.
 
 **Notificaciones Push Sprint 3 (`T-MOB-7.1`–`T-MOB-7.3`) y verificación post-merge de `MOB-02`.** Antigravity verificó la base SDK 58 fusionada desde `origin/main` (`MOB-01`/`MOB-02`), restauró selectivamente los endpoints `POST`/`DELETE /api/users/push-token` y envío Expo Push en el backend, completó el cierre de sesión con desvinculación de token, validaciones HTTPS en producción, pantalla de perfil y detalle de reporte, e implementó `notificationService.ts`, `notificationRouter.ts`, `ForegroundNotificationToast.tsx` y sus suites Jest/Node (`mock`). La validación E2E con `EXPO_PUBLIC_EAS_PROJECT_ID`, credenciales FCMv1 y Development Build Android físico permanece pendiente de dispositivo y entorno desplegado.
+
+### Verificación de las tareas de Christian Coronel
+
+El 15 de diciembre de 2026, Codex revisó las ramas del equipo y asistió en la configuración nativa de ubicación, los reintentos de sincronización, las evidencias privadas de S3, los controles de acceso y la instrumentación de CloudWatch. También preparó el despliegue en una cuenta AWS distinta, con configuración cifrada y verificación de los endpoints. Los resultados, el alcance local aprobado por Christian y las comprobaciones en el entorno destino están en la [matriz de evidencia de los sprints 3 y 4](verificacion_christian_sprints_3_y_4.md).
+
+### Ejecución local de HALO
+
+Codex preparó el arranque de la web, la API, el chat WebSocket y Expo Metro sin una cuenta AWS. Verificó en escritorio la autenticación, la subida y descarga de evidencias, el reenvío idempotente, el chat y las notificaciones con LocalStack. La [guía local](localstack_guia.md) registra el arranque y la conexión del móvil a través de la red local.

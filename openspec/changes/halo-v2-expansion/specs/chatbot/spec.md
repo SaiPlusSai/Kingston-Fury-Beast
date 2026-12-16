@@ -18,6 +18,14 @@ Proporcionar un asistente conversacional interactivo en tiempo real mediante Web
 
 El sistema SHALL verificar y aplicar las condiciones de ADDED Requirements.
 
+#### Scenario: Acceso al chat autenticado en producción
+- **WHEN** API Gateway recibe una conexión y después un mensaje de chat
+- **THEN** valida el token de acceso, recupera la identidad de la conexión para procesar el mensaje y registra el resultado sin incluir tokens ni contenido del mensaje.
+
+#### Scenario: Desarrollo del chat sin una cuenta de AWS
+- **WHEN** la web o la aplicación móvil se conecta al servidor de desarrollo con un token emitido por su API local
+- **THEN** procesa solicitudes y respuestas con los mismos manejadores, las FAQ y las sesiones de LocalStack.
+
 ##### Requirement: RF-CHAT-001 - Establecimiento de Conexión
 
 - **Descripción:** El sistema debe permitir que un usuario autenticado establezca una conexión WebSocket persistente con el servidor.

@@ -1,7 +1,7 @@
-const { PutObjectCommand, DeleteObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { getS3Client } = require('./clients');
-const { awsInfrastructure } = require('../config/aws');
+const { awsInfrastructure, getAwsClientConfig } = require('../config/aws');
 const { AppError } = require('../errors/AppError');
 const { HTTP_STATUS } = require('../constants/httpStatus');
 const logger = require('../utils/logger');
@@ -9,12 +9,25 @@ const logger = require('../utils/logger');
 class S3Service {
   constructor() {
     this.client = getS3Client();
+    // The presigner does not have the body that the mobile or web client will upload.
+    this.presignClient = new S3Client({
+      ...getAwsClientConfig(),
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+    });
     this.reportBucket = awsInfrastructure.s3.bucketName;
     this.profileBucket = awsInfrastructure.s3.profileBucketName;
   }
 
   getBucketForPurpose(purpose = 'report') {
     return purpose === 'profile' ? this.profileBucket : this.reportBucket;
+  }
+
+  getObjectUrl(key, purpose = 'report') {
+    const bucket = this.getBucketForPurpose(purpose);
+    if (process.env.HALO_LOCAL === '1') {
+      return this.getTemporaryReadUrl(key, purpose);
+    }
+    return `https://${bucket}.s3.${awsInfrastructure.region}.amazonaws.com/${key}`;
   }
 
   async getPresignedUploadUrl({ key, contentType, purpose = 'report' }) {
@@ -25,10 +38,10 @@ class S3Service {
         Key: key,
         ContentType: contentType,
       });
-      const uploadUrl = await getSignedUrl(this.client, command, {
+      const uploadUrl = await getSignedUrl(this.presignClient, command, {
         expiresIn: awsInfrastructure.s3.presignedUrlExpiresIn,
       });
-      const publicUrl = `https://${bucket}.s3.${awsInfrastructure.region}.amazonaws.com/${key}`;
+      const publicUrl = await this.getObjectUrl(key, purpose);
       return { uploadUrl, publicUrl, key, expiresIn: awsInfrastructure.s3.presignedUrlExpiresIn };
     } catch (error) {
       logger.error('S3 presigned URL generation failed', { error: error.message });
@@ -53,6 +66,11 @@ class S3Service {
     } catch {
       return false;
     }
+  }
+
+  getTemporaryReadUrl(key, purpose = 'report') {
+    const command = new GetObjectCommand({ Bucket: this.getBucketForPurpose(purpose), Key: key });
+    return getSignedUrl(this.presignClient, command, { expiresIn: 900 });
   }
 }
 

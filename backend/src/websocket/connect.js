@@ -2,6 +2,8 @@ const { PutCommand } = require('@aws-sdk/lib-dynamodb');
 const { getDynamoDbDocClient } = require('../aws/clients');
 const { env } = require('../config/env');
 const { awsInfrastructure } = require('../config/aws');
+const logWebsocketEvent = require('./lifecycleLog');
+const userRepository = require('../repositories/user.repository');
 
 /**
  * Extracts authentication token from event query parameters, headers or Sec-WebSocket-Protocol.
@@ -60,8 +62,8 @@ exports.handler = async (event) => {
   const connectionId = event?.requestContext?.connectionId;
   const token = extractToken(event);
 
-  if (!token) {
-    console.warn('Rejected connection: Missing auth token');
+  if (!token || !connectionId) {
+    logWebsocketEvent(event, 'websocket.connect', 401);
     return {
       statusCode: 401,
       body: JSON.stringify({ message: 'Unauthorized: authentication token required' }),
@@ -70,17 +72,23 @@ exports.handler = async (event) => {
 
   try {
     let user;
-    if (token === 'demo-citizen-token') {
+    const allowDemo =
+      process.env.HALO_STAGE !== 'production' && process.env.ALLOW_WEBSOCKET_DEMO === 'true';
+    if (allowDemo && token === 'demo-citizen-token') {
       const suffix = connectionId ? connectionId.replace(/[^a-zA-Z0-9]/g, '').slice(-6) : '01';
       user = { userId: `usr-citizen-demo-${suffix}`, email: 'ciudadano@halo.com', role: 'citizen' };
-    } else if (token === 'demo-admin-token') {
+    } else if (allowDemo && token === 'demo-admin-token') {
       const suffix = connectionId ? connectionId.replace(/[^a-zA-Z0-9]/g, '').slice(-6) : '01';
       user = { userId: `usr-admin-demo-${suffix}`, email: 'admin@halo.com', role: 'admin' };
-    } else if (token === 'guest') {
+    } else if (allowDemo && token === 'guest') {
       const suffix = connectionId ? connectionId.replace(/[^a-zA-Z0-9]/g, '').slice(-6) : '01';
       user = { userId: `usr-guest-${suffix}`, email: 'invitado@halo.com', role: 'citizen' };
     } else {
       user = await authenticateToken(token);
+      if (env.isProduction) {
+        const account = user.email && (await userRepository.findByEmail(user.email));
+        user = account?.isActive ? account : null;
+      }
     }
 
     if (!user || !user.userId) {
@@ -105,16 +113,16 @@ exports.handler = async (event) => {
       })
     );
 
-    console.log(`Connection established: connectionId=${connectionId}, userId=${user.userId}`);
+    logWebsocketEvent(event, 'websocket.connect', 200);
     return {
       statusCode: 200,
       body: JSON.stringify({ message: 'Connected', userId: user.userId }),
     };
-  } catch (error) {
-    console.error('Connection validation failed:', error.message);
+  } catch {
+    logWebsocketEvent(event, 'websocket.connect', 401);
     return {
       statusCode: 401,
-      body: JSON.stringify({ message: 'Unauthorized: invalid or expired token', error: error.message }),
+      body: JSON.stringify({ message: 'Unauthorized: invalid or expired token' }),
     };
   }
 };

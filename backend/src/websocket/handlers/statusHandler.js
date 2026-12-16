@@ -1,4 +1,4 @@
-const { GetCommand, QueryCommand } = require('@aws-sdk/lib-dynamodb');
+const { GetCommand } = require('@aws-sdk/lib-dynamodb');
 const { getDynamoDbDocClient } = require('../../aws/clients');
 const { env } = require('../../config/env');
 
@@ -7,10 +7,10 @@ const { env } = require('../../config/env');
  */
 async function statusHandler({ userId, userRole = 'citizen', message }) {
   // Extract potential report ID from message (e.g. "reporte 123", "reporte #abc-456", "rep_123")
-  const idMatch = message.match(/(?:reporte|caso|denuncia)?\s*#?\s*([a-zA-Z0-9_-]{3,})/i);
-  const reportId = idMatch ? idMatch[1] : null;
+  const idMatch = message.match(/\b((?:REP|INC)-[a-z0-9]+(?:-[a-z0-9]+)*)\b|#([a-z0-9_-]{3,})/i);
+  const reportId = idMatch ? idMatch[1] || idMatch[2] : null;
 
-  if (!reportId || reportId.toLowerCase() === 'de' || reportId.toLowerCase() === 'mi') {
+  if (!reportId) {
     return {
       type: 'message',
       intent: 'status',
@@ -39,7 +39,7 @@ async function statusHandler({ userId, userRole = 'citizen', message }) {
     }
 
     // Security check: verify user owns the report (or user is admin)
-    if (report.userId && report.userId !== userId && userRole !== 'admin') {
+    if (userRole !== 'admin' && (!userId || report.userId !== userId)) {
       return {
         type: 'message',
         intent: 'status',

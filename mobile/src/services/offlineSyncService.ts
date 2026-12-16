@@ -33,6 +33,43 @@ type Draft = {
 };
 export type SyncProgress = { photo: number; total: number; progress: number };
 
+export function createSyncScheduler(
+  signal: AbortSignal,
+  sync: () => Promise<boolean>
+) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let running = false;
+  let failures = 0;
+  let requested = false;
+
+  signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+
+  async function attempt() {
+    if (signal.aborted) return;
+    if (running) {
+      requested = true;
+      return;
+    }
+    clearTimeout(timer);
+    running = true;
+    requested = false;
+    const succeeded = await sync();
+    running = false;
+    if (signal.aborted) return;
+
+    failures = succeeded ? 0 : Math.min(failures + 1, 6);
+    if (succeeded && !requested) return;
+    const delay = succeeded ? 0 : Math.min(1000 * 2 ** (failures - 1), 30_000);
+    timer = setTimeout(trigger, delay);
+  }
+
+  function trigger() {
+    void attempt();
+  }
+
+  return trigger;
+}
+
 export function createOfflineSync(userId: string, api: AxiosInstance) {
   const owner = encodeURIComponent(userId);
   const prefix = 'halo.report.' + owner + ':';
