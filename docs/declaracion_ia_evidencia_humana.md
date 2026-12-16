@@ -131,3 +131,5 @@ Codex adaptó el tema claro del portal web al acceso, la navegación, el panel y
 Codex fijó el tema claro en el radar y el selector de ubicación, y recuperó a Kuntur y Zeo en el chat móvil. Los avatares PNG se exportaron de las ilustraciones de los personajes del portal web. La verificación posterior pasó 42 pruebas automatizadas, volvió a exportar el bundle Android y comprobó la autenticación WebSocket usada por la vista previa del navegador.
 
 Codex corrigió el fallo de `setPinColor` reportado en Expo Go para Android. Los marcadores individuales y agrupados usan claves distintas y reciben un color explícito. Se validaron 43 pruebas, incluida la transición entre ambos tipos de marcador, y se exportó el bundle Android corregido. La confirmación del arranque en el teléfono queda pendiente.
+
+Codex ajustó la presentación de las respuestas del chatbot móvil para convertir las marcas de formato en texto legible. La prueba de regresión comprueba que se conservan los códigos de reporte, los enlaces y el texto escrito por el ciudadano.

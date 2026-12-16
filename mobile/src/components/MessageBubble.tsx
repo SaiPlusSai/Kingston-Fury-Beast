@@ -4,6 +4,20 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import type { ChatMessage } from '../store/useChatStore';
 import { chatMascots } from './chatMascots';
 
+function readableReply(text: string): string {
+  return text
+    .replace(/^[ \t]*```[^\n]*$/gm, '')
+    .replace(/^[ \t]*(?:\*{3,}|-{3,}|_{3,})[ \t]*$/gm, '')
+    .replace(/^[ \t]*#{1,6}[ \t]+/gm, '')
+    .replace(/^[ \t]*[-*+][ \t]+/gm, '• ')
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|tel:[^\s)]+)\)/g, '$1 ($2)')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/(?<![\w*])(\*+|_{1,3}|~~)(?=[^\s*])([^\n]*?\S)\1(?![\w*])/g, '$2')
+    .replace(/(?<![\w*])\*{2,}(?![\w*])/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export function MessageBubble({ message }: { message: ChatMessage }) {
   const character = message.mascot ? chatMascots[message.mascot] : undefined;
   const name =
@@ -22,7 +36,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
         <Text style={styles.name}>{name}</Text>
       </View>
       <Text selectable style={styles.text}>
-        {message.text}
+        {message.sender === 'bot' ? readableReply(message.text) : message.text}
       </Text>
     </View>
   );
