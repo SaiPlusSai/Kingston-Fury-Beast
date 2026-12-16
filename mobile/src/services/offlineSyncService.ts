@@ -88,10 +88,11 @@ export function createOfflineSync(userId: string, api: AxiosInstance) {
   async function processQueue(
     signal: AbortSignal,
     progress: (value: SyncProgress) => void,
-    sent: (count: number, reportId: string) => void
+    sent: (count: number, reportId: string) => void,
+    draftId?: string
   ) {
     const drafts = await Promise.all(
-      (await keys()).map(async (key) => {
+      (draftId ? [storageKey(draftId)] : await keys()).map(async (key) => {
         const value = await AsyncStorage.getItem(key);
         return value ? (JSON.parse(await open(key, value)) as Draft) : null;
       })
@@ -171,17 +172,18 @@ export function createOfflineSync(userId: string, api: AxiosInstance) {
   function sync(
     signal: AbortSignal,
     onProgress: (value: SyncProgress) => void,
-    onSent: (count: number, reportId: string) => void
+    onSent: (count: number, reportId: string) => void,
+    draftId?: string
   ): Promise<number> {
     if (running) {
       if (activeSignal === signal) return running;
       return running
         .catch(() => undefined)
-        .then(() => sync(signal, onProgress, onSent));
+        .then(() => sync(signal, onProgress, onSent, draftId));
     }
     if (signal.aborted) return Promise.resolve(0);
     activeSignal = signal;
-    running = processQueue(signal, onProgress, onSent).finally(() => {
+    running = processQueue(signal, onProgress, onSent, draftId).finally(() => {
       running = undefined;
       activeSignal = undefined;
     });

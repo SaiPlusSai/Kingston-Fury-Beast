@@ -3,6 +3,7 @@ import { MainTabs } from '../src/navigation/MainTabs';
 import { RootNavigator } from '../src/navigation/RootNavigator';
 import { SplashScreen } from '../src/screens/SplashScreen';
 import { HomeScreen } from '../src/screens/HomeScreen';
+import { CreateReportScreen } from '../src/screens/CreateReportScreen';
 
 jest.mock('@react-navigation/native', () => ({
   DarkTheme: {},
@@ -17,6 +18,9 @@ jest.mock('@react-navigation/bottom-tabs', () => ({
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../src/store/useAuthStore', () => ({ useAuthStore: jest.fn() }));
 jest.mock('../src/screens/HomeScreen', () => ({ HomeScreen: 'HomeScreen' }));
+jest.mock('../src/screens/CreateReportScreen', () => ({
+  CreateReportScreen: 'CreateReportScreen',
+}));
 jest.mock('../src/screens/LoginScreen', () => ({ LoginScreen: 'LoginScreen' }));
 jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
@@ -51,6 +55,10 @@ test('keeps the five tabs, labels and focus icons', () => {
   const { props } = MainTabs();
   expect(props.initialRouteName).toBe('Home');
   expect(props.children[0].props.component).toBe(HomeScreen);
+  expect(
+    props.children.find((screen) => screen.props.name === 'CreateReport').props
+      .component
+  ).toBe(CreateReportScreen);
   expect(props.children.map((screen) => screen.props.name)).toEqual([
     'Home',
     'MyReports',

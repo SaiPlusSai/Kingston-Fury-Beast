@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import {
   Button,
   ScrollView,
@@ -9,45 +10,72 @@ import {
 } from 'react-native';
 import { useUserLocation } from '../hooks/useUserLocation';
 import { EvidenceAttachments } from '../components/EvidenceAttachments';
+import { CategorySelector } from '../components/CategorySelector';
+import { LocationPicker } from '../components/LocationPicker';
+import { useNetworkStatus } from '../hooks/useNetworkStatus';
+import { useReportSubmission } from '../hooks/useReportSubmission';
+import { useAuthStore } from '../store/useAuthStore';
+import type { MainTabParamList } from '../types/navigation';
 import {
   PHOTO_LIMIT,
   pickPhoto,
   removePhoto,
   type Evidence,
 } from '../services/mediaService';
-import {
-  categories,
-  type ReportInput,
-  type SyncProgress,
-} from '../services/offlineSyncService';
+import type { ReportInput } from '../services/offlineSyncService';
 
-type Props = {
-  online: boolean;
-  pending: number;
-  progress: SyncProgress | null;
-  feedback: string;
-  onSubmit: (report: ReportInput, photos: Evidence[]) => Promise<void>;
-  onRetry: () => void;
-};
+type ScreenProps = BottomTabScreenProps<MainTabParamList, 'CreateReport'>;
 
-export function CreateReportScreen({
-  online,
-  pending,
-  progress,
-  feedback,
-  onSubmit,
-  onRetry,
-}: Props) {
+export function CreateReportScreen({ route }: ScreenProps) {
+  const userId = useAuthStore((state) => state.session?.user.userId);
+  return userId ? (
+    <ReportForm
+      key={userId}
+      userId={userId}
+      coordinates={route.params?.coordinates}
+    />
+  ) : null;
+}
+
+function ReportForm({
+  userId,
+  coordinates,
+}: {
+  userId: string;
+  coordinates?: Pick<ReportInput, 'latitude' | 'longitude'>;
+}) {
+  const online = useNetworkStatus();
+  const { pending, progress, feedback, reportId, sending, run } =
+    useReportSubmission(userId);
   const gps = useUserLocation({ automatic: false });
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<ReportInput['category']>();
-  const [lat, setLat] = useState('');
-  const [lon, setLon] = useState('');
+  const [lat, setLat] = useState<string>();
+  const [lon, setLon] = useState<string>();
+  const [previousCoordinates, setPreviousCoordinates] = useState(coordinates);
   const [photos, setPhotos] = useState<Evidence[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [attempted, setAttempted] = useState(false);
   const running = useRef(false);
+  if (previousCoordinates !== coordinates) {
+    setPreviousCoordinates(coordinates);
+    setLat(undefined);
+    setLon(undefined);
+  }
+  const latitudeText = lat ?? coordinates?.latitude.toString() ?? '';
+  const longitudeText = lon ?? coordinates?.longitude.toString() ?? '';
+  const latitude = Number(latitudeText.trim().replace(',', '.'));
+  const longitude = Number(longitudeText.trim().replace(',', '.'));
+  const validCoordinates =
+    !!(latitudeText.trim() && longitudeText.trim()) &&
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    Math.abs(latitude) <= 90 &&
+    Math.abs(longitude) <= 180;
+  const descriptionError = attempted && description.trim().length < 20;
+  const categoryError = attempted && !category;
 
   async function perform(work: () => Promise<void>) {
     if (running.current) return;
@@ -70,6 +98,7 @@ export function CreateReportScreen({
 
   const submit = () =>
     perform(async () => {
+      setAttempted(true);
       if (
         title.trim().length < 5 ||
         description.trim().length < 20 ||
@@ -79,21 +108,12 @@ export function CreateReportScreen({
           'Elige una categoría y escribe un título de al menos 5 caracteres y una descripción de al menos 20.'
         );
       }
-      const latitude = Number(lat.trim().replace(',', '.'));
-      const longitude = Number(lon.trim().replace(',', '.'));
-      if (
-        !lat.trim() ||
-        !lon.trim() ||
-        !Number.isFinite(latitude) ||
-        !Number.isFinite(longitude) ||
-        Math.abs(latitude) > 90 ||
-        Math.abs(longitude) > 180
-      ) {
+      if (!validCoordinates) {
         throw new Error(
           'Indica la ubicación del incidente mediante GPS o coordenadas válidas.'
         );
       }
-      await onSubmit(
+      await run(
         {
           title: title.trim(),
           description: description.trim(),
@@ -101,11 +121,15 @@ export function CreateReportScreen({
           latitude,
           longitude,
         },
-        photos
+        photos,
+        online
       );
       setTitle('');
       setDescription('');
       setCategory(undefined);
+      setLat('');
+      setLon('');
+      setAttempted(false);
       setPhotos([]);
       void Promise.all(photos.map((photo) => removePhoto(photo.uri)));
     });
@@ -119,6 +143,7 @@ export function CreateReportScreen({
 
   return (
     <ScrollView
+      style={styles.screen}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.content}
     >
@@ -126,7 +151,7 @@ export function CreateReportScreen({
       <Text accessibilityLiveRegion="polite" style={styles.text}>
         {online
           ? 'Con conexión'
-          : 'Sin conexión. Los reportes guardados se enviarán cuando vuelva la red.'}
+          : 'Sin conexión. Puedes guardar el reporte y reintentar el envío cuando vuelva la red.'}
       </Text>
       <TextInput
         accessibilityLabel="Título"
@@ -134,7 +159,10 @@ export function CreateReportScreen({
         placeholderTextColor="#a3b6cc"
         value={title}
         onChangeText={setTitle}
-        style={styles.input}
+        style={[
+          styles.input,
+          attempted && title.trim().length < 5 && styles.invalid,
+        ]}
         maxLength={100}
         editable={!busy}
       />
@@ -144,24 +172,31 @@ export function CreateReportScreen({
         placeholderTextColor="#a3b6cc"
         value={description}
         onChangeText={setDescription}
-        style={styles.input}
+        style={[styles.input, descriptionError && styles.invalid]}
         maxLength={1000}
         multiline
         editable={!busy}
       />
-      <Text style={styles.section}>Categoría</Text>
-      <View style={styles.row}>
-        {categories.map(([value, label]) => (
-          <Button
-            key={value}
-            title={label}
-            color={category === value ? '#0369a1' : '#364960'}
-            disabled={busy}
-            onPress={() => setCategory(value)}
-          />
-        ))}
-      </View>
+      {descriptionError && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          Escribe al menos 20 caracteres.
+        </Text>
+      )}
+      <CategorySelector
+        value={category}
+        disabled={busy}
+        onChange={setCategory}
+        error={categoryError ? 'Selecciona una categoría.' : undefined}
+      />
       <Text style={styles.section}>Ubicación del incidente</Text>
+      <LocationPicker
+        disabled={busy}
+        value={validCoordinates ? { latitude, longitude } : undefined}
+        onChange={(position) => {
+          setLat(String(position.latitude));
+          setLon(String(position.longitude));
+        }}
+      />
       <Button
         title={gps.loading ? 'Buscando ubicación…' : 'Usar mi ubicación'}
         disabled={gps.loading || busy}
@@ -184,7 +219,7 @@ export function CreateReportScreen({
           accessibilityLabel="Latitud"
           placeholder="Latitud"
           placeholderTextColor="#a3b6cc"
-          value={lat}
+          value={latitudeText}
           onChangeText={setLat}
           style={[styles.input, styles.coordinate]}
           keyboardType="numbers-and-punctuation"
@@ -194,7 +229,7 @@ export function CreateReportScreen({
           accessibilityLabel="Longitud"
           placeholder="Longitud"
           placeholderTextColor="#a3b6cc"
-          value={lon}
+          value={longitudeText}
           onChangeText={setLon}
           style={[styles.input, styles.coordinate]}
           keyboardType="numbers-and-punctuation"
@@ -223,7 +258,7 @@ export function CreateReportScreen({
               ? 'Enviar reporte'
               : 'Guardar para enviar'
         }
-        disabled={busy}
+        disabled={busy || sending}
         onPress={() => {
           void submit();
         }}
@@ -233,17 +268,33 @@ export function CreateReportScreen({
           {error}
         </Text>
       )}
+      {reportId && (
+        <Text
+          accessibilityRole="header"
+          accessibilityLiveRegion="polite"
+          style={styles.section}
+        >
+          Reporte enviado. ID: {reportId}
+        </Text>
+      )}
       <Text accessibilityLiveRegion="polite" style={styles.text}>
         {feedback || (pending ? pending + ' reporte(s) en espera' : '')}
       </Text>
       {!!pending && online && (
-        <Button title="Reintentar sincronización" onPress={onRetry} />
+        <Button
+          title="Reintentar envío"
+          disabled={busy || sending}
+          onPress={() => {
+            void perform(() => run());
+          }}
+        />
       )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#0f172a' },
   content: { gap: 12, padding: 16 },
   title: { color: '#f0f6ff', fontSize: 24, fontWeight: '700' },
   text: { color: '#b4c9de' },
@@ -256,6 +307,7 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   coordinate: { flex: 1 },
+  invalid: { borderColor: '#fca5a5', borderWidth: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   error: { color: '#fca5a5' },
 });
