@@ -1,3 +1,5 @@
+import type { Coordinates } from '../api/dashboard';
+
 export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
@@ -7,7 +9,7 @@ export type AuthStackParamList = {
 export type MainTabParamList = {
   Home: undefined;
   MyReports: undefined;
-  CreateReport: undefined;
+  CreateReport: { coordinates?: Coordinates } | undefined;
   Chat: undefined;
   Profile: undefined;
 };

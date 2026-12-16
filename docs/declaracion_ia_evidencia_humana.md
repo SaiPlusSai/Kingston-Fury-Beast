@@ -72,6 +72,8 @@ A continuación se documentan las intervenciones humanas críticas donde el equi
 
 **Actualización documental de Sprint 3 y Sprint 4.** Codex contrastó las tareas OpenSpec, los contratos del backend, el historial local y las evidencias de entrega. El [roadmap maestro](roadmap_sprint_3_4_auditoria.md) conserva la aprobación de MOB-01 y deja identificadas las validaciones pendientes de MOB-02 y de las dependencias externas.
 
+**MOB-05.** Tras la autorización humana, Codex implementó Inicio con consultas al backend existente, mapa y pruebas de regresión. La [entrega](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-05) registra los resultados y la aceptación pendiente en dispositivo con sesión real.
+
 Para garantizar que ningún commit ingrese a la rama principal sin verificación demostrable, todos los Pull Requests deben incluir la siguiente sección completada:
 
 ```markdown

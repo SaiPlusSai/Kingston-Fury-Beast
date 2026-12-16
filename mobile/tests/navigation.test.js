@@ -2,6 +2,7 @@ import { AuthStack } from '../src/navigation/AuthStack';
 import { MainTabs } from '../src/navigation/MainTabs';
 import { RootNavigator } from '../src/navigation/RootNavigator';
 import { SplashScreen } from '../src/screens/SplashScreen';
+import { HomeScreen } from '../src/screens/HomeScreen';
 
 jest.mock('@react-navigation/native', () => ({
   DarkTheme: {},
@@ -15,6 +16,7 @@ jest.mock('@react-navigation/bottom-tabs', () => ({
 }));
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../src/store/useAuthStore', () => ({ useAuthStore: jest.fn() }));
+jest.mock('../src/screens/HomeScreen', () => ({ HomeScreen: 'HomeScreen' }));
 jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   StyleSheet: { create: (styles) => styles },
@@ -47,6 +49,7 @@ test('switches session trees using distinct keys to discard prior history', () =
 test('keeps the five tabs, labels and focus icons', () => {
   const { props } = MainTabs();
   expect(props.initialRouteName).toBe('Home');
+  expect(props.children[0].props.component).toBe(HomeScreen);
   expect(props.children.map((screen) => screen.props.name)).toEqual([
     'Home',
     'MyReports',

@@ -1,6 +1,6 @@
 # Tareas de Implementación: Dashboard y Mapa (Sprint 3)
 
-Todas las tareas corresponden al Sprint 3 y se encuentran en estado planificado (`- [ ]`), pendientes de aprobación para su implementación.
+Las tareas corresponden al Sprint 3. El desarrollador autorizó MOB-05 tras revisar el roadmap.
 
 ---
 
@@ -16,16 +16,17 @@ Todas las tareas corresponden al Sprint 3 y se encuentran en estado planificado 
 
 **MOB-05**, Sprint 3 del [roadmap](../../../../docs/roadmap_sprint_3_4_auditoria.md#sprint-3). MOB-04 aporta el contrato de ubicación y la configuración del mapa. Registrar cualquier punto pendiente y verificar el dashboard con una sesión ciudadana real y los parámetros del validador. Confirmar el contrato de los contadores antes de acreditar las tarjetas y medir rendimiento con marcadores densos.
 
-- [ ] **T-MOB-3.3:** Implementar el componente `InteractiveMap.tsx` con `react-native-maps`, renderizando marcadores coloreados por categoría y el botón flotante FAB.
+- [x] **T-MOB-3.3:** Implementar el componente `InteractiveMap.tsx` con `react-native-maps`, renderizando marcadores coloreados por categoría y el botón flotante FAB.
   - **Verificación:** `npx tsc --noEmit` y `npm run lint` validan la interfaz del mapa y los tipos de coordenadas.
 
-- [ ] **T-MOB-3.4:** Implementar el carrusel de tarjetas de resumen `SummaryCards.tsx` con contadores de reportes activos, incidentes del día y alertas.
+- [x] **T-MOB-3.4:** Implementar el carrusel de tarjetas de resumen `SummaryCards.tsx` con contadores de reportes activos, incidentes del día y alertas.
   - **Verificación:** Prueba de componente con React Native Testing Library confirma el renderizado correcto de estadísticas.
 
-- [ ] **T-MOB-3.5:** Implementar el feed vertical `RecentIncidentsList.tsx` mostrando los 10 incidentes más cercanos con cálculo de distancia y tiempo transcurrido.
+- [x] **T-MOB-3.5:** Implementar el feed vertical `RecentIncidentsList.tsx` mostrando los 10 incidentes más cercanos con cálculo de distancia y tiempo transcurrido.
   - **Verificación:** Prueba unitaria verifica la ordenación por proximidad y el formateo de tiempo relativo.
 
 ## Fase 3: Integración de Pantalla Principal
 
 - [ ] **T-MOB-3.6:** Integrar la pantalla completa `HomeScreen.tsx` conectada al hook `useNearbyReports` y los endpoints del backend (`GET /api/reports/nearby`).
   - **Verificación:** `npx expo export --platform android` empaqueta el bundle de la HomeScreen sin errores de dependencias nativas.
+  - **Evidencia:** Inicio está conectado a `useDashboard`, que usa Axios de MOB-02 para cercanía, reportes propios y alertas. Se conserva abierta hasta verificar la sesión ciudadana y el dashboard con la API real, el tiempo de carga y el comportamiento en dispositivo. Revisar también el permiso de GPS y el rendimiento con marcadores densos. [Registro de entrega](../../../../docs/roadmap_sprint_3_4_auditoria.md#entrega-de-mob-05).
