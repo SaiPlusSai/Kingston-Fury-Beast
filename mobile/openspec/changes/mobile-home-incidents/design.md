@@ -4,17 +4,17 @@
 
 ```
 HomeScreen (Layout Vertical con Scroll)
-├── Header (Logotipo HALO + Saludo al Usuario + Badge Notificaciones)
-├── MapContainer (60% de viewport en modo estándar)
+├── Header (Logotipo HALO + Saludo al Usuario)
+├── MapContainer
 │   ├── MapView (react-native-maps / Google Maps Provider en Android)
 │   ├── UserLocationMarker (Punto azul con radio de precisión)
-│   ├── IncidentMarkers (Marcadores vectoriales coloreados por severidad)
+│   ├── IncidentMarkers (Marcadores por categoría con agrupación según el zoom)
 │   └── QuickReportFAB (Botón flotante absoluto sobre la esquina inferior derecha)
 ├── SummaryCardsCarousel (ScrollView horizontal)
 │   ├── ActiveUserReportsCard
 │   ├── NearbyIncidentsTodayCard
 │   └── EmergencyAlertsCard
-└── RecentIncidentsList (Lista vertical con cálculo de distancia haversine)
+└── RecentIncidentsList (Diez elementos ordenados por distanceKm del backend)
 ```
 
 ---
@@ -24,11 +24,11 @@ HomeScreen (Layout Vertical con Scroll)
 ### ADR-MOB-006: Estrategia de Renderizado de Mapas Nativos
 - **Contexto**: Se requiere renderizado fluido a 60 FPS en Android e iOS sin dependencias de WebView que consuman batería y memoria excesivas.
 - **Decisión**: Utilizar `react-native-maps` configurando `PROVIDER_GOOGLE` en Android y el mapa estándar de MapKit en iOS.
-- **Consecuencias**: Requiere configurar la clave de Google Maps SDK en `app.json` bajo `android.config.googleMaps.apiKey`. Para pruebas locales y CI, se usa un mock de `react-native-maps`.
+- **Consecuencias**: Android Bare resuelve la clave de Google Maps en Gradle desde `HALO_ANDROID_MAPS_KEY`. Expo Go SDK 58 incluye el módulo. El mapa muestra hasta 100 incidentes por cercanía y señala el límite cuando hay más. La agrupación espacial por categoría reduce los marcadores a bajo zoom. Falta medir el rendimiento en dispositivo.
 
 ### ADR-MOB-007: Fallback de Coordenadas Urbanas
 - **Contexto**: Cuando el usuario revoca o deniega permisos de GPS, la app no debe crashear ni mostrar una pantalla en blanco (RNF-MOB-021).
-- **Decisión**: Definir una constante `DEFAULT_CITY_COORDINATES` (centro cívico de la ciudad) hacia la cual el mapa transiciona suavemente, permitiendo navegar visualmente los incidentes.
+- **Decisión**: Reutilizar el centro de La Paz del mapa web si el permiso se deniega o el GPS no responde. Las consultas de ese estado siguen usando datos reales alrededor de ese centro.
 
 ---
 
@@ -42,7 +42,7 @@ Se declaran los permisos de geolocalización en primer plano en `app.json`:
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "HALO necesita tu ubicación para mostrar incidentes cercanos y reportar emergencias."
+          "locationWhenInUsePermission": "HALO usa tu ubicación para mostrar incidentes cercanos."
         }
       ]
     ]
@@ -55,12 +55,14 @@ Se declaran los permisos de geolocalización en primer plano en `app.json`:
 ## 4. Estrategia de Pruebas y Validación
 
 1. **Pruebas Unitarias (Jest)**:
-   - Utilidad de cálculo de distancia entre coordenadas (Haversine formula).
-   - Hook `useNearbyReports` simulando respuestas del backend y estados de carga (skeletons).
+   - Consultas de `useDashboard`, parámetros API, paginación de los incidentes del día y formato de distancia y tiempo.
 2. **Pruebas de Componentes (RNTL)**:
-   - Renderizado de `HomeScreen` con mock de `expo-location` y mock de `react-native-maps`.
-   - Verificación de que el FAB redirige al flujo de creación de reportes.
+   - Renderizado de `SummaryCards` y estados de carga, error y cero.
 3. **Validación Estática y de Empaquetado**:
    - `npx tsc --noEmit`
    - `npm run lint`
    - `npx expo export --platform android`
+4. **Aceptación en dispositivo**:
+   - Abrir Inicio con una sesión ciudadana real y validar que los datos coincidan con la API.
+   - Verificar permisos de ubicación, los marcadores y sus callouts, el traspaso de coordenadas de la navegación y la carga dentro del objetivo de tres segundos.
+   - El destino del FAB es la ruta existente `CreateReport` con parámetros tipados. La pantalla del formulario corresponde a MOB-07.

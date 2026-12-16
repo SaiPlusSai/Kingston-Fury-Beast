@@ -19,11 +19,10 @@ Este cambio aborda la implementación de la pantalla principal del ciudadano (**
 
 ## 2. Dependencias y Módulos a Incorporar
 
-| Módulo / Paquete | Versión Compatible (Expo SDK 51) | Propósito |
+| Módulo / Paquete | Versión compatible con Expo SDK 58 | Propósito |
 |---|---|---|
-| `react-native-maps` | `1.14.0` | Renderizado nativo de mapas interactivos |
-| `expo-location` | `~17.0.1` | Acceso al chip GPS y permisos de ubicación |
-| `expo-image` | `~1.12.12` | Carga optimizada y caché de iconos y marcadores |
+| `react-native-maps` | `1.29.11` | Renderizado nativo de mapas interactivos |
+| `expo-location` | `~58.0.24` | Ubicación y permisos de primer plano |
 
 ---
 
@@ -32,4 +31,5 @@ Este cambio aborda la implementación de la pantalla principal del ciudadano (**
 La aplicación consumirá los siguientes endpoints:
 - `GET /api/reports/nearby?latitude={latitude}&longitude={longitude}&radiusKm={radiusKm}`: Consulta autenticada de incidentes cercanos con respuesta paginada.
 - `GET /api/reports`: Consulta de reportes del propio usuario autenticado para computar el contador de reportes activos.
-- `GET /api/reports/analytics` exige rol administrador. El alcance ciudadano y la fuente de alertas de las tarjetas quedan para decisión según el [roadmap](../../../../docs/roadmap_sprint_3_4_auditoria.md#contratos-inspeccionados-y-decisiones-pendientes).
+- `GET /api/notifications?unreadOnly=true`: Consulta las notificaciones no leídas del usuario. Para la tarjeta se cuentan las de tipo `alert`.
+- Las tarjetas muestran reportes propios activos, incidentes cercanos del día local y alertas de emergencia sin leer. La analítica global exige rol administrador.

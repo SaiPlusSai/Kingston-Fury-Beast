@@ -15,7 +15,7 @@
 | Chatbot Frontend (Widget + UI) | No iniciado | 0% |
 | Predicción (Pipeline Python + Prophet/ARIMA) | No iniciado | 0% |
 | Predicción (Dashboard de Visualización) | No iniciado | 0% |
-| App Móvil (React Native) | ARCH-04 completada, MOB-01 aprobada y MOB-02 implementada con revisión final pendiente | En desarrollo |
+| App Móvil (React Native) | ARCH-04 completada, MOB-01 aprobada, MOB-02 implementada y MOB-05 implementada con aceptación en dispositivo y API pendientes | En desarrollo |
 | Testing e Integración | No iniciado | 0% |
 
 ---

@@ -36,4 +36,10 @@ La [referencia de Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/) detalla 
 
 Para conectar la app con un entorno autorizado, define `EXPO_PUBLIC_API_URL` en `mobile/.env.local` con la URL base de ese entorno, incluido el prefijo `/api`. Expo incluye las variables `EXPO_PUBLIC_*` en el bundle, por lo que esta variable admite únicamente una URL pública de configuración. Con `npm start -- --lan` Metro muestra el QR de desarrollo y vuelve a empaquetar al guardar cambios.
 
+### Dashboard ciudadano
+
+La pestaña privada **Inicio** pide ubicación en primer plano y consulta el mapa, los reportes y las alertas a través del cliente Axios. La validación visual requiere una sesión ciudadana real ya persistida. El formulario de Login de `T-MOB-2.8` sigue pendiente, por lo que una instalación limpia todavía abre la vista provisional de autenticación.
+
+Expo Go SDK 58 incluye `react-native-maps`. Para un binario Android Bare, inyecta `HALO_ANDROID_MAPS_KEY` en el entorno de Gradle con una clave del SDK de Google Maps restringida al paquete y certificado del build. Android toma los permisos de ubicación del manifiesto versionado. [Configuración oficial del mapa en Expo](https://docs.expo.dev/versions/v58.0.0/sdk/map-view/).
+
 SecureStore conserva el perfil y los tokens en fragmentos cifrados. El inicio de la app restaura la sesión en Zustand. El cliente Axios comparte una renovación por sesión activa, persiste los tokens devueltos y reintenta una sola vez una petición rechazada con 401. Una revocación devuelve la app a la pila pública con un mensaje de expiración. Los errores transitorios permiten conservar las credenciales para un intento posterior.
