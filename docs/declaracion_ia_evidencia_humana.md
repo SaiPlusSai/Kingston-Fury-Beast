@@ -107,3 +107,5 @@ Para elevar aún más el estándar de calidad y trazabilidad de cara a las entre
 
 *Fecha de formalización: 17/09/2026*  
 *Aprobado por el Equipo:* Sergio Arias, Alan Flores, Kael Lopez, Christhian Coronel.
+
+**MOB-07.** Codex integró el formulario ciudadano con el cliente Axios existente, el selector, el mapa y los adjuntos. La [evidencia de revisión](../mobile/openspec/changes/mobile-reports-media/tasks.md) registra las comprobaciones automatizadas y la aceptación pendiente en dispositivo.

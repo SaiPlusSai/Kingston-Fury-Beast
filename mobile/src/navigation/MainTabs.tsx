@@ -2,6 +2,7 @@ import React from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { HomeScreen } from '../screens/HomeScreen';
+import { CreateReportScreen } from '../screens/CreateReportScreen';
 import { PendingScreen } from '../screens/PendingScreen';
 import type { MainTabParamList } from '../types/navigation';
 
@@ -62,7 +63,7 @@ export function MainTabs() {
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="MyReports" component={PendingScreen} />
-      <Tab.Screen name="CreateReport" component={PendingScreen} />
+      <Tab.Screen name="CreateReport" component={CreateReportScreen} />
       <Tab.Screen name="Chat" component={PendingScreen} />
       <Tab.Screen name="Profile" component={PendingScreen} />
     </Tab.Navigator>

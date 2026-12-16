@@ -35,6 +35,9 @@ export function EvidenceAttachments({
       <Text style={styles.title}>
         Evidencia ({photos.length}/{PHOTO_LIMIT})
       </Text>
+      <Text style={styles.hint}>
+        Fotos opcionales. Puedes usar la cámara o la galería.
+      </Text>
       <View style={styles.buttons}>
         <Button
           title="Tomar foto"
@@ -91,6 +94,7 @@ export function EvidenceAttachments({
 const styles = StyleSheet.create({
   section: { gap: 8 },
   title: { color: '#e5f0ff', fontWeight: '700' },
+  hint: { color: '#b4c9de' },
   buttons: { flexDirection: 'row', gap: 8 },
   photo: { width: 80, height: 80, borderRadius: 8 },
   progressTrack: {
