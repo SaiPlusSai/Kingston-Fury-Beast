@@ -1,19 +1,22 @@
 # Tareas de Implementación: Push, Offline y Perfil (Sprint 7)
 
-Esta lista conserva la numeraci?n t?cnica original. La asignaci?n por sprint del equipo se consulta en ClickUp.
+Esta lista conserva la numeración técnica original. La asignación por sprint del equipo se consulta en ClickUp (`MOB-02` como dependencia declarada para las notificaciones push del Sprint 3).
 
 ---
 
 ## Fase 1: Notificaciones Push
 
-- [ ] **T-MOB-7.1:** Configurar `expo-notifications` en `mobile/app.json` declarando canales de Android y manejadores de interacción.
-  - **Verificación:** `npx expo config --type public` valida la configuración del plugin de notificaciones.
+- [x] **T-MOB-7.1:** Configurar `expo-notifications` en `mobile/app.json` declarando canales de Android y manejadores de interacción.
+  - **Verificación:** `npx expo config --type public` y `npx expo export --platform android` validan el plugin `expo-notifications`, esquema `com.kingstonfurybeast.halo`, permisos Android (`POST_NOTIFICATIONS`, `VIBRATE`) y canales (`halo-report-updates`, `halo-emergency-alerts`, `halo-support-messages`) sin referenciar recursos locales inexistentes (`./assets/notification-icon.png` / `./assets/alert.wav`).
+  - **Pendiente:** Compilación e instalación de Development Build Android real y pruebas manuales en dispositivo físico.
 
-- [ ] **T-MOB-7.2:** Implementar el servicio `notificationService.ts` para solicitar permisos, obtener el push token y registrarlo en `POST /api/users/push-token`.
-  - **Verificación:** Prueba unitaria con mock de `expo-notifications` valida el registro en backend.
+- [x] **T-MOB-7.2:** Implementar el servicio `notificationService.ts` para solicitar permisos, obtener el push token y registrarlo en `POST /api/users/push-token`.
+  - **Verificación:** Pruebas unitarias en `mobile/src/__tests__/notificationFlow.test.ts` (mock de `expo-notifications`, `expo-device`, `expo-constants` y `axios-mock-adapter`) y pruebas HTTP/unitarias backend en `backend/src/tests/pushToken.api.test.js` (`POST`/`DELETE /api/users/push-token`, `POST /api/auth/logout`, `sendExpoPushToUser`).
+  - **Pendiente:** Validación E2E contra AWS API Gateway / DynamoDB con `EXPO_PUBLIC_EAS_PROJECT_ID` y credenciales FCMv1 reales en dispositivo Android físico.
 
-- [ ] **T-MOB-7.3:** Implementar el enrutador de notificaciones (deep linking) para navegar directamente al detalle de un reporte al tocar una notificación.
-  - **Verificación:** Prueba unitaria valida el mapeo de `metadata.reportId` hacia la ruta de navegación correspondiente.
+- [x] **T-MOB-7.3:** Implementar el enrutador de notificaciones (deep linking) para navegar directamente al detalle de un reporte al tocar una notificación.
+  - **Verificación:** Pruebas en `mobile/src/__tests__/notificationDeepLink.test.tsx` (mapeo de `metadata.reportId`, `data.reportId` y esquema `com.kingstonfurybeast.halo://reports/:id`, rechazo de payloads/esquemas inválidos, deduplicación, diferimiento pre-login, limpieza en logout y renderizado de `ReportDetailScreen` ante respuestas `200`, `403`, `404` y `status: 'deleted'`).
+  - **Pendiente:** Prueba manual de apertura desde bandeja del sistema en background y app cerrada sobre Development Build Android.
 
 ## Fase 2: Resiliencia Offline
 
@@ -26,4 +29,5 @@ Esta lista conserva la numeraci?n t?cnica original. La asignaci?n por sprint del
 ## Fase 3: Pantalla de Perfil
 
 - [ ] **T-MOB-7.6:** Implementar `ProfileScreen.tsx` con datos del usuario, estadísticas, preferencias de tema/notificaciones, cambio de contraseña y logout.
-  - **Verificación:** `npx expo export --platform android` valida el empaquetado del bundle sin errores de importación.
+  - **Avance parcial:** Implementada `mobile/src/screens/ProfileScreen.tsx` conectada a la pestaña `Profile` de `MainTabs` con lectura/edición (`GET/PUT /api/auth/me`), estado y sincronización manual de push, nota de restricciones de batería OEM Android y botón de cierre de sesión (`logout()`). Quedan pendientes estadísticas de usuario, selector de tema y formulario de cambio de contraseña.
+  - **Verificación:** `npx tsc --noEmit`, `npm run lint` y `npx expo export --platform android` ejecutados sin errores.

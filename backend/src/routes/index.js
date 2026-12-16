@@ -3,6 +3,7 @@ const authRoutes = require('./auth.routes');
 const reportRoutes = require('./report.routes');
 const uploadRoutes = require('./upload.routes');
 const notificationRoutes = require('./notification.routes');
+const userRoutes = require('./user.routes');
 const locationRoutes = require('./location.routes');
 const adminRoutes = require('./admin.routes');
 const supportRoutes = require('./support.routes');
@@ -13,6 +14,7 @@ const router = express.Router();
 
 router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
 router.use('/reports', reportRoutes);
 router.use('/uploads', uploadRoutes);
 router.use('/notifications', notificationRoutes);

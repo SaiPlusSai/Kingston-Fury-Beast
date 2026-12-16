@@ -1,13 +1,19 @@
 import { AuthStack } from '../src/navigation/AuthStack';
 import { MainTabs } from '../src/navigation/MainTabs';
+import { MyReportsStack } from '../src/navigation/MyReportsStack';
 import { RootNavigator } from '../src/navigation/RootNavigator';
 import { SplashScreen } from '../src/screens/SplashScreen';
 import { HomeScreen } from '../src/screens/HomeScreen';
 import { CreateReportScreen } from '../src/screens/CreateReportScreen';
+import { ProfileScreen } from '../src/screens/ProfileScreen';
 
 jest.mock('@react-navigation/native', () => ({
   DarkTheme: {},
   NavigationContainer: 'NavigationContainer',
+  createNavigationContainerRef: () => ({
+    isReady: jest.fn(() => false),
+    navigate: jest.fn(),
+  }),
 }));
 jest.mock('@react-navigation/native-stack', () => ({
   createNativeStackNavigator: () => ({ Navigator: 'Stack', Screen: 'Screen' }),
@@ -18,12 +24,19 @@ jest.mock('@react-navigation/bottom-tabs', () => ({
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../src/store/useAuthStore', () => ({ useAuthStore: jest.fn() }));
 jest.mock('../src/screens/HomeScreen', () => ({ HomeScreen: 'HomeScreen' }));
+jest.mock('../src/navigation/MyReportsStack', () => ({
+  MyReportsStack: 'MyReportsStack',
+}));
 jest.mock('../src/screens/CreateReportScreen', () => ({
   CreateReportScreen: 'CreateReportScreen',
+}));
+jest.mock('../src/screens/ProfileScreen', () => ({
+  ProfileScreen: 'ProfileScreen',
 }));
 jest.mock('../src/screens/LoginScreen', () => ({ LoginScreen: 'LoginScreen' }));
 jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
+  Platform: { OS: 'android', select: (spec) => spec.android ?? spec.default },
   StyleSheet: { create: (styles) => styles },
   Text: 'Text',
   View: 'View',
@@ -56,9 +69,17 @@ test('keeps the five tabs, labels and focus icons', () => {
   expect(props.initialRouteName).toBe('Home');
   expect(props.children[0].props.component).toBe(HomeScreen);
   expect(
+    props.children.find((screen) => screen.props.name === 'MyReports').props
+      .component
+  ).toBe(MyReportsStack);
+  expect(
     props.children.find((screen) => screen.props.name === 'CreateReport').props
       .component
   ).toBe(CreateReportScreen);
+  expect(
+    props.children.find((screen) => screen.props.name === 'Profile').props
+      .component
+  ).toBe(ProfileScreen);
   expect(props.children.map((screen) => screen.props.name)).toEqual([
     'Home',
     'MyReports',

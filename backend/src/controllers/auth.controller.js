@@ -18,7 +18,11 @@ const refreshToken = asyncHandler(async (req, res) => {
 });
 
 const logout = asyncHandler(async (req, res) => {
-  const result = await authService.logout(req.user.userId, req.body.refreshToken);
+  const result = await authService.logout(req.user.userId, {
+    refreshToken: req.body.refreshToken,
+    pushToken: req.body.pushToken,
+    deviceId: req.body.deviceId,
+  });
   sendSuccess(res, { message: 'Logout successful', data: result });
 });
 

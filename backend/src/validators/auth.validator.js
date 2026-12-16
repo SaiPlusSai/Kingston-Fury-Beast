@@ -30,6 +30,8 @@ const resetPasswordSchema = Joi.object({
 
 const logoutSchema = Joi.object({
   refreshToken: Joi.string().optional(),
+  pushToken: Joi.string().trim().max(300).optional(),
+  deviceId: Joi.string().trim().max(200).optional(),
 });
 
 const updateProfileSchema = Joi.object({

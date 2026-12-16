@@ -149,8 +149,19 @@ class AuthService {
     return { user: toPublicUser(user), tokens };
   }
 
-  async logout(userId, refreshToken) {
-    await this._removeRefreshToken(userId, refreshToken);
+  async logout(userId, payloadOrRefreshToken) {
+    const payload =
+      typeof payloadOrRefreshToken === 'string' || !payloadOrRefreshToken
+        ? { refreshToken: payloadOrRefreshToken }
+        : payloadOrRefreshToken;
+
+    await this._removeRefreshToken(userId, payload.refreshToken);
+    if (payload.pushToken || payload.deviceId) {
+      await userRepository.removePushToken(userId, {
+        pushToken: payload.pushToken,
+        deviceId: payload.deviceId,
+      });
+    }
     await this._logActivity('user', userId, 'USER_LOGOUT', userId);
     return { loggedOut: true };
   }

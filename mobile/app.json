@@ -2,6 +2,7 @@
   "expo": {
     "name": "HALO Mobile",
     "slug": "halo-mobile",
+    "scheme": "com.kingstonfurybeast.halo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -30,6 +31,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#0F172A"
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#3B82F6",
+          "defaultChannel": "halo-report-updates"
+        }
       ]
     ],
     "ios": {
@@ -41,6 +49,10 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0F172A"
       },
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
+      ],
       "package": "com.kingstonfurybeast.halo"
     },
     "web": {

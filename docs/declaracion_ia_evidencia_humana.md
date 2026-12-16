@@ -109,3 +109,5 @@ Para elevar aún más el estándar de calidad y trazabilidad de cara a las entre
 *Aprobado por el Equipo:* Sergio Arias, Alan Flores, Kael Lopez, Christhian Coronel.
 
 **MOB-07.** Codex integró el formulario ciudadano con el cliente Axios existente, el selector, el mapa y los adjuntos. La [evidencia de revisión](../mobile/openspec/changes/mobile-reports-media/tasks.md) registra las comprobaciones automatizadas y la aceptación pendiente en dispositivo.
+
+**Notificaciones Push Sprint 3 (`T-MOB-7.1`–`T-MOB-7.3`) y verificación post-merge de `MOB-02`.** Antigravity verificó la base SDK 58 fusionada desde `origin/main` (`MOB-01`/`MOB-02`), restauró selectivamente los endpoints `POST`/`DELETE /api/users/push-token` y envío Expo Push en el backend, completó el cierre de sesión con desvinculación de token, validaciones HTTPS en producción, pantalla de perfil y detalle de reporte, e implementó `notificationService.ts`, `notificationRouter.ts`, `ForegroundNotificationToast.tsx` y sus suites Jest/Node (`mock`). La validación E2E con `EXPO_PUBLIC_EAS_PROJECT_ID`, credenciales FCMv1 y Development Build Android físico permanece pendiente de dispositivo y entorno desplegado.

@@ -2,7 +2,14 @@ import { randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
 export type Session = {
-  user: { userId: string; name: string };
+  user: {
+    userId: string;
+    name: string;
+    email?: string;
+    phone?: string | null;
+    role?: string;
+    trustScore?: number;
+  };
   tokens: {
     accessToken: string;
     refreshToken: string;
@@ -11,7 +18,17 @@ export type Session = {
   expiresAt?: number;
 };
 
+export type PushRegistration = {
+  userId: string;
+  pushToken: string;
+  platform: string;
+  deviceId: string;
+  updatedAt: string;
+};
+
 const sessionKey = 'halo.mobile.session';
+const deviceIdKey = 'halo.mobile.deviceId';
+const pushRegistrationKey = 'halo.mobile.pushRegistration';
 const maxChunks = 128;
 type SessionIndex = { id: string; count: number };
 
@@ -107,4 +124,40 @@ export async function clearSession() {
   const index = await getIndex();
   if (index) await deleteChunks(index);
   await SecureStore.deleteItemAsync(sessionKey);
+}
+
+export async function getOrCreateDeviceId(): Promise<string> {
+  const existing = await SecureStore.getItemAsync(deviceIdKey);
+  if (existing && existing.trim()) return existing;
+  const generated = randomUUID();
+  await SecureStore.setItemAsync(deviceIdKey, generated);
+  return generated;
+}
+
+export async function savePushRegistration(record: PushRegistration) {
+  await SecureStore.setItemAsync(pushRegistrationKey, JSON.stringify(record));
+}
+
+export async function readPushRegistration(): Promise<PushRegistration | null> {
+  const raw = await SecureStore.getItemAsync(pushRegistrationKey);
+  if (!raw) return null;
+  try {
+    const parsed: Partial<PushRegistration> | null = JSON.parse(raw);
+    if (
+      typeof parsed?.userId === 'string' &&
+      typeof parsed.pushToken === 'string' &&
+      typeof parsed.platform === 'string' &&
+      typeof parsed.deviceId === 'string' &&
+      typeof parsed.updatedAt === 'string'
+    ) {
+      return parsed as PushRegistration;
+    }
+  } catch {
+    // Ignore malformed push registration cache
+  }
+  return null;
+}
+
+export async function clearPushRegistration() {
+  await SecureStore.deleteItemAsync(pushRegistrationKey);
 }
