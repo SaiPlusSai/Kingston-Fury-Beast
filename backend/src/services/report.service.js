@@ -1,3 +1,4 @@
+const { v5: uuidv5 } = require('uuid');
 const reportRepository = require('../repositories/report.repository');
 const notificationRepository = require('../repositories/notification.repository');
 const activityLogRepository = require('../repositories/activityLog.repository');
@@ -58,11 +59,18 @@ const resolveLocationDetails = async (latitude, longitude) => {
 
 class ReportService {
   async createReport(userId, data) {
+    const requestId = data.clientRequestId
+      ? `INC-${uuidv5(JSON.stringify([userId, data.clientRequestId.toLowerCase()]), uuidv5.URL)}`
+      : null;
+    if (requestId) {
+      const existing = await reportRepository.findById(requestId);
+      if (existing) return existing;
+    }
     const timestamp = nowISO();
     const priority = data.priority || CATEGORY_DEFAULT_PRIORITY[data.category] || REPORT_PRIORITY.MEDIUM;
     const { cityCode, exactZone } = await resolveLocationDetails(data.latitude, data.longitude);
     const sequence = (await reportRepository.countByCityCode(cityCode)) + 1;
-    const reportId = generateReportId(data.category, cityCode, sequence);
+    const reportId = requestId || generateReportId(data.category, cityCode, sequence);
 
     // Verificar TrustScore del usuario para decidir si publicar
     const user = await userRepository.findById(userId);
@@ -91,7 +99,16 @@ class ReportService {
       updatedAt: timestamp,
     });
 
-    await reportRepository.create(report);
+    if (requestId) {
+      const created = await reportRepository.createIfAbsent(report);
+      if (!created) {
+        const existing = await reportRepository.findById(reportId, { consistentRead: true });
+        if (!existing) throw new NotFoundError('Report no longer exists');
+        return existing;
+      }
+    } else {
+      await reportRepository.create(report);
+    }
     await this._logActivity('report', reportId, 'REPORT_CREATED', userId, { category: report.category });
 
     if (status !== REPORT_STATUS.CANCELLED) {

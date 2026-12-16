@@ -57,8 +57,6 @@ async function authenticateToken(token) {
  * Validates JWT, extracts identity, and stores connection metadata in DynamoDB.
  */
 exports.handler = async (event) => {
-  console.log('WebSocket $connect event:', JSON.stringify(event));
-
   const connectionId = event?.requestContext?.connectionId;
   const token = extractToken(event);
 

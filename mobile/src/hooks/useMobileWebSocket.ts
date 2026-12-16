@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { wsUrl, type Client } from '../api/client';
+import { useChatStore } from '../store/useChatStore';
+
+type SocketState = 'offline' | 'connecting' | 'connected';
+type Incoming = {
+  type?: string;
+  text?: string;
+  message?: string;
+  data?: { message?: string };
+  suggestedActions?: unknown;
+};
+
+export function useMobileWebSocket(client: Client, online: boolean) {
+  const socket = useRef<WebSocket | null>(null);
+  const responseTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const [state, setState] = useState<SocketState>('offline');
+  const [typing, setTyping] = useState(false);
+  const [foreground, setForeground] = useState(
+    AppState.currentState === 'active'
+  );
+  const append = useChatStore((store) => store.append);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) =>
+      setForeground(next === 'active')
+    );
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!online || !foreground) {
+      setState('offline');
+      return;
+    }
+    let closed = false;
+    let attempt = 0;
+    let reconnect: ReturnType<typeof setTimeout> | undefined;
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+    let connectionTimeout: ReturnType<typeof setTimeout> | undefined;
+    let current: WebSocket | undefined;
+    let lastPong = 0;
+    let opened = false;
+
+    function schedule() {
+      if (closed || reconnect) return;
+      setState('connecting');
+      const delay = Math.min(
+        30000,
+        1000 * 2 ** Math.min(attempt++, 5) + Math.random() * 500
+      );
+      reconnect = setTimeout(() => {
+        reconnect = undefined;
+        void connect();
+      }, delay);
+    }
+
+    async function connect() {
+      if (closed) return;
+      setState('connecting');
+      try {
+        const token =
+          attempt > 0 && !opened
+            ? await client.refresh().catch(() => client.token())
+            : client.token();
+        if (closed) return;
+        if (!/^wss:\/\//i.test(wsUrl)) throw new Error('Se requiere WSS.');
+        // React Native supports authenticated upgrade headers and the API accepts Bearer JWTs.
+        const NativeWebSocket = WebSocket as unknown as new (
+          url: string,
+          protocols: undefined,
+          options: { headers: Record<string, string> }
+        ) => WebSocket;
+        const ws = new NativeWebSocket(wsUrl, undefined, {
+          headers: { Authorization: 'Bearer ' + token },
+        });
+        current = ws;
+        socket.current = ws;
+        opened = false;
+        connectionTimeout = setTimeout(() => ws.close(), 15000);
+        ws.onopen = () => {
+          if (closed) return;
+          opened = true;
+          attempt = 0;
+          clearTimeout(connectionTimeout);
+          setState('connected');
+          lastPong = Date.now();
+          heartbeat = setInterval(() => {
+            if (ws.readyState !== WebSocket.OPEN) return;
+            if (Date.now() - lastPong >= 65000) {
+              ws.close();
+              return;
+            }
+            try {
+              ws.send(JSON.stringify({ action: 'ping' }));
+            } catch {
+              ws.close();
+            }
+          }, 30000);
+        };
+        ws.onmessage = (event) => {
+          if (closed || typeof event.data !== 'string') return;
+          try {
+            const frame = JSON.parse(event.data) as Incoming;
+            if (frame.type === 'pong') {
+              lastPong = Date.now();
+              return;
+            }
+            const replies = Array.isArray(frame.suggestedActions)
+              ? frame.suggestedActions.filter(
+                  (action): action is string => typeof action === 'string'
+                )
+              : undefined;
+            if (
+              frame.type === 'message' ||
+              frame.type === 'response' ||
+              frame.type === 'error'
+            ) {
+              const text = frame.text ?? frame.message;
+              if (typeof text === 'string')
+                append(
+                  text,
+                  frame.type === 'error' ? 'system' : 'bot',
+                  replies ?? []
+                );
+              clearTimeout(responseTimeout.current);
+              responseTimeout.current = undefined;
+              setTyping(false);
+            } else if (
+              frame.type === 'notification' &&
+              typeof frame.data?.message === 'string'
+            ) {
+              append(frame.data.message, 'system');
+            }
+          } catch {
+            // Invalid frames should not reset chat state.
+          }
+        };
+        ws.onerror = () => ws.close();
+        ws.onclose = () => {
+          clearTimeout(connectionTimeout);
+          clearInterval(heartbeat);
+          if (socket.current === ws) socket.current = null;
+          if (closed) return;
+          clearTimeout(responseTimeout.current);
+          responseTimeout.current = undefined;
+          setTyping(false);
+          schedule();
+        };
+      } catch {
+        schedule();
+      }
+    }
+
+    void connect();
+    return () => {
+      closed = true;
+      clearTimeout(reconnect);
+      clearTimeout(connectionTimeout);
+      clearInterval(heartbeat);
+      clearTimeout(responseTimeout.current);
+      responseTimeout.current = undefined;
+      setTyping(false);
+      socket.current = null;
+      current?.close();
+    };
+  }, [append, client, foreground, online]);
+
+  const send = useCallback(
+    (text: string) => {
+      const ws = socket.current;
+      const value = text.trim();
+      if (
+        !value ||
+        !ws ||
+        ws.readyState !== WebSocket.OPEN ||
+        responseTimeout.current
+      )
+        return false;
+      try {
+        ws.send(JSON.stringify({ action: 'sendMessage', text: value }));
+      } catch {
+        return false;
+      }
+      append(value, 'user');
+      setTyping(true);
+      responseTimeout.current = setTimeout(() => {
+        responseTimeout.current = undefined;
+        setTyping(false);
+        append(
+          'No llegó una respuesta. Comprueba la conexión antes de volver a enviar.',
+          'system'
+        );
+      }, 30000);
+      return true;
+    },
+    [append]
+  );
+  return { state, typing, send };
+}
