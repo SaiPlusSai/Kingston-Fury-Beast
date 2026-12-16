@@ -6,6 +6,8 @@ Todas las tareas corresponden a la infraestructura mínima del Sprint 1 y deben 
 
 ## Fase 1: Scaffolding y Dependencias Base
 
+Las casillas de esta fase registran la entrega original sobre SDK 51. La migración a SDK 58 y sus comprobaciones se documentan en el [contexto del proyecto](../../../../docs/project_context.md).
+
 - [x] **T-MOB-0.1:** Inicializar el manifiesto `mobile/package.json` con dependencias mínimas de Expo SDK 51, React Native 0.74.5, React 18.2.0 y scripts operativos (`start`, `android`, `ios`, `lint`, `format`, `type-check`).
   - **Verificación:** `npm install` ejecutado con éxito (código de salida 0), 197 paquetes resueltos y ejecutables vinculados en `node_modules/.bin`.
 

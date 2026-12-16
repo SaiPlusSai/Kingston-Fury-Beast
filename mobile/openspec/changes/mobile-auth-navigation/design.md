@@ -2,7 +2,7 @@
 
 ## 1. Arquitectura de Navegación
 
-La navegación sigue el patrón jerárquico estándar de React Navigation v6 con navegación condicional basada en estado de autenticación:
+La navegación sigue el patrón jerárquico de React Navigation v7 en Expo SDK 58 con navegación condicional basada en estado de autenticación:
 
 ```
 NavigationContainer

@@ -66,6 +66,10 @@ A continuación se documentan las intervenciones humanas críticas donde el equi
 
 **Implementación de MOB-01 del 15/12/2026.** Tras recibir del desarrollador la confirmación EC2 de ARCH-04, Codex verificó la base Expo e implementó los navegadores tipados, el estado de arranque y la barra de cinco pestañas. Ejecutó las pruebas de navegación y las comprobaciones de tipos, lint, formato y Metro registradas en la [entrega de MOB-01](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-01). La revisión humana del código y la comprobación en un dispositivo Android están pendientes.
 
+**Implementación de MOB-02.** Tras la aprobación humana de MOB-01, Codex implementó SecureStore, la sesión en Zustand y la renovación de Axios con el contrato existente del backend. La [entrega de MOB-02](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-02) registra las pruebas y las comprobaciones de Expo. La revisión humana de esta entrega queda pendiente.
+
+**Migración a Expo SDK 58.** Codex contrastó las notas oficiales y la plantilla Bare, adaptó las dependencias y el proyecto Android versionado, y añadió comprobaciones de regresión de navegación. El [contexto del proyecto](project_context.md#migración-de-la-base-móvil-a-expo-sdk-58) registra las decisiones y la evidencia para revisión humana.
+
 Para garantizar que ningún commit ingrese a la rama principal sin verificación demostrable, todos los Pull Requests deben incluir la siguiente sección completada:
 
 ```markdown

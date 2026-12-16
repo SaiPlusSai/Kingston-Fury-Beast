@@ -60,3 +60,13 @@ Los commits de referencia en `origin/chris` son [8113d82](https://github.com/Sai
 SHA-256 del bundle final `b613d955df6943c8211e8e96401117c1022b3d5d04ba93fd575f19e41860b494`.
 
 `T-MOB-2.1–2.3` están implementadas y OpenSpec confirma 3 de 9 tareas completadas en `mobile-auth-navigation`. `T-5.1` del OpenSpec raíz incluye la lectura de sesión de SecureStore y sigue abierta. Falta verificar en dispositivo la transición visual, el botón Atrás y la presentación con tamaños de fuente del sistema. Las pruebas ejecutadas no producen una cifra de cobertura. npm reportó avisos de fin de soporte en paquetes de React Navigation 6, la versión prevista por la propuesta para esta base.
+
+## Entrega de MOB-02
+
+**Estado** Implementada, pendiente de revisión humana. El desarrollador aprobó MOB-01 y autorizó las tareas `T-MOB-2.4–2.6`.
+
+- SecureStore guarda el perfil y ambos tokens. La escritura del índice ocurre después de guardar sus fragmentos. Android excluye las preferencias de SecureStore de la copia de seguridad y la transferencia.
+- La app restaura el estado en Zustand. Axios lee la expiración del JWT para anticipar la renovación cinco minutos y reintenta una vez tras un 401. Las solicitudes concurrentes comparten la renovación, incluso cuando llega un 401 atrasado y el nuevo token de acceso es idéntico. El rechazo definitivo elimina la sesión y muestra el aviso en la pila pública.
+- `npm run test:auth` pasó 11 de 11 pruebas con SecureStore simulado, Axios Mock Adapter y Zustand. Pasaron TypeScript, ESLint, formato de los archivos modificados y la exportación Android de Metro con 753 módulos. El autolinking identificó los módulos nativos de SecureStore y Expo Crypto.
+- El entorno verificado usa Node.js 22.16.0, npm 10.9.2, Expo 51.0.39 y Expo CLI 0.18.31. El proyecto abrió Metro en modo LAN y su endpoint de estado respondió `packager-status:running`. ADB respondió con una lista de dispositivos vacía.
+- `EXPO_PUBLIC_API_URL` quedó sin configurar en este entorno. Los flujos de renovación se probaron contra el adaptador simulado. La integración con una API real y la validación del almacenamiento en Android físico quedan pendientes. La tarea `T-MOB-2.8` cubre el formulario de inicio de sesión.

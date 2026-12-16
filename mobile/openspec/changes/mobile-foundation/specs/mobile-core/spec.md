@@ -6,7 +6,7 @@ Especificar los requisitos técnicos fundamentales de la infraestructura base, e
 
 ### Requirement: RF-MOB-CORE-001 - Estructura Base y Tooling TypeScript
 
-El sistema SHALL proveer la estructura de proyecto móvil autónoma dentro de `mobile/` configurada con React Native 0.74.5, Expo SDK 51 y TypeScript en modo estricto.
+El sistema SHALL proveer la estructura de proyecto móvil autónoma dentro de `mobile/` configurada con React Native 0.88.2, Expo SDK 58 y TypeScript en modo estricto.
 
 - El archivo `tsconfig.json` debe extender la configuración base de Expo (`expo/tsconfig.base`) y habilitar comprobación estricta de tipos.
 - El archivo `package.json` debe contener los scripts operativos: `start`, `android`, `ios`, `lint`, `format`, `type-check`.
