@@ -38,7 +38,7 @@ Para conectar la app con un entorno autorizado, define `EXPO_PUBLIC_API_URL` en 
 
 ### Dashboard ciudadano
 
-La pestaña privada **Inicio** pide ubicación en primer plano y consulta el mapa, los reportes y las alertas a través del cliente Axios. La validación visual requiere una sesión ciudadana real ya persistida. El formulario de Login de `T-MOB-2.8` sigue pendiente, por lo que una instalación limpia todavía abre la vista provisional de autenticación.
+La pestaña privada **Inicio** pide ubicación en primer plano y consulta el mapa, los reportes y las alertas a través del cliente Axios. Una instalación limpia abre el formulario de Login recuperado de `main`. Para abrir Inicio, configura la URL autorizada e ingresa con una cuenta ciudadana de ese entorno. Las tareas de aceptación de las pantallas de autenticación siguen abiertas. [Auditoría posterior al merge](../docs/auditoria_post_merge_mob_01_a_05.md).
 
 Expo Go SDK 58 incluye `react-native-maps`. Para un binario Android Bare, inyecta `HALO_ANDROID_MAPS_KEY` en el entorno de Gradle con una clave del SDK de Google Maps restringida al paquete y certificado del build. Android toma los permisos de ubicación del manifiesto versionado. [Configuración oficial del mapa en Expo](https://docs.expo.dev/versions/v58.0.0/sdk/map-view/).
 

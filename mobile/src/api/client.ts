@@ -15,6 +15,10 @@ type SessionRequest = InternalAxiosRequestConfig & {
 
 const refreshWindowMs = 5 * 60 * 1000;
 
+export const wsUrl = process.env.EXPO_PUBLIC_WS_URL ?? '';
+export type ApiResponse<T> = { data: T };
+export type Client = { token: () => string; refresh: () => Promise<string> };
+
 export function createApiClient(baseURL?: string) {
   const api = create({ baseURL, timeout: 15000 });
   const auth = create({ baseURL, timeout: 15000 });
@@ -114,3 +118,13 @@ export function createApiClient(baseURL?: string) {
 }
 
 export const api = createApiClient(process.env.EXPO_PUBLIC_API_URL);
+
+export async function login(email: string, password: string) {
+  const { data } = await api.post<ApiResponse<unknown>>('/auth/login', {
+    email,
+    password,
+  });
+  if (!isSession(data.data))
+    throw new Error('La API devolvió una sesión inválida.');
+  await useAuthStore.getState().signIn(data.data);
+}

@@ -10,6 +10,14 @@
       "expo-secure-store",
       "expo-font",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "HALO usa la cámara para tomar fotos de evidencia.",
+          "photosPermission": "HALO accede a las fotos que eliges como evidencia.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "HALO usa tu ubicación para mostrar incidentes cercanos."

@@ -2,6 +2,8 @@
 
 **Corte vigente** 15 de diciembre de 2026. Revisión de `sergio` en `c0050a6` y de la referencia local `origin/chris` en `172ca00`. Los encabezados de sprint de los cambios móviles conservan la numeración técnica de OpenSpec. La asignación vigente para la entrega está en las tablas siguientes.
 
+La [auditoría posterior a la incorporación de main](auditoria_post_merge_mob_01_a_05.md) registra el estado actualizado de MOB-01 a MOB-05, el Login recuperado y la evidencia de los contratos del backend. El inventario original de este roadmap conserva la evidencia anterior al merge.
+
 ## Base entregada
 
 | HU | Sprint y tareas | Estado | Criterios y evidencia | Validación pendiente |
