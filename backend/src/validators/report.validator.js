@@ -3,6 +3,7 @@ const { REPORT_CATEGORY_LIST, REPORT_PRIORITY } = require('../constants/reportCa
 const { REPORT_STATUS_LIST } = require('../constants/reportStatus');
 
 const createReportSchema = Joi.object({
+  clientRequestId: Joi.string().uuid({ version: 'uuidv4' }).optional(),
   title: Joi.string().min(5).max(200).required(),
   category: Joi.string().valid(...REPORT_CATEGORY_LIST).required(),
   description: Joi.string().min(10).max(2000).required(),

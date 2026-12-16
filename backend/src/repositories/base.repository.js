@@ -5,12 +5,12 @@ class BaseRepository {
     this.tableName = tableName;
   }
 
-  async findById(idKey, idValue) {
-    return dynamoDbService.get(this.tableName, { [idKey]: idValue });
+  async findById(idKey, idValue, options) {
+    return dynamoDbService.get(this.tableName, { [idKey]: idValue }, options);
   }
 
-  async save(item) {
-    return dynamoDbService.put(this.tableName, item);
+  async save(item, onlyIfAbsent) {
+    return dynamoDbService.put(this.tableName, item, onlyIfAbsent);
   }
 
   async remove(idKey, idValue) {
