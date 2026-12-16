@@ -70,6 +70,8 @@ A continuación se documentan las intervenciones humanas críticas donde el equi
 
 **Migración a Expo SDK 58.** Codex contrastó las notas oficiales y la plantilla Bare, adaptó las dependencias y el proyecto Android versionado, y añadió comprobaciones de regresión de navegación. El [contexto del proyecto](project_context.md#migración-de-la-base-móvil-a-expo-sdk-58) registra las decisiones y la evidencia para revisión humana.
 
+**Actualización documental de Sprint 3 y Sprint 4.** Codex contrastó las tareas OpenSpec, los contratos del backend, el historial local y las evidencias de entrega. El [roadmap maestro](roadmap_sprint_3_4_auditoria.md) conserva la aprobación de MOB-01 y deja identificadas las validaciones pendientes de MOB-02 y de las dependencias externas.
+
 Para garantizar que ningún commit ingrese a la rama principal sin verificación demostrable, todos los Pull Requests deben incluir la siguiente sección completada:
 
 ```markdown

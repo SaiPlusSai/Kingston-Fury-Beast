@@ -1,6 +1,6 @@
 ﻿# Tareas de Implementación — Expansión HALO v2
 
-Todas las tareas están ordenadas por dependencias (lo que desbloquea primero va primero). Cada tarea debe ser completable en máximo 4 horas e incluye un criterio de verificación claro.
+Las tareas conservan su orden técnico por dependencias. En una HU móvil autorizada se puede avanzar con interfaces compatibles y registrar la integración pendiente, conforme al roadmap. Cada tarea debe ser completable en máximo 4 horas e incluye un criterio de verificación claro.
 
 ---
 
@@ -265,4 +265,8 @@ T-4.5 ◀───────────────┘ (necesita T-4.1 a T-4.
 
 T-6.1 a T-6.5 (Fase final, requiere todas las fases anteriores)
 ```
+
+## Seguimiento del roadmap móvil
+
+El [roadmap maestro](../../../docs/roadmap_sprint_3_4_auditoria.md) enlaza las tareas de la raíz OpenSpec móvil, sus dependencias y las evidencias por HU. ARCH-04 está completada, MOB-01 aprobada y MOB-02 implementada con revisión final pendiente. Expo SDK 58 se registra como mantenimiento transversal. La entrega de cada HU requiere pruebas, actualización documental y revisión antes de autorizar otra.
 

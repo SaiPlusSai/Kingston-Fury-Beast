@@ -17,6 +17,8 @@ Todas las tareas corresponden al Sprint 4 y se encuentran en estado planificado 
 
 ## Fase 2: Componentes del Formulario de Reporte
 
+**MOB-07**, Sprint 3 del [roadmap](../../../../docs/roadmap_sprint_3_4_auditoria.md#sprint-3). MOB-05 y MOB-06 aportan coordenadas y capacidades de evidencia. Registrar puntos de integración pendientes. La aceptación requiere comprobar el envío autenticado real, la subida de adjuntos, el identificador devuelto y el comportamiento ante interrupciones.
+
 - [ ] **T-MOB-4.4:** Implementar el selector interactivo de categorías `CategorySelector.tsx` con soporte para las 7 categorías oficiales y estados accesibles.
   - **Verificación:** Prueba de componente en RNTL verifica la selección de categoría y actualización de estilos.
 

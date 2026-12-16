@@ -1,4 +1,67 @@
-# Auditoría del roadmap móvil de los sprints 3 y 4
+# Roadmap maestro móvil de los sprints 3 y 4
+
+**Corte vigente** 15 de diciembre de 2026. Revisión de `sergio` en `c0050a6` y de la referencia local `origin/chris` en `172ca00`. Los encabezados de sprint de los cambios móviles conservan la numeración técnica de OpenSpec. La asignación vigente para la entrega está en las tablas siguientes.
+
+## Base entregada
+
+| HU | Sprint y tareas | Estado | Criterios y evidencia | Validación pendiente |
+| --- | --- | --- | --- | --- |
+| ARCH-04 | Base previa. `T-0.2` y `T-MOB-0.1–0.7` | **Completada** | Estructura autónoma Expo Bare, tipado estricto y andamiaje Android. Aprobación comunicada por el desarrollador y evidencia en la [entrega de MOB-01](#entrega-de-mob-01) y [OpenSpec de la base](../mobile/openspec/changes/mobile-foundation/tasks.md). | El andamiaje iOS quedó fuera del alcance aprobado y se conserva su nota histórica. |
+| MOB-01 | Base previa, Sprint técnico 2. `T-MOB-2.1–2.3` | **Implementada y aprobada** | Tipos de rutas, navegación condicional por sesión y cinco pestañas. Depende de ARCH-04. [Entrega](#entrega-de-mob-01) y regresión de navegación registrada en SDK 58. | La interacción en dispositivo no quedó acreditada. Las vistas provisionales son parte del alcance entregado de navegación. |
+| MOB-02 | Base previa, Sprint técnico 2. `T-MOB-2.4–2.6` | **Implementada, aprobación final no registrada** | SecureStore, estado de sesión en Zustand e interceptores Axios con Bearer, renovación anticipada y reintento tras 401. Depende de MOB-01. [Entrega](#entrega-de-mob-02) y 11 pruebas de sesión aprobadas también en SDK 58. | Prueba con API real y SecureStore en Android físico. La entrega original registró `EXPO_PUBLIC_API_URL` sin configurar. Las pantallas de autenticación funcionales figuran en tareas posteriores. |
+
+### Mantenimiento transversal de Expo
+
+El manifiesto de bloqueo y el proyecto Android versionado confirman Expo 58.1.3, React Native 0.88.2 y React 19.3.0 en Bare Workflow. La [evidencia de migración](project_context.md#migración-de-la-base-móvil-a-expo-sdk-58) registra Expo Doctor 19/19 comprobaciones aplicables, TypeScript, ESLint, 15 pruebas, exportación Android Hermes y respuesta HTTP 200 del bundle de Metro. Son resultados de la migración ya realizada. Quedan pendientes la compilación nativa y la interacción en dispositivo. Este mantenimiento se registra una vez y conserva el cierre de las tareas originales.
+
+## Sprint 3
+
+| HU | Estado y OpenSpec | Criterios de aceptación de la entrega | Dependencias, evidencia y riesgos |
+| --- | --- | --- | --- |
+| MOB-05 — Dashboard Ciudadano y Mapa Interactivo | **Pendiente**, [T-MOB-3.3–3.6](../mobile/openspec/changes/mobile-home-incidents/tasks.md), 0/4 | `HomeScreen.tsx` con datos reales. `InteractiveMap.tsx` con `react-native-maps`, ubicación, marcadores agrupados por categoría, callout y FAB. `SummaryCards.tsx` con reportes activos, incidentes del día y alertas según el alcance acordado. Feed de los diez incidentes más cercanos. Verificar carga en radio de 5 km en menos de 3 s y manejo de permisos denegados. | MOB-04. La base de trabajo mantiene vistas provisionales. Falta confirmar el alcance y origen ciudadano de los contadores. Medir rendimiento con alta densidad de marcadores. El FAB puede preparar la navegación y el traspaso de coordenadas mientras MOB-07 siga pendiente. |
+| MOB-07 — Formulario de Creación de Reportes | **Pendiente**, [T-MOB-4.4–4.7](../mobile/openspec/changes/mobile-reports-media/tasks.md), 0/4 | `CreateReportScreen.tsx` con categorías oficiales accesibles, `LocationPicker.tsx` con pin arrastrable y `EvidenceAttachments.tsx` con miniaturas, eliminación y progreso. Validar y enviar a `POST /api/reports` con evidencia real y confirmar el ID devuelto. | MOB-05 y MOB-06. `origin/chris` tiene formulario y adjuntos, con 2/4 tareas marcadas y el selector y pin aún abiertos. La evidencia de esa rama es de referencia. Riesgo de perder datos ante una interrupción antes del envío. |
+| MOB-10 — Chatbot Móvil WebSocket | **Pendiente**, [T-MOB-6.1–6.5](../mobile/openspec/changes/mobile-chatbot-websocket/tasks.md), 0/5 | `useMobileWebSocket.ts` con WSS autenticado, heartbeat y reconexión automática. `ChatScreen.tsx`, `MessageBubble.tsx`, `QuickReplies.tsx` y `TypingIndicator.tsx`. Verificar tráfico real y recuperación tras suspensión. | MOB-02 y RISK-07. `origin/chris` tiene chat y pruebas simuladas, con 5/5 tareas marcadas en esa rama. Falta evidencia en dispositivo y confirmar RISK-07. Riesgo de desconexión silenciosa al suspender la app. |
+
+## Sprint 4
+
+| Entrega | Estado y OpenSpec | Criterios de aceptación de la entrega | Dependencias y evidencia |
+| --- | --- | --- | --- |
+| QA-01 — Pruebas automatizadas | **Pendiente**, [T-MOB-8.1–8.2](../mobile/openspec/changes/mobile-hardening-delivery/tasks.md), 0/2 | Jest y React Native Testing Library. Dobles de SecureStore, Location, Notifications y NetInfo en pruebas aisladas. Pruebas de autenticación, reportes y sincronización offline, con cobertura superior al 80 % en componentes críticos. Verificar los flujos integrados contra el backend existente. | MOB-12. Las 15 pruebas de regresión existentes cubren navegación y sesión. Falta la cobertura, RNTL y la evidencia de reportes y sincronización en la rama de trabajo. |
+| BUILD-APK — Generación y pruebas físicas | **Pendiente**, [T-MOB-8.5–8.6](../mobile/openspec/changes/mobile-hardening-delivery/tasks.md), 0/2 | `eas.json` con perfiles preview y production. APK de EAS Build, instalación y funcionamiento en dos dispositivos físicos, con capturas y logs. | QA-01. No se encontró `eas.json` versionado ni evidencia de APK EAS y pruebas físicas. El bundle Hermes es evidencia de empaquetado JavaScript. |
+| DOCS-FINAL — Cierre documental | **Pendiente**, sin ID OpenSpec asignado | Actualizar `docs/project_context.md`, README, bitácora, arquitectura C4, lecciones aprendidas y declaración de IA con evidencia humana. Registrar métricas finales medidas, incluida cobertura, métricas de ML y latencia P95 de WebSocket. | QA-02. La documentación y las evidencias parciales ya existen. Falta la validación final y consolidar métricas reales. |
+
+## Dependencias externas revisadas
+
+| Dependencia | Estado respaldado por el repositorio | Punto de integración |
+| --- | --- | --- |
+| MOB-04 | Geolocalización y mapas: `T-MOB-3.1–3.2` abiertas en `sergio`. `origin/chris` marca solo 3.2 y contiene `useUserLocation.ts`. Aprobación sin verificar. | Permiso, ubicación y configuración nativa del mapa para MOB-05. |
+| MOB-06 | Captura, procesamiento y subida: `T-MOB-4.1–4.3` abiertas en `sergio` y marcadas en `origin/chris`, con `mediaService.ts` y `s3Uploader.ts`. Aprobación sin verificar. | Progreso, clave de objeto y asociación de evidencia al reporte de MOB-07. |
+| MOB-12 | Conectividad y sincronización: `T-MOB-7.4–7.5` abiertas en `sergio` y marcadas en `origin/chris`, con servicio de sincronización y cifrado. Aprobación sin verificar. | Escenarios de pérdida y recuperación de red para QA-01. |
+| RISK-07 | Identificador y aprobación sin verificar. El [registro de riesgos](risk_register.md) identifica el heartbeat como **RISK-03** y **R-07** corresponde a Docker de ML. El backend contiene handlers y pruebas WebSocket. | Confirmar el ticket correcto y aportar aceptación del WSS desplegado para MOB-10. |
+| QA-02 | Aprobación sin verificar. Las auditorías móviles de accesibilidad y PII `T-MOB-8.3–8.4` siguen abiertas. No se encontró un vínculo explícito de esos IDs con QA-02. | Confirmar el alcance de QA-02 y reunir su evidencia antes de cerrar DOCS-FINAL. |
+
+## Decisiones y regla de ejecución
+
+- Se trabaja una HU asignada a la vez. Una dependencia entre HU pendiente permite avanzar con interfaces compatibles y deja un punto de integración registrado. Si falta un endpoint o contrato requerido, documentar el caso concreto y pedir una decisión antes de cerrar esa integración.
+- Toda pantalla funcional consume datos reales del backend existente. Revisar rutas, controladores, modelos, DTO, validadores, formatos, permisos y OpenAPI. Usar el Axios de MOB-02 en HTTP hacia la API HALO, incluida autenticación y renovación de sesión. Para chat usar el WSS existente con la misma sesión, y para evidencia el PUT directo a la URL firmada devuelta por el backend.
+- Mostrar estados de carga, error, ausencia de datos y éxito. Las pruebas aisladas pueden usar dobles. La aceptación de integración requiere pruebas contra los servicios reales, sin datos estáticos, ficticios ni mocks que sustituyan al backend. Queda prohibido inventar endpoints, contratos o un backend alternativo.
+- Cada entrega concluye con pruebas, registro de resultados, OpenSpec actualizado y evidencia para revisión humana. La siguiente HU requiere aprobación explícita. Este corte actualiza la planificación y conserva las casillas y evidencias existentes.
+
+### Contratos inspeccionados y decisiones pendientes
+
+- **MOB-02.** `POST /api/auth/refresh` está registrado en [auth.routes.js](../backend/src/routes/auth.routes.js) y el cliente lo invoca respecto de la URL base configurada. Confirmar la renovación de extremo a extremo al disponer del entorno real.
+- **MOB-05.** `GET /api/reports/nearby` exige `latitude` y `longitude`, admite `radiusKm` y devuelve reportes paginados. `GET /api/reports` limita al ciudadano a sus propios reportes. `GET /api/reports/analytics` exige rol administrador. Falta acordar si las tarjetas resumen reportes propios o cercanos y confirmar la fuente de alertas ciudadanas. No quedó acreditado un agregado ciudadano equivalente. [Rutas](../backend/src/routes/report.routes.js), [validación](../backend/src/validators/report.validator.js) y [servicio](../backend/src/services/report.service.js).
+- **MOB-07.** `POST /api/reports` autenticado exige título, categoría oficial, descripción y coordenadas. Admite `imageKeys` para la evidencia y devuelve el reporte con HTTP 201. Solicitar la URL firmada a `POST /api/uploads/presigned-url` autenticado y respetar el límite de tres adjuntos de la HU. [Validador de reportes](../backend/src/validators/report.validator.js), [validador de cargas](../backend/src/validators/upload.validator.js) y [modelo](../backend/src/models/report.model.js).
+- **MOB-10.** API Gateway ya declara las rutas de conexión y mensajes. El flujo usa el token de sesión para conectarse y el handler reconoce ping/pong. Hace falta confirmar la URL WSS desplegada del entorno y verificar autenticación, intercambio y reconexión en un dispositivo. [Infraestructura](../backend/serverless.yml), [conexión](../backend/src/websocket/connect.js) y [mensajes](../backend/src/websocket/handleMessage.js).
+- **Documentación de contratos.** El [OpenAPI existente](../backend/src/docs/openapi.yaml) cubre parte de la API. Para cercanía, carga de evidencia y renovación se contrastaron las rutas Express y sus validadores. [Formato de respuesta](../backend/src/utils/apiResponse.js).
+
+### Verificación del corte documental
+
+OpenSpec móvil validó 8 de 8 cambios. La raíz general conserva los errores previos por escenarios ausentes en `CHAT-SEC` y `PRED-SEC`. Las casillas de implementación se conservaron y las pruebas de aplicación citadas corresponden a las entregas históricas.
+
+## Bitácora histórica
+
+Las secciones siguientes conservan el estado y las evidencias que se registraron en sus fechas originales.
 
 **Fecha** 15 de diciembre de 2026. **Base revisada** `sergio` en `4aec467`, con revisión de la referencia remota local `origin/chris` en `b682704`.
 

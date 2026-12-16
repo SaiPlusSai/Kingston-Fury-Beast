@@ -13,7 +13,7 @@
    ├── SÍ ──▶ [Compresión con expo-image-manipulator (< 1MB)]
    │             │
    │             ▼
-   │          [POST /api/uploads/presigned-url] ──▶ { uploadUrl, key }
+   │          [POST /api/uploads/presigned-url] ──▶ data: { uploadUrl, publicUrl, key, expiresIn }
    │             │
    │             ▼
    │          [HTTP PUT uploadUrl con Buffer de Imagen]
@@ -26,7 +26,7 @@
      [POST /api/reports con payload completo]
                  │
                  ▼
-     [Respuesta 201 Created con reportId]
+     [Respuesta 201 Created con data.reportId]
                  │
                  ▼
      [Pantalla de Confirmación y Redirección]
@@ -44,6 +44,8 @@
 ---
 
 ## 3. Permisos en `app.json`
+
+Las solicitudes a HALO usan Axios de MOB-02. El PUT binario usa la URL firmada de S3 y su tipo de contenido firmado. El formulario envía `imageKeys` y respeta los campos requeridos por el validador de reportes.
 
 Se declaran los permisos de hardware para cámara y galería en `app.json`:
 ```json
