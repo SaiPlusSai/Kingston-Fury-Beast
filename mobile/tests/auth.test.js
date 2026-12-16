@@ -1,7 +1,7 @@
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import * as SecureStore from 'expo-secure-store';
-import { createApiClient } from '../src/api/client';
+import { api as appApi, createApiClient, login } from '../src/api/client';
 import {
   clearSession,
   readSession,
@@ -10,7 +10,9 @@ import {
 import { useAuthStore } from '../src/store/useAuthStore';
 
 jest.mock('expo-crypto', () => ({ randomUUID: require('crypto').randomUUID }));
-jest.mock('expo/virtual/env', () => ({ env: {} }));
+jest.mock('expo/virtual/env', () => ({
+  env: { EXPO_PUBLIC_API_URL: 'https://example.invalid/api' },
+}));
 jest.mock('expo-secure-store', () => {
   const values = new Map();
   return {
@@ -44,6 +46,25 @@ beforeEach(async () => {
 });
 
 afterEach(() => mock.restore());
+
+test('restores the login from main using the central client and secure session', async () => {
+  const loginMock = new MockAdapter(appApi);
+  try {
+    loginMock.onPost('/auth/login').reply(({ data, headers }) => {
+      expect(JSON.parse(data)).toEqual({
+        email: 'citizen@example.invalid',
+        password: 'test-password',
+      });
+      expect(headers.has('Authorization')).toBe(false);
+      return [200, { data: initial }];
+    });
+    await login('citizen@example.invalid', 'test-password');
+    expect(auth().session).toEqual(initial);
+    expect(await readSession()).toEqual(initial);
+  } finally {
+    loginMock.restore();
+  }
+});
 
 test('writes, restores and deletes a session with tokens larger than one native entry', async () => {
   const session = {

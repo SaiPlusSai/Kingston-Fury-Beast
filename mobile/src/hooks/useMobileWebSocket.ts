@@ -14,7 +14,9 @@ type Incoming = {
 
 export function useMobileWebSocket(client: Client, online: boolean) {
   const socket = useRef<WebSocket | null>(null);
-  const responseTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const responseTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
   const [state, setState] = useState<SocketState>('offline');
   const [typing, setTyping] = useState(false);
   const [foreground, setForeground] = useState(
@@ -30,10 +32,7 @@ export function useMobileWebSocket(client: Client, online: boolean) {
   }, []);
 
   useEffect(() => {
-    if (!online || !foreground) {
-      setState('offline');
-      return;
-    }
+    if (!online || !foreground) return;
     let closed = false;
     let attempt = 0;
     let reconnect: ReturnType<typeof setTimeout> | undefined;
@@ -197,5 +196,9 @@ export function useMobileWebSocket(client: Client, online: boolean) {
     },
     [append]
   );
-  return { state, typing, send };
+  return {
+    state: online && foreground ? state : ('offline' as const),
+    typing,
+    send,
+  };
 }

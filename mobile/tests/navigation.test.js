@@ -17,6 +17,7 @@ jest.mock('@react-navigation/bottom-tabs', () => ({
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../src/store/useAuthStore', () => ({ useAuthStore: jest.fn() }));
 jest.mock('../src/screens/HomeScreen', () => ({ HomeScreen: 'HomeScreen' }));
+jest.mock('../src/screens/LoginScreen', () => ({ LoginScreen: 'LoginScreen' }));
 jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   StyleSheet: { create: (styles) => styles },

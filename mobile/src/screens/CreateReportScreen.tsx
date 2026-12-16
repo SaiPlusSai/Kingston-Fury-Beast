@@ -38,7 +38,7 @@ export function CreateReportScreen({
   onSubmit,
   onRetry,
 }: Props) {
-  const gps = useUserLocation();
+  const gps = useUserLocation({ automatic: false });
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<ReportInput['category']>();

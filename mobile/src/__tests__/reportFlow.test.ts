@@ -1,3 +1,6 @@
+/// <reference types="jest" />
+/// <reference types="node" />
+
 import { createElement } from 'react';
 import {
   act,
@@ -12,7 +15,7 @@ import NetInfo, {
   NetInfoStateType,
 } from '@react-native-community/netinfo';
 import type { AxiosInstance } from 'axios';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
@@ -39,9 +42,16 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(async () => undefined),
 }));
 jest.mock('expo-crypto', () => ({
-  randomUUID: () => require('crypto').randomUUID(),
+  randomUUID: () =>
+    jest
+      .requireActual<typeof import('node:crypto')>('node:crypto')
+      .randomUUID(),
   getRandomBytesAsync: async (size: number) =>
-    new Uint8Array(require('crypto').randomBytes(size)),
+    new Uint8Array(
+      jest
+        .requireActual<typeof import('node:crypto')>('node:crypto')
+        .randomBytes(size)
+    ),
 }));
 jest.mock('expo-location', () => ({
   Accuracy: { High: 4 },
@@ -59,7 +69,7 @@ jest.mock('expo-image-manipulator', () => ({
   SaveFormat: { JPEG: 'jpeg' },
   manipulateAsync: jest.fn(),
 }));
-jest.mock('expo-file-system', () => {
+jest.mock('expo-file-system/legacy', () => {
   const files = new Map<string, string>();
   return {
     EncodingType: { Base64: 'base64' },
@@ -90,7 +100,7 @@ test('uses a safe GPS fallback on denial and applies a granted high-accuracy fix
   jest
     .mocked(Location.getCurrentPositionAsync)
     .mockResolvedValue({ coords } as Location.LocationObject);
-  const { result } = renderHook(useUserLocation);
+  const { result } = renderHook(() => useUserLocation({ automatic: false }));
   await act(async () => {
     expect(await result.current.locate()).toBeNull();
   });

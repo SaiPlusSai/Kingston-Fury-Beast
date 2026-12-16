@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AxiosInstance } from 'axios';
 import { randomUUID } from 'expo-crypto';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import type { ApiResponse } from '../api/client';
 import type { Coordinates } from '../hooks/useUserLocation';
 import { open, seal } from './draftEncryption';

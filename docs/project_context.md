@@ -32,6 +32,8 @@
 
 El [roadmap maestro de Sprint 3 y Sprint 4](roadmap_sprint_3_4_auditoria.md) registra las HU pendientes, sus criterios, las dependencias verificadas y las decisiones de integración con el backend. La entrega exige pruebas con servicios reales y aprobación explícita antes de iniciar otra HU. Las dependencias entre historias se registran como puntos de integración y permiten avanzar con interfaces compatibles en una HU autorizada.
 
+La [auditoría posterior al merge de main](auditoria_post_merge_mob_01_a_05.md) detalla el estado de las cinco HU y la recuperación del Login existente sobre la navegación y el cliente Axios del SDK 58.
+
 ### Migración de la base móvil a Expo SDK 58
 
 Registro de mantenimiento transversal sobre la base móvil existente.

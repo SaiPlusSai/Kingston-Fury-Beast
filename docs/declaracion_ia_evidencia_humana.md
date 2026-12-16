@@ -74,6 +74,8 @@ A continuación se documentan las intervenciones humanas críticas donde el equi
 
 **MOB-05.** Tras la autorización humana, Codex implementó Inicio con consultas al backend existente, mapa y pruebas de regresión. La [entrega](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-05) registra los resultados y la aceptación pendiente en dispositivo con sesión real.
 
+**Auditoría posterior al merge de main.** Codex comparó ambos padres, recuperó el Login existente, adaptó los contratos y dependencias del código incorporado y verificó las rutas Express en local. La [auditoría](auditoria_post_merge_mob_01_a_05.md) conserva los resultados y bloqueos para revisión humana.
+
 Para garantizar que ningún commit ingrese a la rama principal sin verificación demostrable, todos los Pull Requests deben incluir la siguiente sección completada:
 
 ```markdown
