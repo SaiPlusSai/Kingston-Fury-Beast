@@ -6,9 +6,9 @@ context: |
   Ubicación: mobile/
 
   Stack Móvil:
-  - Framework: React Native 0.74.5 con Expo SDK 51 (~51.0.38)
-  - Lenguaje: TypeScript 5.3+ (tipado estricto)
-  - Workflow: Expo Bare Workflow (Continuous Native Generation vía expo prebuild)
+  - Framework: React Native 0.88.2 con Expo SDK 58
+  - Lenguaje: TypeScript (tipado estricto)
+  - Workflow: Expo Bare Workflow con proyecto Android versionado
   - Calidad: ESLint (eslint-config-expo), Prettier
   - Empaquetador: Metro Bundler (puerto 8081)
   - Consumo API: Backend Serverless de HALO (HTTP API + WebSocket API) según contratos de la raíz
@@ -26,7 +26,7 @@ rules:
     - Especificar qué componentes nativos o librerías se incorporan
     - Citar la trazabilidad con los contratos de API del OpenSpec raíz
   specs:
-    - Seguir el formato OpenSpec delta: Purpose, ADDED Requirements, ### Requirement: ..., #### Scenario: ...
+    - "Seguir el formato OpenSpec delta: Purpose, ADDED Requirements, ### Requirement: ..., #### Scenario: ..."
     - Incluir escenarios con sintaxis WHEN/THEN explícita
     - Describir flujos de usuario móvil, estados de pantalla y manejo de errores
   design:

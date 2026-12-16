@@ -12,6 +12,7 @@ Todas las tareas están ordenadas por dependencias (lo que desbloquea primero va
  - **Verificación:** `npm run dev` abre la app web en localhost sin errores; `serverless offline` responde a `GET /api/health` con 200.
 
 - [x] **T-0.2:** Configurar el subproyecto `mobile/` dentro del monorepo con Expo SDK 51 Bare Workflow, TypeScript, ESLint, Prettier y .gitignore (gestionado bajo `mobile/openspec/changes/mobile-foundation/`).
+  - La base móvil se migró a Expo SDK 58 y React Native 0.88.2. La tarea original conserva su registro de entrega.
  - **Verificación:** `npx tsc --noEmit` y `npm run lint` con 0 errores; `npx expo export --platform android` genera bundle Hermes de 1.49 MB (542 módulos); `mobile/android/` generado vía `expo prebuild`.
 
 - [ ] **T-0.3:** Crear el directorio `prediction-service/` dentro del repositorio del backend (o como repositorio separado) con el `Dockerfile`, `requirements.txt` base, y un `handler.py` placeholder que simplemente devuelva `{"status": "ok"}`. Verificar que la imagen Docker se construye localmente con `docker build -t halo-prediction .` sin errores.

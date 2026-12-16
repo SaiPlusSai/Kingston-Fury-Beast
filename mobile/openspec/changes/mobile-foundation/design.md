@@ -31,6 +31,8 @@ mobile/
 ### ADR-MOB-001: Adopción de Expo SDK 51 sobre Expo SDK 52
 - **Contexto**: Se requiere compatibilidad garantizada con los paquetes comunitarios planificados en la spec maestra (mapas, cámara, notificaciones) y con el entorno host actual (Node 20).
 - **Decisión**: Utilizar Expo SDK 51 (`React Native 0.74.5`, `React 18.2.0`).
+
+La migración posterior actualiza esa base a Expo SDK 58 con React Native 0.88.2 y React 19.3.0. El proyecto Android sigue versionado y su configuración de Gradle y autolinking se alinea con la plantilla Bare del SDK. Los recursos de marca y las exclusiones de copia de seguridad de SecureStore se conservan.
 - **Justificación**: Mantiene la arquitectura estable (Old Architecture por defecto), evitando los riesgos de incompatibilidad de librerías nativas con TurboModules y Bridgeless que introduce SDK 52 por defecto en Windows.
 
 ### ADR-MOB-002: Expo Bare Workflow mediante Continuous Native Generation (Prebuild)

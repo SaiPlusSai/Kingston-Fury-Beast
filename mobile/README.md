@@ -4,9 +4,9 @@ Subproyecto móvil multiplataforma (Android e iOS) para la plataforma inteligent
 
 ## Arquitectura y Stack
 
-- **Framework**: React Native 0.74.5 con Expo SDK 51 (~51.0.38)
-- **Workflow**: Expo Bare Workflow (Continuous Native Generation)
-- **Lenguaje**: TypeScript 5.3+ (modo estricto)
+- **Framework**: Expo SDK 58, React Native 0.88.2 y React 19.3.0
+- **Workflow**: Expo Bare Workflow con `android/` versionado
+- **Lenguaje**: TypeScript 6 en modo estricto
 - **Tooling**: ESLint, Prettier, Metro Bundler
 
 ## Especificaciones y OpenSpec
@@ -27,3 +27,13 @@ openspec validate --all
 - `npm run lint`: Ejecuta el análisis estático de código con ESLint.
 - `npm run format`: Formatea el código con Prettier.
 - `npm run prebuild`: Genera/actualiza las carpetas nativas `android/` e `ios/`.
+- `npm run test:auth`: Ejecuta las pruebas de SecureStore, Zustand y renovación Axios con dobles de almacenamiento y red.
+- `npm test`: Ejecuta tanto las pruebas de navegación de MOB-01 como las 11 pruebas de sesión de MOB-02.
+
+La [referencia de Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/) detalla las versiones de Node y de las plataformas de compilación. Android usa Gradle 9.4.1 y requiere la plataforma SDK 37 para compilar. Para abrir el QR de Metro, usa Expo Go compatible con SDK 58 en la misma red.
+
+## Sesión móvil y entorno local
+
+Para conectar la app con un entorno autorizado, define `EXPO_PUBLIC_API_URL` en `mobile/.env.local` con la URL base de ese entorno, incluido el prefijo `/api`. Expo incluye las variables `EXPO_PUBLIC_*` en el bundle, por lo que esta variable admite únicamente una URL pública de configuración. Con `npm start -- --lan` Metro muestra el QR de desarrollo y vuelve a empaquetar al guardar cambios.
+
+SecureStore conserva el perfil y los tokens en fragmentos cifrados. El inicio de la app restaura la sesión en Zustand. El cliente Axios comparte una renovación por sesión activa, persiste los tokens devueltos y reintenta una sola vez una petición rechazada con 401. Una revocación devuelve la app a la pila pública con un mensaje de expiración. Los errores transitorios permiten conservar las credenciales para un intento posterior.

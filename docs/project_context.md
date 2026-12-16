@@ -15,7 +15,7 @@
 | Chatbot Frontend (Widget + UI) | No iniciado | 0% |
 | Predicción (Pipeline Python + Prophet/ARIMA) | No iniciado | 0% |
 | Predicción (Dashboard de Visualización) | No iniciado | 0% |
-| App Móvil (React Native) | No iniciado | 0% |
+| App Móvil (React Native) | Base Android, navegación (MOB-01) y sesión (MOB-02) implementadas | En desarrollo |
 | Testing e Integración | No iniciado | 0% |
 
 ---
@@ -26,7 +26,42 @@
 |---|---|---|
 | Frontend Web | [chriscc27/frontend_urbanshield](https://github.com/chriscc27/frontend_urbanshield) | React 19 + Vite + MapLibre + TailwindCSS |
 | Backend Serverless | [chriscc27/backend_urbanshield](https://github.com/chriscc27/backend_urbanshield) | Node.js + Express + Lambda + DynamoDB |
-| App Móvil | *Por crear* | React Native + Expo (Bare Workflow) |
+| App Móvil | `mobile/` | Expo SDK 58 y React Native 0.88.2 (Bare Workflow) |
+
+### Migración de la base móvil a Expo SDK 58
+
+| Componente | Antes | Base migrada |
+|---|---|---|
+| Expo | 51.0.39 | 58.1.3 |
+| React Native | 0.74.5 | 0.88.2 |
+| React | 18.2.0 | 19.3.0 |
+| React Navigation, pestañas y pila nativa | 6.1.18, 6.6.1 y 6.11.0 | 7.5.3, 7.22.1 y 7.21.2 |
+| Screens y Safe Area | 3.31.1 y 4.10.5 | 4.31.0 y 5.11.1 |
+| SecureStore y Expo Crypto | 13.0.2 y 13.0.2 | 58.0.4 y 58.0.9 |
+| Expo StatusBar y Vector Icons | 1.12.1 y 14.1.0 | 58.0.6 y 15.1.1 |
+| Expo Font, Splash Screen y preset Babel | Sin declaración directa | 58.0.12, 58.0.15 y 58.0.30 |
+| TypeScript y Jest | 5.3.3 y 29.7.0 | 6.0.3 y 30.5.2 |
+| ESLint y configuración Expo | 8.57.1 y ~7.1.2 | 9.39.5 y 58.0.4 |
+| Gradle Wrapper | 8.8 | 9.4.1 |
+
+La migración usa Gradle y el autolinking de la plantilla Bare 58. Android mantiene el identificador `com.kingstonfurybeast.halo`, los recursos personalizados, las reglas de copia de seguridad de SecureStore y la política previa de minificación. El arranque nativo usa `ReactHost` y la nueva arquitectura. Las versiones resueltas se registran en `mobile/package-lock.json`.
+
+El primer alineamiento encontró tipos React 18 y pares de navegación v6 del árbol anterior. La actualización instala React 19, React Navigation 7 y Screens 4 en conjunto y adopta la configuración plana de ESLint. TypeScript usa las condiciones estrictas de React Native definidas por Expo. La navegación conserva las cinco pestañas y la separación por sesión. MOB-02 conserva el contrato Axios y el almacenamiento cifrado, incluido el formato de datos persistidos.
+
+El preset de Babel se declara directamente para Metro y Jest. La prueba de autenticación aísla el módulo virtual de variables de Expo en Jest. La configuración de splash usa el plugin de Expo y los iconos cuadran con los recursos Android existentes. Expo Doctor omite únicamente el aviso de sincronización automática de `app.json` porque Android se mantiene manualmente. El esquema de Expo y la resolución de dependencias siguen bajo comprobación.
+
+| Comprobación | Resultado |
+|---|---|
+| `npx expo install --fix` y `npx expo install --check` | Dependencias alineadas con SDK 58. |
+| `npx expo-doctor` | 19 de 19 comprobaciones aplicables. El aviso de sincronización para proyectos generados queda deshabilitado en este proyecto Bare. |
+| TypeScript, ESLint y Jest | Tipado y lint correctos. 15 pruebas pasaron, 4 de navegación y 11 de sesión. |
+| `npx expo export --platform android` | 896 módulos. Bytecode Hermes `index-890c6eb467000fb79c53c8f5d6a9291a.hbc`. |
+| Expo Go y Metro | El manifiesto LAN declaró SDK 58 y el bundle de desarrollo Android respondió HTTP 200. |
+| OpenSpec | Raíz móvil 8 de 8 cambios válidos, con 6 de 9 tareas en `mobile-auth-navigation`. La raíz general conserva los errores previos por escenarios ausentes en `CHAT-SEC` y `PRED-SEC`. |
+
+La comprobación Android cubre autolinking, exportación Hermes y entrega de desarrollo por Metro. La compilación del proyecto Bare requiere Android SDK 37, mientras que este equipo tiene plataformas instaladas hasta la 36. Las pruebas de sesión usan dobles de SecureStore y de la API, y la interacción en dispositivo queda pendiente de revisión humana.
+
+Las referencias de migración y requisitos de plataforma están en las [notas de SDK 58](https://expo.dev/changelog/sdk-58), la [guía de actualización de Expo](https://expo.dev/blog/how-to-upgrade-to-sdk-58) y las [notas de React Native 0.88](https://github.com/react/react-native/releases/tag/v0.88.0).
 | Documentación & Specs | Este repositorio (Kingston-Fury-Beast-) | OpenSpec, docs, prompts |
 
 ---

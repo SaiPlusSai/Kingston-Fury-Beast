@@ -2,6 +2,8 @@
 
 Las fases agrupan tareas de navegación, almacenamiento y pantallas de autenticación. Cada casilla registra el avance de su tarea.
 
+La migración a Expo SDK 58 utiliza `npm test` para verificar de nuevo el alcance de MOB-01 y MOB-02. Los resultados y versiones se registran en el [contexto del proyecto](../../../../docs/project_context.md).
+
 ---
 
 ## Fase 1: Arquitectura de Navegación y Tipos
@@ -19,14 +21,16 @@ Las fases agrupan tareas de navegación, almacenamiento y pantallas de autentica
 
 ## Fase 2: Almacenamiento Seguro y Cliente HTTP
 
-- [ ] **T-MOB-2.4:** Configurar `expo-secure-store` e implementar el servicio `authStorage.ts` para persistencia cifrada de `accessToken`, `refreshToken` y datos de usuario.
+- [x] **T-MOB-2.4:** Configurar `expo-secure-store` e implementar el servicio `authStorage.ts` para persistencia cifrada de `accessToken`, `refreshToken` y datos de usuario.
   - **Verificación:** Prueba unitaria de Jest con mock de `expo-secure-store` valida guardado, lectura y borrado de tokens.
 
-- [ ] **T-MOB-2.5:** Configurar cliente Axios en `api/client.ts` con interceptores de inyección de Bearer token y renovación automática contra `POST /api/auth/refresh`.
+- [x] **T-MOB-2.5:** Configurar cliente Axios en `api/client.ts` con interceptores de inyección de Bearer token y renovación automática contra `POST /api/auth/refresh`.
   - **Verificación:** Prueba unitaria con Axios Mock Adapter verifica que un 401 dispara el refresh y reintenta la petición original.
 
-- [ ] **T-MOB-2.6:** Implementar store de autenticación con Zustand (`store/useAuthStore.ts`) para sincronizar el estado global del usuario autenticado.
+- [x] **T-MOB-2.6:** Implementar store de autenticación con Zustand (`store/useAuthStore.ts`) para sincronizar el estado global del usuario autenticado.
   - **Verificación:** Prueba unitaria de Zustand verifica mutaciones de estado en login, logout y carga inicial.
+
+La [entrega de MOB-02](../../../../docs/roadmap_sprint_3_4_auditoria.md#entrega-de-mob-02) registra los resultados de Jest y del entorno móvil.
 
 ## Fase 3: Pantallas de Autenticación y Validación
 
