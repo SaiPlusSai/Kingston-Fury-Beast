@@ -1,145 +1,130 @@
-import axios, { type AxiosInstance } from 'axios';
-import { randomUUID } from 'expo-crypto';
-import * as SecureStore from 'expo-secure-store';
+import {
+  CanceledError,
+  create,
+  isAxiosError,
+  type InternalAxiosRequestConfig,
+} from 'axios';
+import { isSession, type Session } from '../services/authStorage';
+import { useAuthStore } from '../store/useAuthStore';
 
-export const wsUrl =
-  process.env.EXPO_PUBLIC_WS_URL ??
-  'wss://xqhdoxr886.execute-api.us-east-1.amazonaws.com/dev';
-const baseURL =
-  process.env.EXPO_PUBLIC_API_URL ??
-  'https://1xh998qzp6.execute-api.us-east-1.amazonaws.com/api';
-const auth = axios.create({ baseURL, timeout: 20000 });
-const sessionKey = 'halo.mobile.session';
-
-export type Session = {
-  user: { userId: string; name: string };
-  tokens: { accessToken: string; refreshToken: string };
+type SessionRequest = InternalAxiosRequestConfig & {
+  sessionEpoch?: number;
+  sessionRevision?: number;
+  retried?: boolean;
 };
 
+const refreshWindowMs = 5 * 60 * 1000;
+
+export const wsUrl = process.env.EXPO_PUBLIC_WS_URL ?? '';
 export type ApiResponse<T> = { data: T };
+export type Client = { token: () => string; refresh: () => Promise<string> };
 
-type SessionIndex = { id: string; count: number };
-const chunkKey = (id: string, index: number) =>
-  sessionKey + '.' + id + '.' + index;
+export function createApiClient(baseURL?: string) {
+  const api = create({ baseURL, timeout: 15000 });
+  const auth = create({ baseURL, timeout: 15000 });
+  let refreshing: { epoch: number; promise: Promise<void> } | undefined;
 
-async function getSessionIndex(): Promise<SessionIndex | null> {
-  const value = await SecureStore.getItemAsync(sessionKey);
-  return value ? JSON.parse(value) : null;
-}
+  function refresh(epoch: number, session: Session) {
+    if (refreshing?.epoch === epoch) return refreshing.promise;
 
-function deleteChunks({ id, count }: SessionIndex) {
-  return Promise.all(
-    Array.from({ length: count }, (_, index) =>
-      SecureStore.deleteItemAsync(chunkKey(id, index))
-    )
-  );
-}
+    const promise = auth
+      .post<{ data: unknown }>('/auth/refresh', {
+        refreshToken: session.tokens.refreshToken,
+      })
+      .catch(async (error: unknown) => {
+        if (
+          isAxiosError(error) &&
+          [401, 403].includes(error.response?.status ?? 0)
+        ) {
+          await useAuthStore.getState().expire(epoch);
+        }
+        throw error;
+      })
+      .then(async ({ data }) => {
+        if (!isSession(data?.data))
+          throw new Error('La API devolvió una sesión inválida.');
+        if (!(await useAuthStore.getState().replaceTokens(epoch, data.data))) {
+          throw new CanceledError('La sesión cambió durante la renovación.');
+        }
+      })
+      .finally(() => {
+        if (refreshing?.promise === promise) refreshing = undefined;
+      });
 
-async function saveSession(session: Session) {
-  const previous = await getSessionIndex();
-  const id = randomUUID();
-  const chunks =
-    encodeURIComponent(JSON.stringify(session)).match(/.{1,480}/g) ?? [];
-  const next = { id, count: chunks.length };
-  try {
-    for (const [index, chunk] of chunks.entries()) {
-      await SecureStore.setItemAsync(chunkKey(id, index), chunk);
-    }
-    await SecureStore.setItemAsync(sessionKey, JSON.stringify(next));
-  } catch (error) {
-    await deleteChunks(next).catch(() => undefined);
-    throw error;
+    refreshing = { epoch, promise };
+    return promise;
   }
-  if (previous) await deleteChunks(previous).catch(() => undefined);
-}
 
-export async function login(email: string, password: string) {
-  const { data } = await auth.post<ApiResponse<Session>>('/auth/login', {
-    email,
-    password,
-  });
-  await saveSession(data.data);
-  return data.data;
-}
+  api.interceptors.request.use(async (config: SessionRequest) => {
+    if (!baseURL || !/^https?:\/\/[^/]+/i.test(baseURL)) {
+      throw new Error(
+        'Configura EXPO_PUBLIC_API_URL con la URL base de la API, incluido /api.'
+      );
+    }
+    if (
+      config.baseURL !== baseURL ||
+      /^(?:[a-z][a-z\d+.-]*:|[/\\]{2})/i.test(config.url?.trim() ?? '')
+    ) {
+      throw new Error('El cliente móvil solo admite rutas de su API.');
+    }
 
-export async function restoreSession(): Promise<Session | null> {
-  const saved = await getSessionIndex();
-  if (!saved) return null;
-  const chunks = await Promise.all(
-    Array.from({ length: saved.count }, (_, index) =>
-      SecureStore.getItemAsync(chunkKey(saved.id, index))
-    )
-  );
-  if (chunks.some((chunk) => chunk === null)) return null;
-  return JSON.parse(decodeURIComponent(chunks.join('')));
-}
+    const { session, epoch } = useAuthStore.getState();
+    if (config.sessionEpoch !== undefined && config.sessionEpoch !== epoch) {
+      throw new CanceledError('La sesión cambió durante la petición.');
+    }
+    if (!session) return config;
 
-async function clearSession() {
-  const saved = await getSessionIndex();
-  await SecureStore.deleteItemAsync(sessionKey);
-  if (saved) await deleteChunks(saved).catch(() => undefined);
-}
-
-export function createClient(session: Session) {
-  let accessToken = session.tokens.accessToken;
-  let refreshToken = session.tokens.refreshToken;
-  let refreshing: Promise<string> | undefined;
-  let active = true;
-  const api: AxiosInstance = axios.create({ baseURL, timeout: 20000 });
-  api.interceptors.request.use((config) => {
-    if (!active) throw new axios.CanceledError();
-    config.headers.Authorization = 'Bearer ' + accessToken;
+    config.sessionEpoch = epoch;
+    if (
+      !config.retried &&
+      session.expiresAt !== undefined &&
+      session.expiresAt - Date.now() <= refreshWindowMs
+    ) {
+      await refresh(epoch, session);
+    }
+    const current = useAuthStore.getState();
+    if (current.epoch !== epoch || !current.session) {
+      throw new CanceledError('La sesión cambió durante la petición.');
+    }
+    config.sessionRevision = current.revision;
+    config.headers.set(
+      'Authorization',
+      `Bearer ${current.session.tokens.accessToken}`
+    );
     return config;
   });
-  const refresh = () => {
-    if (!active) return Promise.reject(new axios.CanceledError());
-    if (!refreshing) {
-      refreshing = auth
-        .post<ApiResponse<Session>>('/auth/refresh', { refreshToken })
-        .then(async ({ data }) => {
-          if (!active || data.data.user.userId !== session.user.userId) {
-            throw new axios.CanceledError();
-          }
-          accessToken = data.data.tokens.accessToken;
-          refreshToken = data.data.tokens.refreshToken ?? refreshToken;
-          await saveSession({
-            ...session,
-            tokens: { accessToken, refreshToken },
-          });
-          return accessToken;
-        })
-        .finally(() => {
-          refreshing = undefined;
-        });
-    }
-    return refreshing;
-  };
+
   api.interceptors.response.use(undefined, async (error: unknown) => {
     if (
-      !axios.isAxiosError(error) ||
+      !isAxiosError(error) ||
       error.response?.status !== 401 ||
-      !error.config ||
-      !active
+      !error.config
     ) {
       throw error;
     }
-    const config = error.config;
-    if (config.headers['X-Halo-Retry']) throw error;
-    if (config.headers.Authorization === 'Bearer ' + accessToken)
-      await refresh();
-    config.headers['X-Halo-Retry'] = '1';
+    const config: SessionRequest = error.config;
+    const { session, epoch, revision } = useAuthStore.getState();
+    if (!session || config.sessionEpoch !== epoch || config.retried)
+      throw error;
+
+    config.retried = true;
+    if (config.sessionRevision === revision) {
+      await refresh(epoch, session);
+    }
     return api.request(config);
   });
-  return {
-    api,
-    token: () => accessToken,
-    refresh,
-    async close() {
-      active = false;
-      await refreshing?.catch(() => undefined);
-      await clearSession();
-    },
-  };
+
+  return api;
 }
 
-export type Client = ReturnType<typeof createClient>;
+export const api = createApiClient(process.env.EXPO_PUBLIC_API_URL);
+
+export async function login(email: string, password: string) {
+  const { data } = await api.post<ApiResponse<unknown>>('/auth/login', {
+    email,
+    password,
+  });
+  if (!isSession(data.data))
+    throw new Error('La API devolvió una sesión inválida.');
+  await useAuthStore.getState().signIn(data.data);
+}

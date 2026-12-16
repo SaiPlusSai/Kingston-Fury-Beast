@@ -1,5 +1,5 @@
 import type { AxiosInstance } from 'axios';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import type { ApiResponse } from '../api/client';
 import type { Evidence } from './mediaService';
 

@@ -1,0 +1,86 @@
+import { AuthStack } from '../src/navigation/AuthStack';
+import { MainTabs } from '../src/navigation/MainTabs';
+import { RootNavigator } from '../src/navigation/RootNavigator';
+import { SplashScreen } from '../src/screens/SplashScreen';
+import { HomeScreen } from '../src/screens/HomeScreen';
+import { CreateReportScreen } from '../src/screens/CreateReportScreen';
+
+jest.mock('@react-navigation/native', () => ({
+  DarkTheme: {},
+  NavigationContainer: 'NavigationContainer',
+}));
+jest.mock('@react-navigation/native-stack', () => ({
+  createNativeStackNavigator: () => ({ Navigator: 'Stack', Screen: 'Screen' }),
+}));
+jest.mock('@react-navigation/bottom-tabs', () => ({
+  createBottomTabNavigator: () => ({ Navigator: 'Tabs', Screen: 'Screen' }),
+}));
+jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('../src/store/useAuthStore', () => ({ useAuthStore: jest.fn() }));
+jest.mock('../src/screens/HomeScreen', () => ({ HomeScreen: 'HomeScreen' }));
+jest.mock('../src/screens/CreateReportScreen', () => ({
+  CreateReportScreen: 'CreateReportScreen',
+}));
+jest.mock('../src/screens/LoginScreen', () => ({ LoginScreen: 'LoginScreen' }));
+jest.mock('react-native', () => ({
+  ActivityIndicator: 'ActivityIndicator',
+  StyleSheet: { create: (styles) => styles },
+  Text: 'Text',
+  View: 'View',
+}));
+
+test('keeps the splash visible while session restoration is pending', () => {
+  expect(RootNavigator({ sessionStatus: 'loading' }).type).toBe(SplashScreen);
+});
+
+test('starts the public stack at Login with the existing three routes', () => {
+  const { props } = AuthStack();
+  expect(props.initialRouteName).toBe('Login');
+  expect(props.children.map((screen) => screen.props.name)).toEqual([
+    'Login',
+    'Register',
+    'VerifyEmail',
+  ]);
+});
+
+test('switches session trees using distinct keys to discard prior history', () => {
+  const publicTree = RootNavigator({ sessionStatus: 'signedOut' });
+  const privateTree = RootNavigator({ sessionStatus: 'signedIn' });
+  expect(publicTree.props.children.type).toBe(AuthStack);
+  expect(privateTree.props.children.type).toBe(MainTabs);
+  expect(publicTree.key).not.toBe(privateTree.key);
+});
+
+test('keeps the five tabs, labels and focus icons', () => {
+  const { props } = MainTabs();
+  expect(props.initialRouteName).toBe('Home');
+  expect(props.children[0].props.component).toBe(HomeScreen);
+  expect(
+    props.children.find((screen) => screen.props.name === 'CreateReport').props
+      .component
+  ).toBe(CreateReportScreen);
+  expect(props.children.map((screen) => screen.props.name)).toEqual([
+    'Home',
+    'MyReports',
+    'CreateReport',
+    'Chat',
+    'Profile',
+  ]);
+  for (const {
+    props: { name },
+  } of props.children) {
+    const options = props.screenOptions({ route: { name } });
+    expect(options.tabBarAccessibilityLabel).toBe(options.title);
+    const active = options.tabBarIcon({
+      focused: true,
+      color: 'white',
+      size: 24,
+    });
+    const inactive = options.tabBarIcon({
+      focused: false,
+      color: 'gray',
+      size: 24,
+    });
+    expect(active.props.name).not.toBe(inactive.props.name);
+  }
+});

@@ -62,9 +62,19 @@ A continuación se documentan las intervenciones humanas críticas donde el equi
 
 ## 4. Estándar de Pull Request: Checklist Obligatorio de Validación Humana
 
-**Aporte del Sprint 3 móvil (26/11/2026).** Codex comparó las tareas MOB-04, MOB-06, MOB-10 y MOB-12 con la rama `chris` e implementó GPS, evidencia fotográfica con carga directa a S3, chat WebSocket y la cola cifrada de reportes. También añadió validación del identificador de solicitud y escritura condicional en DynamoDB para evitar reportes duplicados por reintentos. La revisión humana y la prueba en dispositivo quedan pendientes.
+**Aporte de Codex del 15/12/2026.** Auditó el roadmap móvil de los sprints 3 y 4, contrastó la rama `sergio` con los commits de `origin/chris` y ejecutó las validaciones OpenSpec de ambas raíces. Los resultados y el bloqueo de MOB-01 constan en el [registro de auditoría](roadmap_sprint_3_4_auditoria.md). La revisión humana del registro y la confirmación de ARCH-04 están pendientes.
 
-Las fechas de autor del 5 al 26 de noviembre se asignaron retrospectivamente al organizar los commits del sprint. Las fechas de creación registran cuándo se generaron los commits.
+**Implementación de MOB-01 del 15/12/2026.** Tras recibir del desarrollador la confirmación EC2 de ARCH-04, Codex verificó la base Expo e implementó los navegadores tipados, el estado de arranque y la barra de cinco pestañas. Ejecutó las pruebas de navegación y las comprobaciones de tipos, lint, formato y Metro registradas en la [entrega de MOB-01](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-01). La revisión humana del código y la comprobación en un dispositivo Android están pendientes.
+
+**Implementación de MOB-02.** Tras la aprobación humana de MOB-01, Codex implementó SecureStore, la sesión en Zustand y la renovación de Axios con el contrato existente del backend. La [entrega de MOB-02](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-02) registra las pruebas y las comprobaciones de Expo. La revisión humana de esta entrega queda pendiente.
+
+**Migración a Expo SDK 58.** Codex contrastó las notas oficiales y la plantilla Bare, adaptó las dependencias y el proyecto Android versionado, y añadió comprobaciones de regresión de navegación. El [contexto del proyecto](project_context.md#migración-de-la-base-móvil-a-expo-sdk-58) registra las decisiones y la evidencia para revisión humana.
+
+**Actualización documental de Sprint 3 y Sprint 4.** Codex contrastó las tareas OpenSpec, los contratos del backend, el historial local y las evidencias de entrega. El [roadmap maestro](roadmap_sprint_3_4_auditoria.md) conserva la aprobación de MOB-01 y deja identificadas las validaciones pendientes de MOB-02 y de las dependencias externas.
+
+**MOB-05.** Tras la autorización humana, Codex implementó Inicio con consultas al backend existente, mapa y pruebas de regresión. La [entrega](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-05) registra los resultados y la aceptación pendiente en dispositivo con sesión real.
+
+**Auditoría posterior al merge de main.** Codex comparó ambos padres, recuperó el Login existente, adaptó los contratos y dependencias del código incorporado y verificó las rutas Express en local. La [auditoría](auditoria_post_merge_mob_01_a_05.md) conserva los resultados y bloqueos para revisión humana.
 
 Para garantizar que ningún commit ingrese a la rama principal sin verificación demostrable, todos los Pull Requests deben incluir la siguiente sección completada:
 
@@ -97,3 +107,5 @@ Para elevar aún más el estándar de calidad y trazabilidad de cara a las entre
 
 *Fecha de formalización: 17/09/2026*  
 *Aprobado por el Equipo:* Sergio Arias, Alan Flores, Kael Lopez, Christhian Coronel.
+
+**MOB-07.** Codex integró el formulario ciudadano con el cliente Axios existente, el selector, el mapa y los adjuntos. La [evidencia de revisión](../mobile/openspec/changes/mobile-reports-media/tasks.md) registra las comprobaciones automatizadas y la aceptación pendiente en dispositivo.

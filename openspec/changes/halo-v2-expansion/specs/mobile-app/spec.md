@@ -1,5 +1,7 @@
 ## Purpose
 
+La planificación y la evidencia de aceptación se registran en el [roadmap maestro móvil](../../../../../docs/roadmap_sprint_3_4_auditoria.md). Las pantallas funcionales consumen el backend HALO existente, con Axios de MOB-02 para el HTTP de la API y WSS autenticado para chat. Se respetan validadores, permisos y formatos del servidor y se representan estados de carga, error, ausencia de datos y éxito. La aceptación exige pruebas de integración real. Un contrato faltante se registra para decisión antes de cerrar la integración.
+
 Proporcionar una aplicación móvil nativa multiplataforma con React Native y Expo para permitir a los ciudadanos autenticarse, reportar incidentes con evidencia multimedia y GPS, y recibir notificaciones en tiempo real.
 
 ## ADDED Requirements

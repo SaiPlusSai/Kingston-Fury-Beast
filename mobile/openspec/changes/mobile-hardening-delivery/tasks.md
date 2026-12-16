@@ -1,6 +1,6 @@
 # Tareas de Implementación: Hardening y Entrega (Sprint 8)
 
-Todas las tareas corresponden al Sprint 8 y se encuentran en estado planificado (`- [ ]`), pendientes de aprobación para su implementación.
+Sprint 8 es la numeración técnica original. El [roadmap maestro](../../../../docs/roadmap_sprint_3_4_auditoria.md#sprint-4) asigna QA-01 y BUILD-APK al Sprint 4. QA-01 depende de MOB-12 y BUILD-APK depende de QA-01. DOCS-FINAL depende de QA-02 y no tiene un ID asignado en este cambio.
 
 ---
 
@@ -10,7 +10,7 @@ Todas las tareas corresponden al Sprint 8 y se encuentran en estado planificado 
   - **Verificación:** `npm test` ejecuta la suite de pruebas sin fallos de importación de módulos nativos.
 
 - [ ] **T-MOB-8.2:** Escribir pruebas unitarias y de integración alcanzando una cobertura mayor al 80% en componentes de autenticación, reportes y offline.
-  - **Verificación:** El reporte de cobertura de Jest (`coverage/lcov-report`) muestra ≥ 80% de líneas y funciones cubiertas.
+  - **Verificación:** El reporte de Jest (`coverage/lcov-report`) acredita cobertura superior al 80 % de líneas y funciones en los componentes críticos. Registrar las pruebas de integración con el backend existente.
 
 ## Fase 2: Hardening de Seguridad y Accesibilidad
 
@@ -22,7 +22,7 @@ Todas las tareas corresponden al Sprint 8 y se encuentran en estado planificado 
 
 ## Fase 3: Build de Producción y Verificación Runtime
 
-- [ ] **T-MOB-8.5:** Configurar `eas.json` y compilar el paquete APK para Android mediante EAS Build (`eas build --platform android --profile preview`).
+- [ ] **T-MOB-8.5:** Configurar `eas.json` con perfiles preview y production y compilar el paquete APK para Android mediante EAS Build (`eas build --platform android --profile preview`).
   - **Verificación:** Build completado en la consola de EAS con URL de descarga de APK generado (peso < 50MB).
 
 - [ ] **T-MOB-8.6:** Ejecutar y registrar las pruebas de aceptación en al menos 2 dispositivos físicos reales, documentando capturas y logs de rendimiento.

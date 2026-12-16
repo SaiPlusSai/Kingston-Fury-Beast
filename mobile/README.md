@@ -4,9 +4,9 @@ Subproyecto móvil multiplataforma (Android e iOS) para la plataforma inteligent
 
 ## Arquitectura y Stack
 
-- **Framework**: React Native 0.74.5 con Expo SDK 51 (~51.0.38)
-- **Workflow**: Expo Bare Workflow (Continuous Native Generation)
-- **Lenguaje**: TypeScript 5.3+ (modo estricto)
+- **Framework**: Expo SDK 58, React Native 0.88.2 y React 19.3.0
+- **Workflow**: Expo Bare Workflow con `android/` versionado
+- **Lenguaje**: TypeScript 6 en modo estricto
 - **Tooling**: ESLint, Prettier, Metro Bundler
 
 ## Especificaciones y OpenSpec
@@ -25,14 +25,21 @@ openspec validate --all
 - `npm start`: Inicia el empaquetador Metro para desarrollo con Expo Go.
 - `npm run type-check`: Comprueba la validez estática de tipos con `tsc --noEmit`.
 - `npm run lint`: Ejecuta el análisis estático de código con ESLint.
-- `npm test`: Ejecuta las pruebas de GPS, evidencia, sincronización y chat con módulos nativos simulados.
 - `npm run format`: Formatea el código con Prettier.
 - `npm run prebuild`: Genera/actualiza las carpetas nativas `android/` e `ios/`.
+- `npm run test:auth`: Ejecuta las pruebas de SecureStore, Zustand y renovación Axios con dobles de almacenamiento y red.
+- `npm test`: Ejecuta tanto las pruebas de navegación de MOB-01 como las 11 pruebas de sesión de MOB-02.
 
-## Flujos móviles del Sprint 3
+La [referencia de Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/) detalla las versiones de Node y de las plataformas de compilación. Android usa Gradle 9.4.1 y requiere la plataforma SDK 37 para compilar. Para abrir el QR de Metro, usa Expo Go compatible con SDK 58 en la misma red.
 
-Ejecuta `npm ci` y abre la aplicación en un dispositivo o cliente de desarrollo compatible con Expo SDK 51. Inicia sesión con una cuenta de HALO para abrir **Reporte** o **Chat**.
+## Sesión móvil y entorno local
 
-La aplicación usa los endpoints documentados en el README raíz. Para un entorno de pruebas, define `EXPO_PUBLIC_API_URL` (con el prefijo `/api`) y `EXPO_PUBLIC_WS_URL` (con protocolo WSS) en `mobile/.env`. Estas variables se incluyen en el paquete móvil y solo deben contener URLs.
+Para conectar la app con un entorno autorizado, define `EXPO_PUBLIC_API_URL` en `mobile/.env.local` con la URL base de ese entorno, incluido el prefijo `/api`. Expo incluye las variables `EXPO_PUBLIC_*` en el bundle, por lo que esta variable admite únicamente una URL pública de configuración. Con `npm start -- --lan` Metro muestra el QR de desarrollo y vuelve a empaquetar al guardar cambios.
 
-El entorno REST debe tener el contrato actualizado de `POST /api/reports`, que recibe un `clientRequestId` opcional en formato UUID v4. Los reintentos de la misma cuenta con el mismo ID reciben el reporte existente. La app guarda los reportes en una cola cifrada y los sincroniza al recuperar conexión con la app en uso o al volver a abrirla.
+### Dashboard ciudadano
+
+La pestaña privada **Inicio** pide ubicación en primer plano y consulta el mapa, los reportes y las alertas a través del cliente Axios. Una instalación limpia abre el formulario de Login recuperado de `main`. Para abrir Inicio, configura la URL autorizada e ingresa con una cuenta ciudadana de ese entorno. Las tareas de aceptación de las pantallas de autenticación siguen abiertas. [Auditoría posterior al merge](../docs/auditoria_post_merge_mob_01_a_05.md).
+
+Expo Go SDK 58 incluye `react-native-maps`. Para un binario Android Bare, inyecta `HALO_ANDROID_MAPS_KEY` en el entorno de Gradle con una clave del SDK de Google Maps restringida al paquete y certificado del build. Android toma los permisos de ubicación del manifiesto versionado. [Configuración oficial del mapa en Expo](https://docs.expo.dev/versions/v58.0.0/sdk/map-view/).
+
+SecureStore conserva el perfil y los tokens en fragmentos cifrados. El inicio de la app restaura la sesión en Zustand. El cliente Axios comparte una renovación por sesión activa, persiste los tokens devueltos y reintenta una sola vez una petición rechazada con 401. Una revocación devuelve la app a la pila pública con un mensaje de expiración. Los errores transitorios permiten conservar las credenciales para un intento posterior.
