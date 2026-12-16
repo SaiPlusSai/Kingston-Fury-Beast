@@ -1,6 +1,6 @@
 ﻿# Tareas de Implementación — Expansión HALO v2
 
-Todas las tareas están ordenadas por dependencias (lo que desbloquea primero va primero). Cada tarea debe ser completable en máximo 4 horas e incluye un criterio de verificación claro.
+Las tareas conservan su orden técnico por dependencias. En una HU móvil autorizada se puede avanzar con interfaces compatibles y registrar la integración pendiente, conforme al roadmap. Cada tarea debe ser completable en máximo 4 horas e incluye un criterio de verificación claro.
 
 ---
 
@@ -12,6 +12,7 @@ Todas las tareas están ordenadas por dependencias (lo que desbloquea primero va
  - **Verificación:** `npm run dev` abre la app web en localhost sin errores; `serverless offline` responde a `GET /api/health` con 200.
 
 - [x] **T-0.2:** Configurar el subproyecto `mobile/` dentro del monorepo con Expo SDK 51 Bare Workflow, TypeScript, ESLint, Prettier y .gitignore (gestionado bajo `mobile/openspec/changes/mobile-foundation/`).
+  - La base móvil se migró a Expo SDK 58 y React Native 0.88.2. La tarea original conserva su registro de entrega.
  - **Verificación:** `npx tsc --noEmit` y `npm run lint` con 0 errores; `npx expo export --platform android` genera bundle Hermes de 1.49 MB (542 módulos); `mobile/android/` generado vía `expo prebuild`.
 
 - [ ] **T-0.3:** Crear el directorio `prediction-service/` dentro del repositorio del backend (o como repositorio separado) con el `Dockerfile`, `requirements.txt` base, y un `handler.py` placeholder que simplemente devuelva `{"status": "ok"}`. Verificar que la imagen Docker se construye localmente con `docker build -t halo-prediction .` sin errores.
@@ -264,4 +265,8 @@ T-4.5 ◀───────────────┘ (necesita T-4.1 a T-4.
 
 T-6.1 a T-6.5 (Fase final, requiere todas las fases anteriores)
 ```
+
+## Seguimiento del roadmap móvil
+
+El [roadmap maestro](../../../docs/roadmap_sprint_3_4_auditoria.md) enlaza las tareas de la raíz OpenSpec móvil, sus dependencias y las evidencias por HU. ARCH-04 está completada, MOB-01 aprobada y MOB-02 implementada con revisión final pendiente. Expo SDK 58 se registra como mantenimiento transversal. La entrega de cada HU requiere pruebas, actualización documental y revisión antes de autorizar otra.
 

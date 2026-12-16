@@ -2,6 +2,8 @@
 
 Especificar los requerimientos funcionales y escenarios de prueba para la navegación y el sistema de autenticación segura de HALO Mobile, cubriendo el ciclo de vida del token y las pantallas de acceso del ciudadano.
 
+La base técnica de MOB-01 y MOB-02 usa Expo SDK 58 y React Navigation 7. La app restaura la sesión desde SecureStore y selecciona la pila por estado de autenticación. La suite de regresión verifica las rutas, la persistencia y los reintentos Axios con dobles de almacenamiento y red.
+
 ## ADDED Requirements
 
 ### Requirement: RF-MOB-001 - Pantalla de Inicio (Splash Screen)

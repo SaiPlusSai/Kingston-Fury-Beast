@@ -13,6 +13,8 @@ Esta propuesta formaliza la creación de la infraestructura base del proyecto m�
 ## 2. Alcance (Sprint 1)
 
 ### 2.1 En Alcance
+
+La lista de esta sección describe la entrega inicial. La base vigente se actualizó a Expo SDK 58, React Native 0.88.2 y React 19.3.0 con el proyecto Android versionado.
 1. Inicialización del paquete móvil en `mobile/` con Expo SDK 51 (`~51.0.38`), React Native `0.74.5` y React `18.2.0`.
 2. Configuración de TypeScript en modo estricto (`tsconfig.json`).
 3. Herramientas de calidad estática: ESLint (`eslint-config-expo`), Prettier y `.gitignore`.

@@ -1,3 +1,6 @@
+/// <reference types="jest" />
+/// <reference types="node" />
+
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState } from 'react-native';
@@ -6,7 +9,10 @@ import { ChatScreen } from '../screens/ChatScreen';
 import { useChatStore } from '../store/useChatStore';
 
 jest.mock('expo-crypto', () => ({
-  randomUUID: () => require('crypto').randomUUID(),
+  randomUUID: () =>
+    jest
+      .requireActual<typeof import('node:crypto')>('node:crypto')
+      .randomUUID(),
 }));
 jest.mock('../api/client', () => ({ wsUrl: 'wss://test.example/dev' }));
 
@@ -42,10 +48,10 @@ class MockSocket {
 
 test('authenticates, handles quick replies and heartbeat, and retains history after reconnection', () => {
   jest.useFakeTimers();
-  const originalSocket = global.WebSocket;
+  const originalSocket = globalThis.WebSocket;
   const previousState = AppState.currentState;
   AppState.currentState = 'active';
-  global.WebSocket = MockSocket as unknown as typeof WebSocket;
+  globalThis.WebSocket = MockSocket as unknown as typeof WebSocket;
   const client = {
     token: () => 'test-token',
     refresh: jest.fn(async () => 'refreshed'),
@@ -93,7 +99,7 @@ test('authenticates, handles quick replies and heartbeat, and retains history af
     expect(screen.getByText('Conectado')).toBeTruthy();
     unmount();
   } finally {
-    global.WebSocket = originalSocket;
+    globalThis.WebSocket = originalSocket;
     AppState.currentState = previousState;
     useChatStore.getState().reset();
     jest.useRealTimers();

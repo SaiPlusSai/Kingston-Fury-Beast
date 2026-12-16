@@ -22,14 +22,14 @@ Este cambio aborda la implementación de la infraestructura de navegación y el 
 
 ## 2. Dependencias y Módulos a Incorporar
 
-| Módulo / Paquete | Versión Compatible (Expo SDK 51) | Propósito |
+| Módulo / Paquete | Versión Compatible (Expo SDK 58) | Propósito |
 |---|---|---|
-| `@react-navigation/native` | `^6.1.18` | Contenedor principal de navegación |
-| `@react-navigation/native-stack` | `^6.10.1` | Pila de navegación para flujos de autenticación |
-| `@react-navigation/bottom-tabs` | `^6.6.1` | Barra de navegación inferior persistente |
-| `react-native-screens` | `~3.31.1` | Optimización nativa de vistas para React Navigation |
-| `react-native-safe-area-context` | `4.10.5` | Manejo de safe area insets (notches, home bars) |
-| `expo-secure-store` | `~13.0.2` | Almacenamiento seguro cifrado en hardware nativo |
+| `@react-navigation/native` | 7.x | Contenedor principal de navegación |
+| `@react-navigation/native-stack` | 7.x | Pila de navegación para flujos de autenticación |
+| `@react-navigation/bottom-tabs` | 7.x | Barra de navegación inferior persistente |
+| `react-native-screens` | `~4.31.0` | Optimización nativa de vistas para React Navigation |
+| `react-native-safe-area-context` | `~5.11.1` | Manejo de safe area insets (notches, home bars) |
+| `expo-secure-store` | `~58.0.4` | Almacenamiento seguro cifrado en hardware nativo |
 | `axios` | `^1.7.0` | Cliente HTTP con interceptores de autenticación |
 | `zustand` | `^4.5.2` | Gestión de estado global de sesión de usuario |
 

@@ -13,7 +13,7 @@
    ├── SÍ ──▶ [Compresión con expo-image-manipulator (< 1MB)]
    │             │
    │             ▼
-   │          [POST /api/uploads/presigned-url] ──▶ { uploadUrl, key }
+   │          [POST /api/uploads/presigned-url] ──▶ data: { uploadUrl, publicUrl, key, expiresIn }
    │             │
    │             ▼
    │          [HTTP PUT uploadUrl con Buffer de Imagen]
@@ -26,7 +26,7 @@
      [POST /api/reports con payload completo]
                  │
                  ▼
-     [Respuesta 201 Created con reportId]
+     [Respuesta 201 Created con data.reportId]
                  │
                  ▼
      [Pantalla de Confirmación y Redirección]
@@ -44,6 +44,12 @@
 ---
 
 ## 3. Permisos en `app.json`
+
+Las solicitudes a HALO usan Axios de MOB-02. El PUT binario usa la URL firmada de S3 y su tipo de contenido firmado. El formulario envía `imageKeys` y respeta los campos requeridos por el validador de reportes.
+
+La pestaña privada Nuevo reporte recibe las coordenadas de Inicio si están disponibles. GPS, selección en el mapa, arrastre del pin y edición manual actualizan el mismo par de coordenadas. El centro inicial del mapa orienta al usuario hasta que elija una ubicación.
+
+Se reutilizan `mediaService`, `s3Uploader` y la cola cifrada existentes. La cola conserva temporalmente el envío y su `clientRequestId` para un reintento explícito. Un envío nuevo procesa solo su propio borrador. La confirmación muestra el ID devuelto por el backend. La prueba física de cámara, galería y S3 sigue pendiente en la integración con MOB-06.
 
 Se declaran los permisos de hardware para cámara y galería en `app.json`:
 ```json

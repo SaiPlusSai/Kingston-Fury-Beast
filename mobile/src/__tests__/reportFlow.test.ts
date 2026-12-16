@@ -1,3 +1,6 @@
+/// <reference types="jest" />
+/// <reference types="node" />
+
 import { createElement } from 'react';
 import {
   act,
@@ -12,11 +15,14 @@ import NetInfo, {
   NetInfoStateType,
 } from '@react-native-community/netinfo';
 import type { AxiosInstance } from 'axios';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
+import { Marker } from 'react-native-maps';
 import { EvidenceAttachments } from '../components/EvidenceAttachments';
+import { CategorySelector } from '../components/CategorySelector';
+import { LocationPicker } from '../components/LocationPicker';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import {
   DEFAULT_CITY_COORDINATES,
@@ -24,6 +30,40 @@ import {
 } from '../hooks/useUserLocation';
 import { pickPhoto } from '../services/mediaService';
 import { createOfflineSync } from '../services/offlineSyncService';
+
+jest.mock('react-native-maps', () => ({
+  __esModule: true,
+  default: 'MapView',
+  Marker: 'Marker',
+}));
+
+test('offers all official categories and exposes the selected radio state', () => {
+  const onChange = jest.fn();
+  const props = { disabled: false, onChange };
+  const view = render(createElement(CategorySelector, props));
+  expect(view.getAllByRole('radio')).toHaveLength(7);
+  fireEvent.press(view.getByRole('radio', { name: 'Incendio' }));
+  expect(onChange).toHaveBeenCalledWith('incendio');
+  view.rerender(
+    createElement(CategorySelector, { ...props, value: 'incendio' })
+  );
+  expect(
+    view.getByRole('radio', { name: 'Incendio', checked: true })
+  ).toBeTruthy();
+});
+
+test('uses the coordinates returned by dragging the report pin', () => {
+  const onChange = jest.fn();
+  const value = { latitude: -16.5, longitude: -68.15 };
+  const next = { latitude: -16.51, longitude: -68.16 };
+  const view = render(
+    createElement(LocationPicker, { disabled: false, onChange, value })
+  );
+  fireEvent(view.UNSAFE_getByType(Marker), 'dragEnd', {
+    nativeEvent: { coordinate: next },
+  });
+  expect(onChange).toHaveBeenCalledWith(next);
+});
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual(
@@ -39,9 +79,16 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(async () => undefined),
 }));
 jest.mock('expo-crypto', () => ({
-  randomUUID: () => require('crypto').randomUUID(),
+  randomUUID: () =>
+    jest
+      .requireActual<typeof import('node:crypto')>('node:crypto')
+      .randomUUID(),
   getRandomBytesAsync: async (size: number) =>
-    new Uint8Array(require('crypto').randomBytes(size)),
+    new Uint8Array(
+      jest
+        .requireActual<typeof import('node:crypto')>('node:crypto')
+        .randomBytes(size)
+    ),
 }));
 jest.mock('expo-location', () => ({
   Accuracy: { High: 4 },
@@ -59,7 +106,7 @@ jest.mock('expo-image-manipulator', () => ({
   SaveFormat: { JPEG: 'jpeg' },
   manipulateAsync: jest.fn(),
 }));
-jest.mock('expo-file-system', () => {
+jest.mock('expo-file-system/legacy', () => {
   const files = new Map<string, string>();
   return {
     EncodingType: { Base64: 'base64' },
@@ -90,7 +137,7 @@ test('uses a safe GPS fallback on denial and applies a granted high-accuracy fix
   jest
     .mocked(Location.getCurrentPositionAsync)
     .mockResolvedValue({ coords } as Location.LocationObject);
-  const { result } = renderHook(useUserLocation);
+  const { result } = renderHook(() => useUserLocation({ automatic: false }));
   await act(async () => {
     expect(await result.current.locate()).toBeNull();
   });
