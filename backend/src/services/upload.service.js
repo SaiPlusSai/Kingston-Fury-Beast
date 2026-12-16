@@ -43,7 +43,7 @@ class UploadService {
     this.validateFileMetadata({ contentType: file.mimetype, fileSize: file.size, purpose });
 
     const key = this.buildS3Key(userId, file.originalname || 'image.jpg', purpose);
-    const bucket = awsInfrastructure.s3.bucketName; // Use main bucket for everything
+    const bucket = s3Service.getBucketForPurpose(purpose);
     
     await getS3Client().send(new PutObjectCommand({
       Bucket: bucket,
@@ -52,7 +52,7 @@ class UploadService {
       ContentType: file.mimetype,
     }));
     
-    const publicUrl = `https://${bucket}.s3.${awsInfrastructure.region}.amazonaws.com/${key}`;
+    const publicUrl = await s3Service.getObjectUrl(key, purpose);
     return { publicUrl, key };
   }
 

@@ -29,7 +29,10 @@ import {
   useUserLocation,
 } from '../hooks/useUserLocation';
 import { pickPhoto } from '../services/mediaService';
-import { createOfflineSync } from '../services/offlineSyncService';
+import {
+  createOfflineSync,
+  createSyncScheduler,
+} from '../services/offlineSyncService';
 
 jest.mock('react-native-maps', () => ({
   __esModule: true,
@@ -238,6 +241,32 @@ test('disables uploads at three attachments and exposes removal and upload progr
   fireEvent.press(screen.getByLabelText('Quitar evidencia 2'));
   expect(onRemove).toHaveBeenCalledWith(photos[1]);
   expect(screen.getByRole('progressbar').props.accessibilityValue.now).toBe(50);
+});
+
+test('increases retry delays, stops when aborted and starts immediately after reconnecting', async () => {
+  jest.useFakeTimers();
+  const connection = new AbortController();
+  const sync = jest.fn(async () => false);
+  try {
+    createSyncScheduler(connection.signal, sync)();
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(sync).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(1999);
+    expect(sync).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(sync).toHaveBeenCalledTimes(3);
+
+    connection.abort();
+    await jest.advanceTimersByTimeAsync(30_000);
+    expect(sync).toHaveBeenCalledTimes(3);
+
+    sync.mockResolvedValueOnce(true);
+    createSyncScheduler(new AbortController().signal, sync)();
+    await jest.advanceTimersByTimeAsync(30_000);
+    expect(sync).toHaveBeenCalledTimes(4);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('secures a queued report and photo, then retries the same submission without reuploading', async () => {

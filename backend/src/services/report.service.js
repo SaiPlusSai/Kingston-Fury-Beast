@@ -17,6 +17,7 @@ const { filterByRadius } = require('../utils/geo');
 const snsService = require('../aws/sns.service');
 const notificationService = require('./notification.service');
 const locationService = require('../aws/location.service');
+const s3Service = require('../aws/s3.service');
 
 const CITY_CODE_MAP = [
   { match: ['SANTA CRUZ', 'SANTACRUZ'], code: 'SCZ' },
@@ -164,26 +165,16 @@ class ReportService {
     const report = await reportRepository.findById(reportId);
     if (!report) throw new NotFoundError('Report not found');
     
-    let reporterName = 'Ciudadano';
-    let reporterTrustScore = 50;
-    let reporterAvatarUrl = null;
-    try {
-      const user = await userRepository.findById(report.userId);
-      if (user) {
-        reporterName = user.name;
-        reporterTrustScore = user.trustScore ?? 50;
-        reporterAvatarUrl = user.avatarUrl || null;
-      }
-    } catch (err) {}
+    const user = await userRepository.findById(report.userId).catch(() => null);
 
     return {
       ...report,
       imageUrls: (report.imageKeys && report.imageKeys.length > 0) 
         ? report.imageKeys.map(k => `https://${require('../config/aws').awsInfrastructure.s3.bucketName}.s3.${require('../config/aws').awsInfrastructure.region}.amazonaws.com/${k}`) 
         : (report.imageUrl ? [report.imageUrl] : []),
-      reporterName,
-      reporterTrustScore,
-      reporterAvatarUrl,
+      reporterName: user?.name ?? 'Ciudadano',
+      reporterTrustScore: user?.trustScore ?? 50,
+      reporterAvatarUrl: user?.avatarUrl || null,
     };
   }
 
@@ -202,11 +193,16 @@ class ReportService {
           );
         }
         const user = await cache.get(report.userId);
+        const imageUrls = report.imageKeys?.length
+          ? await Promise.all(
+              report.imageKeys
+                .filter((key) => key.startsWith(`reports/${report.userId}/`))
+                .map((key) => s3Service.getTemporaryReadUrl(key))
+            )
+          : report.imageUrl ? [report.imageUrl] : [];
         return {
           ...report,
-          imageUrls: (report.imageKeys && report.imageKeys.length > 0) 
-            ? report.imageKeys.map(k => `https://${require('../config/aws').awsInfrastructure.s3.bucketName}.s3.${require('../config/aws').awsInfrastructure.region}.amazonaws.com/${k}`) 
-            : (report.imageUrl ? [report.imageUrl] : []),
+          imageUrls,
           reporterName: user?.name || 'Ciudadano',
           reporterTrustScore: user?.trustScore ?? 50,
           reporterEmail: user?.email || null,
@@ -249,7 +245,7 @@ class ReportService {
   }
 
   async deleteReport(reportId, currentUser) {
-    const report = await this.getReportById(reportId, currentUser);
+    await this.getReportById(reportId, currentUser);
     // En lugar de borrarlo físicamente, lo marcamos como eliminado para el historial
     await reportRepository.update(reportId, { status: 'deleted', updatedAt: nowISO() });
     await this._logActivity('report', reportId, 'REPORT_DELETED', currentUser.userId, {});

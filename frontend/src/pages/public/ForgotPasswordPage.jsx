@@ -21,6 +21,11 @@ const ForgotPasswordPage = () => {
       const cleanEmail = email.trim();
       const result = await forgotPassword(cleanEmail);
       setMessage(result?.message || 'Revisa tu correo para continuar.');
+      const localToken = result?.data?.resetToken;
+      if (import.meta.env.DEV && import.meta.env.VITE_HALO_LOCAL === '1' && localToken) {
+        navigate(`/reset-password?token=${encodeURIComponent(localToken)}`);
+        return;
+      }
       setTimeout(() => navigate(`/reset-password?email=${encodeURIComponent(cleanEmail)}`), 1500);
     } catch (err) {
       setError(getApiErrorMessage(err));

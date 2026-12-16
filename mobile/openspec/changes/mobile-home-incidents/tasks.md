@@ -6,7 +6,7 @@ Las tareas corresponden al Sprint 3. El desarrollador autorizó MOB-05 tras revi
 
 ## Fase 1: Geolocalización y Servicios de Mapas
 
-- [ ] **T-MOB-3.1:** Configurar `expo-location` y `react-native-maps` en `mobile/app.json`, declarando permisos de ubicación en primer plano y claves de API necesarias.
+- [x] **T-MOB-3.1:** Configurar `expo-location` y `react-native-maps` en `mobile/app.json`, declarando permisos de ubicación en primer plano y claves de API necesarias.
   - **Verificación:** `npx expo config --type public` valida los plugins y permisos configurados sin errores.
 
 - [x] **T-MOB-3.2:** Implementar el hook `useUserLocation.ts` para solicitar permisos y obtener la posición actual con alta precisión, gestionando errores y coordenadas por defecto.

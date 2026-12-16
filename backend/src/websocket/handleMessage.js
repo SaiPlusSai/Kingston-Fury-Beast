@@ -15,6 +15,7 @@ const faqHandler = require('./handlers/faqHandler');
 const statusHandler = require('./handlers/statusHandler');
 const createHandler = require('./handlers/createHandler');
 const { generateGeminiReply } = require('../services/gemini.service');
+const logWebsocketEvent = require('./lifecycleLog');
 
 /**
  * Sends a message back to the connected WebSocket client
@@ -25,6 +26,11 @@ async function postToClient(event, payload) {
   const stage = event?.requestContext?.stage;
 
   if (!connectionId) return;
+  const data = typeof payload === 'string' ? payload : JSON.stringify(payload);
+  if (process.env.HALO_LOCAL === '1') {
+    require('./localTransport').send(connectionId, data);
+    return;
+  }
 
   const endpoint = env.websocket.endpoint || `https://${domainName}/${stage}`;
   const apigwClient = new ApiGatewayManagementApiClient({
@@ -33,7 +39,6 @@ async function postToClient(event, payload) {
   });
 
   try {
-    const data = typeof payload === 'string' ? payload : JSON.stringify(payload);
     await apigwClient.send(
       new PostToConnectionCommand({
         ConnectionId: connectionId,
@@ -53,9 +58,8 @@ async function postToClient(event, payload) {
  * WebSocket sendMessage / $default Lambda Handler
  */
 exports.handler = async (event) => {
-  console.log('WebSocket handleMessage event:', JSON.stringify(event));
-
   const connectionId = event?.requestContext?.connectionId;
+  if (!connectionId) return { statusCode: 401 };
 
   let body = {};
   try {
@@ -85,9 +89,7 @@ exports.handler = async (event) => {
     };
   }
 
-  // 1. Recover userId and userRole from DynamoDB WebSocketConnectionsTable
-  let userId = 'anonymous';
-  let userRole = 'citizen';
+  let connection;
   try {
     const docClient = getDynamoDbDocClient();
     const connRecord = await docClient.send(
@@ -96,13 +98,17 @@ exports.handler = async (event) => {
         Key: { connectionId },
       })
     );
-    if (connRecord.Item) {
-      if (connRecord.Item.userId) userId = connRecord.Item.userId;
-      if (connRecord.Item.userRole) userRole = connRecord.Item.userRole;
-    }
-  } catch (err) {
-    console.warn(`Could not resolve userId for connection ${connectionId}:`, err.message);
+    connection = connRecord.Item;
+  } catch {
+    logWebsocketEvent(event, 'websocket.message', 503);
+    return { statusCode: 503 };
   }
+  if (!connection?.userId || connection.ttl <= Math.floor(Date.now() / 1000)) {
+    logWebsocketEvent(event, 'websocket.message', 401);
+    return { statusCode: 401 };
+  }
+  const { userId, userRole = 'citizen' } = connection;
+  logWebsocketEvent(event, 'websocket.message', 'authorized');
 
   // 2. Classify message intent with intentDetector
   const { intent } = detectIntent(userMessage);

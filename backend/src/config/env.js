@@ -1,5 +1,7 @@
 const path = require('path');
-if (!process.env.AWS_EXECUTION_ENV && !process.env.LAMBDA_TASK_ROOT) { require('dotenv').config({ path: path.resolve(__dirname, '../../.env') }); }
+if (process.env.HALO_LOCAL !== '1' && !process.env.AWS_EXECUTION_ENV && !process.env.LAMBDA_TASK_ROOT) {
+  require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
+}
 
 const requiredInProduction = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'];
 
@@ -70,8 +72,8 @@ const env = {
     frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
   },
   email: {
-    user: process.env.EMAIL_USER || 'gestiontallerdegradoucb@gmail.com',
-    pass: process.env.EMAIL_PASS || 'prhb cfzz ejst dzvr',
+    user: process.env.EMAIL_USER || '',
+    pass: process.env.EMAIL_PASS || '',
   },
   gemini: {
     apiKey: process.env.GEMINI_API_KEY || '',

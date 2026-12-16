@@ -77,3 +77,22 @@ npm run localstack:down
 ## 🛡️ 4. Trazabilidad y Cumplimiento con la Rúbrica
 * **Evidencia Verificable:** Código ejecutable en vivo, eliminando el antipatrón de *"evidencia en foto"*.
 * **Defensa Técnica:** Demuestra comprensión de arquitectura híbrida (Nube + Fallback Local).
+## Arrancar HALO web y móvil en Windows
+
+Con Docker Desktop abierto y Node.js 22 o posterior, ejecuta desde la raíz:
+
+```powershell
+powershell -NoProfile -File .\run-local.ps1
+```
+
+El script prepara DynamoDB y S3 en LocalStack e inicia la API HTTP y el chat WebSocket en el puerto 3005, la web en [127.0.0.1:5173](http://127.0.0.1:5173/) y Expo Metro en el puerto 8081. Imprime los identificadores de los tres procesos y la carpeta de logs. Las cuentas ficticias locales son `ciudadano@halo.com` con `Ciudadano1234!` y `admin@halo.com` con `Admin1234!`.
+
+Para abrir la app desde Android, conecta ambos equipos a la misma red y vuelve a iniciar HALO con la IPv4 de tu PC, por ejemplo:
+
+```powershell
+powershell -NoProfile -File .\run-local.ps1 -PhoneHost 192.168.1.20
+```
+
+Usa el valor que corresponda a tu equipo. El móvil necesita alcanzar Metro, la API y LocalStack por esa IP. Abre la URL de Metro con un cliente Expo compatible con SDK 51. Para evitar conflictos al reiniciar, detén primero los tres procesos indicados por el script.
+
+La demo usa el API local, las FAQ, los reportes, las evidencias y los datos de predicción incluidos en el repositorio. La recuperación de contraseña entrega el enlace local sin SMTP. La prueba con hardware queda pendiente. Las teselas de mapas que carga la web pueden requerir conexión a internet. El despliegue productivo y su monitoreo siguen el [procedimiento de AWS](verificacion_christian_sprints_3_y_4.md#desplegar-en-otra-cuenta-aws).

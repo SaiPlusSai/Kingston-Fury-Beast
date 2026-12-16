@@ -18,9 +18,8 @@ const authenticate = async (req, res, next) => {
       try {
         decoded = await verifyCognitoToken(token);
         userEmail = decoded.email;
-      } catch (err) {
-        console.error("Cognito JWT Verify Error:", err);
-        throw new UnauthorizedError('Invalid token: ' + err.message);
+      } catch {
+        throw new UnauthorizedError('Invalid or expired token');
       }
     } else {
       const { verifyAccessToken } = require('../utils/jwt');
@@ -41,7 +40,7 @@ const authenticate = async (req, res, next) => {
       try {
         user = await userRepository.findByEmail(userEmail);
       } catch (dbErr) {
-        if (typeof decoded !== 'undefined' && decoded && decoded.role) {
+        if (process.env.NODE_ENV !== 'production' && decoded?.role) {
           user = {
             userId: decoded.userId || 'usr-test',
             email: userEmail,

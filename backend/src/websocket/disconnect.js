@@ -1,4 +1,5 @@
 const { DeleteCommand } = require('@aws-sdk/lib-dynamodb');
+const logWebsocketEvent = require('./lifecycleLog');
 const { getDynamoDbDocClient } = require('../aws/clients');
 const { env } = require('../config/env');
 
@@ -24,7 +25,7 @@ async function removeConnection(connectionId) {
  * Cleans up connection item from WebSocketConnectionsTable in DynamoDB.
  */
 exports.handler = async (event) => {
-  console.log('WebSocket $disconnect event:', JSON.stringify(event));
+  logWebsocketEvent(event, 'websocket.disconnect', 'received');
 
   const connectionId = event?.requestContext?.connectionId;
 

@@ -18,6 +18,10 @@ Proporcionar capacidades de modelado predictivo de incidentes urbanos utilizando
 
 El sistema SHALL verificar y aplicar las condiciones de ADDED Requirements.
 
+#### Scenario: Consulta operativa de pronósticos
+- **WHEN** la API termina una petición de predicción
+- **THEN** registra el identificador de la petición, su duración y el estado HTTP para correlacionar la consulta con los registros de operación.
+
 ##### Requirement: RF-PRED-001 - Extracción de Datos Históricos de Incidentes
 
 - **Descripción:** El sistema debe ser capaz de extraer todos los registros históricos de incidentes desde la tabla `ReportsTable` de DynamoDB y transformarlos en un formato adecuado para el entrenamiento de modelos de series de tiempo.

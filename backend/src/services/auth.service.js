@@ -21,9 +21,9 @@ const { createActivityLogEntity } = require('../models/activityLog.model');
 const { generateActivityId } = require('../helpers/idHelper');
 
 class AuthService {
-  async register({ email, password, name, role = ROLES.CITIZEN, phone }) {
+  async register({ email, password, name, phone }) {
     if (awsInfrastructure.cognito.useCognito && awsInfrastructure.cognito.userPoolId) {
-      await cognitoService.signUp({ email, password, name, role });
+      await cognitoService.signUp({ email, password, name, role: ROLES.CITIZEN });
     }
 
     const existing = await userRepository.findByEmail(email);
@@ -31,9 +31,10 @@ class AuthService {
       throw new ConflictError('User with this email already exists');
     }
 
-    const allUsers = await userRepository.findAll();
     const assignedRole =
-      allUsers.length === 0 ? ROLES.ADMIN : role === ROLES.ADMIN ? ROLES.CITIZEN : role;
+      !env.isProduction && (await userRepository.findAll()).length === 0
+        ? ROLES.ADMIN
+        : ROLES.CITIZEN;
 
     const userId = generateUserId();
     const hashedPassword = await hashPassword(password);
@@ -182,11 +183,11 @@ class AuthService {
 
     const resetUrl = `${env.passwordReset.frontendUrl}/reset-password?token=${resetToken}`;
     
-    // Send email using Nodemailer
-    await emailService.sendPasswordResetEmail(user.email, resetUrl);
+    const local = process.env.HALO_LOCAL === '1';
+    if (!local) await emailService.sendPasswordResetEmail(user.email, resetUrl);
 
     return {
-      message: 'If the email exists, a reset link will be sent',
+      message: local ? 'Abriendo la recuperación de contraseña local.' : 'If the email exists, a reset link will be sent',
       ...(env.isDevelopment && { resetUrl, resetToken }),
     };
   }

@@ -2,11 +2,15 @@ service: urbanshield-backend
 
 provider:
   name: aws
-  runtime: nodejs18.x
+  runtime: nodejs22.x
   stage: ${opt:stage, 'dev'}
   region: ${opt:region, 'us-east-1'}
+  logRetentionInDays: 30
+  timeout: 15
   environment:
     NODE_ENV: production
+    HALO_STAGE: ${sls:stage}
+    HALO_RUNTIME_PARAMETER: ${env:HALO_RUNTIME_PARAMETER, ''}
     API_PREFIX: /api
     USE_IN_MEMORY_STORE: "false"
     DYNAMODB_TABLE_USERS: !Ref UsersTable
@@ -18,26 +22,35 @@ provider:
     DYNAMODB_TABLE_CHAT_SESSIONS: !Ref ChatSessionsTable
     DYNAMODB_TABLE_CHAT_FAQS: !Ref ChatFaqsTable
     WEBSOCKET_API_ENDPOINT: !Sub 'https://${WebsocketsApi}.execute-api.${AWS::Region}.amazonaws.com/${sls:stage}'
-    S3_BUCKET_NAME: ${self:custom.s3BucketName}
-    S3_PROFILE_BUCKET_NAME: ${self:custom.profileBucketName}
-    USE_COGNITO: "false"
-    JWT_ACCESS_SECRET: ${env:JWT_ACCESS_SECRET}
-    JWT_REFRESH_SECRET: ${env:JWT_REFRESH_SECRET}
+    S3_BUCKET_NAME: !Ref S3UploadsBucket
+    S3_PROFILE_BUCKET_NAME: !Ref S3ProfilePhotosBucket
+    USE_COGNITO: ${env:USE_COGNITO, 'false'}
+    JWT_ACCESS_SECRET: ${env:JWT_ACCESS_SECRET, ''}
+    JWT_REFRESH_SECRET: ${env:JWT_REFRESH_SECRET, ''}
     JWT_ACCESS_EXPIRES_IN: ${env:JWT_ACCESS_EXPIRES_IN, '15m'}
     JWT_REFRESH_EXPIRES_IN: ${env:JWT_REFRESH_EXPIRES_IN, '7d'}
-    CORS_ORIGIN: '*'
-    FRONTEND_URL: ${env:FRONTEND_URL, 'http://localhost:5173'}
+    CORS_ORIGIN: !If
+      - IsProduction
+      - !Sub 'https://${WebDistribution.DomainName},${env:CORS_ORIGIN, "http://localhost:5173"}'
+      - ${env:CORS_ORIGIN, 'http://localhost:5173'}
+    FRONTEND_URL: !If
+      - IsProduction
+      - !Sub 'https://${WebDistribution.DomainName}'
+      - ${env:FRONTEND_URL, 'http://localhost:5173'}
     COGNITO_USER_POOL_ID: ${env:COGNITO_USER_POOL_ID, ''}
     COGNITO_CLIENT_ID: ${env:COGNITO_CLIENT_ID, ''}
     SNS_TOPIC_EMERGENCY_ALERTS: !Ref EmergencyAlertsTopic
     LOCATION_MAP_NAME: ${env:LOCATION_MAP_NAME, 'UrbanShieldMap'}
-    LOCATION_PLACE_INDEX: 
-    GEMINI_API_KEY: 
-    GEMINI_MODEL: ${env:LOCATION_PLACE_INDEX, 'UrbanShieldPlaceIndex'}
+    LOCATION_PLACE_INDEX: ${env:LOCATION_PLACE_INDEX, 'UrbanShieldPlaceIndex'}
+    GEMINI_API_KEY: ${env:GEMINI_API_KEY, ''}
+    GEMINI_MODEL: ${env:GEMINI_MODEL, 'gemini-3.5-flash-lite'}
 
   iam:
     role:
       statements:
+        - Effect: Allow
+          Action: ssm:GetParameter
+          Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/halo/${sls:stage}/runtime'
         # Permisos para DynamoDB
         - Effect: Allow
           Action:
@@ -57,6 +70,7 @@ provider:
             - !Sub ${SupportMessagesTable.Arn}/index/GSI_StatusCreatedAt
             - !Sub ${SupportMessagesTable.Arn}/index/GSI_UserIdCreatedAt
             - !GetAtt WebSocketConnectionsTable.Arn
+            - !Sub '${WebSocketConnectionsTable.Arn}/index/GSI_UserId'
             - !Sub '${WebSocketConnectionsTable.Arn}/index/*'
             - !GetAtt ChatSessionsTable.Arn
             - !Sub '${ChatSessionsTable.Arn}/index/*'
@@ -75,13 +89,14 @@ provider:
             - s3:GetObject
             - s3:DeleteObject
           Resource:
-            - !Sub arn:aws:s3:::${self:custom.s3BucketName}/*
-            - !Sub arn:aws:s3:::${self:custom.profileBucketName}/*
+            - !Sub '${S3UploadsBucket.Arn}/*'
+            - !Sub '${S3ProfilePhotosBucket.Arn}/*'
 
         # Permisos para SNS (Mensajería)
         - Effect: Allow
           Action:
             - sns:Publish
+            - sns:Subscribe
           Resource:
             - !Ref EmergencyAlertsTopic
 
@@ -92,13 +107,9 @@ provider:
             - geo:GetMapTile
           Resource: "*"
 
-custom:
-  s3BucketName: urbanshield-uploads-${self:provider.stage}-${aws:accountId}
-  profileBucketName: urbanshield-profile-photos-${self:provider.stage}-${aws:accountId}
-
 functions:
   api:
-    handler: src/lambda.handler
+    handler: src/runtime.api
     events:
       - httpApi:
           method: ANY
@@ -108,26 +119,180 @@ functions:
           path: /{proxy+}
 
   chatConnect:
-    handler: src/websocket/connect.handler
+    handler: src/runtime.connect
     events:
       - websocket:
           route: '$connect'
 
   chatDisconnect:
-    handler: src/websocket/disconnect.handler
+    handler: src/runtime.disconnect
     events:
       - websocket:
           route: '$disconnect'
 
   chatHandleMessage:
-    handler: src/websocket/handleMessage.handler
+    handler: src/runtime.message
     events:
       - websocket:
           route: '$default'
       - websocket:
           route: sendMessage
 resources:
+  Parameters:
+    DeploymentStage:
+      Type: String
+      Default: ${sls:stage}
+  Conditions:
+    IsProduction: !Equals [!Ref DeploymentStage, production]
   Resources:
+    WebBucket:
+      Type: AWS::S3::Bucket
+      Condition: IsProduction
+      Properties:
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: true
+          BlockPublicPolicy: true
+          IgnorePublicAcls: true
+          RestrictPublicBuckets: true
+    WebOriginAccess:
+      Type: AWS::CloudFront::OriginAccessControl
+      Condition: IsProduction
+      Properties:
+        OriginAccessControlConfig:
+          Name: !Sub 'halo-web-${AWS::AccountId}-${AWS::Region}'
+          OriginAccessControlOriginType: s3
+          SigningBehavior: always
+          SigningProtocol: sigv4
+    WebDistribution:
+      Type: AWS::CloudFront::Distribution
+      Condition: IsProduction
+      Properties:
+        DistributionConfig:
+          Enabled: true
+          DefaultRootObject: index.html
+          HttpVersion: http2
+          PriceClass: PriceClass_100
+          Origins:
+            - Id: WebOrigin
+              DomainName: !GetAtt WebBucket.RegionalDomainName
+              OriginAccessControlId: !Ref WebOriginAccess
+              S3OriginConfig:
+                OriginAccessIdentity: ''
+          DefaultCacheBehavior:
+            TargetOriginId: WebOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            Compress: true
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          CustomErrorResponses:
+            - ErrorCode: 403
+              ErrorCachingMinTTL: 0
+              ResponseCode: 200
+              ResponsePagePath: /index.html
+            - ErrorCode: 404
+              ErrorCachingMinTTL: 0
+              ResponseCode: 200
+              ResponsePagePath: /index.html
+    WebBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Condition: IsProduction
+      Properties:
+        Bucket: !Ref WebBucket
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Principal:
+                Service: cloudfront.amazonaws.com
+              Action: s3:GetObject
+              Resource: !Sub '${WebBucket.Arn}/*'
+              Condition:
+                StringEquals:
+                  AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}'
+    HttpLatencyAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Condition: IsProduction
+      Properties:
+        AlarmDescription: HTTP API p95 latency exceeds 1500 ms
+        Namespace: AWS/ApiGateway
+        MetricName: Latency
+        Dimensions:
+          - Name: ApiId
+            Value: !Ref HttpApi
+        ExtendedStatistic: p95
+        Period: 60
+        EvaluationPeriods: 3
+        DatapointsToAlarm: 2
+        Threshold: 1500
+        ComparisonOperator: GreaterThanThreshold
+        TreatMissingData: notBreaching
+        EvaluateLowSampleCountPercentile: ignore
+    HttpErrorRateAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Condition: IsProduction
+      Properties:
+        AlarmDescription: HTTP API 5xx error rate exceeds 5 percent
+        EvaluationPeriods: 3
+        DatapointsToAlarm: 2
+        Threshold: 5
+        ComparisonOperator: GreaterThanThreshold
+        TreatMissingData: notBreaching
+        Metrics:
+          - Id: error_rate
+            Expression: IF(requests > 0, 100 * FILL(errors, 0) / requests, 0)
+            ReturnData: true
+          - Id: errors
+            ReturnData: false
+            MetricStat:
+              Period: 60
+              Stat: Sum
+              Metric:
+                Namespace: AWS/ApiGateway
+                MetricName: 5xx
+                Dimensions:
+                  - Name: ApiId
+                    Value: !Ref HttpApi
+          - Id: requests
+            ReturnData: false
+            MetricStat:
+              Period: 60
+              Stat: SampleCount
+              Metric:
+                Namespace: AWS/ApiGateway
+                MetricName: Count
+                Dimensions:
+                  - Name: ApiId
+                    Value: !Ref HttpApi
+    WebSocketIntegrationErrorsAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Condition: IsProduction
+      Properties:
+        AlarmDescription: WebSocket integration returned errors
+        Namespace: AWS/ApiGateway
+        MetricName: IntegrationError
+        Dimensions:
+          - Name: ApiId
+            Value: !Ref WebsocketsApi
+        Statistic: Sum
+        Period: 60
+        EvaluationPeriods: 3
+        DatapointsToAlarm: 2
+        Threshold: 0
+        ComparisonOperator: GreaterThanThreshold
+        TreatMissingData: notBreaching
+    OperationsDashboard:
+      Type: AWS::CloudWatch::Dashboard
+      Condition: IsProduction
+      Properties:
+        DashboardName: !Sub 'halo-${sls:stage}-${AWS::Region}-operations'
+        DashboardBody: !Sub |
+          {
+            "widgets": [
+              {"type":"metric","x":0,"y":0,"width":12,"height":6,"properties":{"title":"HTTP API p95 (ms)","region":"${AWS::Region}","period":60,"metrics":[["AWS/ApiGateway","Latency","ApiId","${HttpApi}",{"stat":"p95"}]]}},
+              {"type":"metric","x":12,"y":0,"width":12,"height":6,"properties":{"title":"HTTP API 5xx (%)","region":"${AWS::Region}","period":60,"metrics":[[{"id":"error_rate","expression":"IF(requests > 0, 100 * FILL(errors, 0) / requests, 0)"}],["AWS/ApiGateway","5xx","ApiId","${HttpApi}",{"id":"errors","stat":"Sum","visible":false}],["AWS/ApiGateway","Count","ApiId","${HttpApi}",{"id":"requests","stat":"SampleCount","visible":false}]]}},
+              {"type":"metric","x":0,"y":6,"width":12,"height":6,"properties":{"title":"HTTP requests per minute","region":"${AWS::Region}","period":60,"metrics":[["AWS/ApiGateway","Count","ApiId","${HttpApi}",{"stat":"SampleCount"}]]}},
+              {"type":"metric","x":12,"y":6,"width":12,"height":6,"properties":{"title":"WebSocket activity per minute","region":"${AWS::Region}","period":60,"stat":"Sum","metrics":[["AWS/ApiGateway","MessageCount","ApiId","${WebsocketsApi}"],["AWS/ApiGateway","ConnectCount","ApiId","${WebsocketsApi}"],["AWS/ApiGateway","IntegrationError","ApiId","${WebsocketsApi}"]]}}
+            ]
+          }
     # 1. Tabla de Usuarios
     UsersTable:
       Type: AWS::DynamoDB::Table
@@ -229,7 +394,7 @@ resources:
     S3UploadsBucket:
       Type: AWS::S3::Bucket
       Properties:
-        BucketName: ${self:custom.s3BucketName}
+        BucketName: !Sub 'urbanshield-uploads-${sls:stage}-${AWS::AccountId}'
         CorsConfiguration:
           CorsRules:
             - AllowedHeaders: ['*']
@@ -241,7 +406,7 @@ resources:
     S3ProfilePhotosBucket:
       Type: AWS::S3::Bucket
       Properties:
-        BucketName: ${self:custom.profileBucketName}
+        BucketName: !Sub 'urbanshield-profile-photos-${sls:stage}-${AWS::AccountId}'
         CorsConfiguration:
           CorsRules:
             - AllowedHeaders: ['*']
@@ -326,3 +491,23 @@ resources:
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
+  Outputs:
+    WebUrl:
+      Condition: IsProduction
+      Value: !Sub 'https://${WebDistribution.DomainName}'
+    WebBucketName:
+      Condition: IsProduction
+      Value: !Ref WebBucket
+    WebDistributionId:
+      Condition: IsProduction
+      Value: !Ref WebDistribution
+    FaqTableName:
+      Value: !Ref ChatFaqsTable
+    UsersTableName:
+      Value: !Ref UsersTable
+    OperationsDashboardName:
+      Condition: IsProduction
+      Value: !Ref OperationsDashboard
+    OperationsAlarmNames:
+      Condition: IsProduction
+      Value: !Join [',', [!Ref HttpLatencyAlarm, !Ref HttpErrorRateAlarm, !Ref WebSocketIntegrationErrorsAlarm]]

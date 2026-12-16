@@ -1,9 +1,9 @@
 const { QueryCommand } = require('@aws-sdk/lib-dynamodb');
-const { PostToConnectionCommand } = require('@aws-sdk/client-apigatewaymanagementapi');
-const { getDynamoDbDocClient, getApiGatewayManagementApiClient } = require('../aws/clients');
+const { getDynamoDbDocClient } = require('../aws/clients');
 const { env } = require('../config/env');
 const userRepository = require('../repositories/user.repository');
 const { EXPO_PUSH_TOKEN_REGEX } = require('../validators/user.validator');
+const { postToClient } = require('../websocket/handleMessage');
 
 const EXPO_PUSH_API_URL = process.env.EXPO_PUSH_API_URL || 'https://exp.host/--/api/v2/push/send';
 const REPORT_UPDATES_CHANNEL_ID = 'halo-report-updates';
@@ -93,7 +93,7 @@ async function notifyUserReportStatus(userId, report) {
     const result = await docClient.send(
       new QueryCommand({
         TableName: connectionsTable,
-        IndexName: 'UserIdIndex',
+        IndexName: 'GSI_UserId',
         KeyConditionExpression: 'userId = :uid',
         ExpressionAttributeValues: { ':uid': userId },
       }),
@@ -114,15 +114,9 @@ async function notifyUserReportStatus(userId, report) {
         },
       });
 
-      const apigw = getApiGatewayManagementApiClient();
       await Promise.allSettled(
         connections.map((conn) =>
-          apigw.send(
-            new PostToConnectionCommand({
-              ConnectionId: conn.connectionId,
-              Data: Buffer.from(payload),
-            }),
-          ),
+          postToClient({ requestContext: { connectionId: conn.connectionId } }, payload),
         ),
       );
     }
