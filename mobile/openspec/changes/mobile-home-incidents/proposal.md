@@ -30,5 +30,6 @@ Este cambio aborda la implementación de la pantalla principal del ciudadano (**
 ## 3. Trazabilidad con Contratos del Backend (OpenSpec Raíz)
 
 La aplicación consumirá los siguientes endpoints:
-- `GET /api/reports/nearby?lat={lat}&lon={lon}&radius={radius}`: Consulta de incidentes geolocalizados en el radio especificado.
+- `GET /api/reports/nearby?latitude={latitude}&longitude={longitude}&radiusKm={radiusKm}`: Consulta autenticada de incidentes cercanos con respuesta paginada.
 - `GET /api/reports`: Consulta de reportes del propio usuario autenticado para computar el contador de reportes activos.
+- `GET /api/reports/analytics` exige rol administrador. El alcance ciudadano y la fuente de alertas de las tarjetas quedan para decisión según el [roadmap](../../../../docs/roadmap_sprint_3_4_auditoria.md#contratos-inspeccionados-y-decisiones-pendientes).

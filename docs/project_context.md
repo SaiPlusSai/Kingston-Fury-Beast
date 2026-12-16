@@ -15,7 +15,7 @@
 | Chatbot Frontend (Widget + UI) | No iniciado | 0% |
 | Predicción (Pipeline Python + Prophet/ARIMA) | No iniciado | 0% |
 | Predicción (Dashboard de Visualización) | No iniciado | 0% |
-| App Móvil (React Native) | Base Android, navegación (MOB-01) y sesión (MOB-02) implementadas | En desarrollo |
+| App Móvil (React Native) | ARCH-04 completada, MOB-01 aprobada y MOB-02 implementada con revisión final pendiente | En desarrollo |
 | Testing e Integración | No iniciado | 0% |
 
 ---
@@ -28,7 +28,13 @@
 | Backend Serverless | [chriscc27/backend_urbanshield](https://github.com/chriscc27/backend_urbanshield) | Node.js + Express + Lambda + DynamoDB |
 | App Móvil | `mobile/` | Expo SDK 58 y React Native 0.88.2 (Bare Workflow) |
 
+### Plan vigente de entrega móvil
+
+El [roadmap maestro de Sprint 3 y Sprint 4](roadmap_sprint_3_4_auditoria.md) registra las HU pendientes, sus criterios, las dependencias verificadas y las decisiones de integración con el backend. La entrega exige pruebas con servicios reales y aprobación explícita antes de iniciar otra HU. Las dependencias entre historias se registran como puntos de integración y permiten avanzar con interfaces compatibles en una HU autorizada.
+
 ### Migración de la base móvil a Expo SDK 58
+
+Registro de mantenimiento transversal sobre la base móvil existente.
 
 | Componente | Antes | Base migrada |
 |---|---|---|

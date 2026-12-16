@@ -6,6 +6,8 @@ Todas las tareas corresponden al Sprint 6 y se encuentran en estado planificado 
 
 ## Fase 1: Cliente WebSocket y Gestión de Estado
 
+**MOB-10**, Sprint 3 del [roadmap](../../../../docs/roadmap_sprint_3_4_auditoria.md#sprint-3). Reutilizar el token de acceso de MOB-02 en el WSS existente y el flujo HTTP de renovación cuando corresponda. Confirmar la evidencia de RISK-07 y la URL WSS del entorno. Verificar autenticación, mensajes y reconexión tras suspensión contra el backend existente.
+
 - [ ] **T-MOB-6.1:** Implementar el hook `useMobileWebSocket.ts` para gestionar conexión WSS autenticada, latidos heartbeat y reconexión automática con backoff exponencial.
   - **Verificación:** Prueba unitaria con mock de WebSocket valida el flujo de reconexión y serialización de mensajes JSON.
 

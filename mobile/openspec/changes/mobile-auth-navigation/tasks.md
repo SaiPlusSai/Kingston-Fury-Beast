@@ -8,7 +8,7 @@ La migración a Expo SDK 58 utiliza `npm test` para verificar de nuevo el alcanc
 
 ## Fase 1: Arquitectura de Navegación y Tipos
 
-**MOB-01 implementada.** La aprobación de ARCH-04 se confirmó mediante la evidencia EC2 comunicada por el desarrollador. Tipado, lint, exportación Android y las cinco comprobaciones automatizadas de navegación pasaron. El [registro de entrega](../../../../docs/roadmap_sprint_3_4_auditoria.md#entrega-de-mob-01) detalla las comprobaciones y la revisión pendiente.
+**MOB-01 implementada y aprobada.** La aprobación de ARCH-04 se confirmó mediante la evidencia EC2 comunicada por el desarrollador. Tipado, lint, exportación Android y las cinco comprobaciones automatizadas de navegación pasaron. El [registro de entrega](../../../../docs/roadmap_sprint_3_4_auditoria.md#entrega-de-mob-01) conserva las comprobaciones originales.
 
 - [x] **T-MOB-2.1:** Configurar dependencias de navegación (`@react-navigation/native`, `@react-navigation/native-stack`, `@react-navigation/bottom-tabs`, `react-native-screens`, `react-native-safe-area-context`) e implementar el sistema de tipos de rutas (`types/navigation.ts`).
   - **Verificación:** `npx tsc --noEmit` ejecuta sin errores de resolución de tipos de rutas.
@@ -30,7 +30,7 @@ La migración a Expo SDK 58 utiliza `npm test` para verificar de nuevo el alcanc
 - [x] **T-MOB-2.6:** Implementar store de autenticación con Zustand (`store/useAuthStore.ts`) para sincronizar el estado global del usuario autenticado.
   - **Verificación:** Prueba unitaria de Zustand verifica mutaciones de estado en login, logout y carga inicial.
 
-La [entrega de MOB-02](../../../../docs/roadmap_sprint_3_4_auditoria.md#entrega-de-mob-02) registra los resultados de Jest y del entorno móvil.
+**MOB-02 implementada.** La [entrega de MOB-02](../../../../docs/roadmap_sprint_3_4_auditoria.md#entrega-de-mob-02) registra Jest y el entorno móvil. Quedan pendientes la aprobación final, la verificación con la API real y la interacción en dispositivo. Las tres casillas de esta fase registran la implementación y su verificación automatizada.
 
 ## Fase 3: Pantallas de Autenticación y Validación
 

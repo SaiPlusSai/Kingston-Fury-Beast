@@ -14,6 +14,8 @@ Todas las tareas corresponden al Sprint 3 y se encuentran en estado planificado 
 
 ## Fase 2: Componentes del Dashboard
 
+**MOB-05**, Sprint 3 del [roadmap](../../../../docs/roadmap_sprint_3_4_auditoria.md#sprint-3). MOB-04 aporta el contrato de ubicación y la configuración del mapa. Registrar cualquier punto pendiente y verificar el dashboard con una sesión ciudadana real y los parámetros del validador. Confirmar el contrato de los contadores antes de acreditar las tarjetas y medir rendimiento con marcadores densos.
+
 - [ ] **T-MOB-3.3:** Implementar el componente `InteractiveMap.tsx` con `react-native-maps`, renderizando marcadores coloreados por categoría y el botón flotante FAB.
   - **Verificación:** `npx tsc --noEmit` y `npm run lint` validan la interfaz del mapa y los tipos de coordenadas.
 
