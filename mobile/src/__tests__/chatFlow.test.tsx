@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 import type { Client } from '../api/client';
 import { ChatScreen } from '../screens/ChatScreen';
+import { MessageBubble } from '../components/MessageBubble';
 import { useChatStore } from '../store/useChatStore';
 
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
@@ -16,6 +17,25 @@ jest.mock('expo-crypto', () => ({
       .randomUUID(),
 }));
 jest.mock('../api/client', () => ({ wsUrl: 'wss://test.example/dev' }));
+
+test('makes assistant formatting readable without changing what the citizen typed', () => {
+  const text =
+    '### Estado\n****\n* **Reporte #REP-ABC**\n- _En revisión_\n[Detalle](https://example.com)';
+  const view = render(
+    <MessageBubble message={{ id: 'bot', sender: 'bot', text }} />
+  );
+  expect(
+    screen.getByText(
+      'Estado\n\n• Reporte #REP-ABC\n• En revisión\nDetalle (https://example.com)'
+    )
+  ).toBeTruthy();
+  view.rerender(
+    <MessageBubble
+      message={{ id: 'user', sender: 'user', text: 'Mi texto **literal**' }}
+    />
+  );
+  expect(screen.getByText('Mi texto **literal**')).toBeTruthy();
+});
 
 class MockSocket {
   static OPEN = 1;
