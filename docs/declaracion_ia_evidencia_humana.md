@@ -215,3 +215,5 @@ Codex incorporó filtros, leyenda, lista, detalles y controles al mapa móvil, y
 Codex añadió el estado personal de voto y la validación de votos, además de una alternativa local cuando falla el índice de correo de LocalStack. Se verificaron el flujo HTTP entre cuentas y el acceso a la API local.
 
 Codex mejoró la respuesta de votación y los errores de carga del mapa móvil. Se verificaron las pruebas móviles y queda pendiente la confirmación del voto desde una segunda cuenta en Android.
+
+Codex añadió una lectura local alternativa de reportes propios cuando falla el índice de LocalStack. Se verificaron filtros, cursores y propiedad con pruebas y una consulta autenticada a la API local.

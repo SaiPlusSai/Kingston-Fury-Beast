@@ -1,5 +1,6 @@
 const BaseRepository = require('./base.repository');
 const { tableNames } = require('../config/database');
+const { isLocalDynamoEndpoint } = require('../utils/localDynamoEndpoint');
 
 class UserRepository extends BaseRepository {
   constructor() {
@@ -17,14 +18,7 @@ class UserRepository extends BaseRepository {
   async findByEmail(email) {
     const normalizedEmail = email.toLowerCase();
     const dynamo = require('../aws/dynamodb.service');
-    let localEndpoint = false;
-    try {
-      const host = new URL(process.env.DYNAMODB_ENDPOINT || '').hostname;
-      localEndpoint = ['localhost', '127.0.0.1', '[::1]', 'localstack'].includes(host);
-    } catch {
-      // No local DynamoDB endpoint is configured.
-    }
-    const local = process.env.NODE_ENV !== 'production' && localEndpoint;
+    const local = isLocalDynamoEndpoint();
     if (!local || !this.localEmailScanUntil || Date.now() >= this.localEmailScanUntil) {
       try {
         const items = await dynamo.query(this.tableName, {
