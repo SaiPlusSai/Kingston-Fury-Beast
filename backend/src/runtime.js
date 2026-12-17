@@ -1,11 +1,15 @@
 const { GetParameterCommand, SSMClient } = require('@aws-sdk/client-ssm');
 
-const secretNames = [
+const runtimeNames = [
   'JWT_ACCESS_SECRET',
   'JWT_REFRESH_SECRET',
   'GEMINI_API_KEY',
   'EMAIL_USER',
   'EMAIL_PASS',
+  'CONFIDENTIAL_REPORTS_ENABLED',
+  'CONFIDENTIAL_REPORTS_REVIEWERS',
+  'CONFIDENTIAL_REPORTS_HOURS',
+  'CONFIDENTIAL_REPORTS_RETENTION_DAYS',
 ];
 let initialization;
 
@@ -23,7 +27,7 @@ async function loadRuntimeSettings() {
       throw new Error('Missing or invalid signing secret in runtime configuration');
     }
   }
-  for (const key of secretNames) {
+  for (const key of runtimeNames) {
     if (typeof settings[key] === 'string') process.env[key] = settings[key];
   }
 }
