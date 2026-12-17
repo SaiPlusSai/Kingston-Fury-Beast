@@ -11,6 +11,7 @@ import {
   searchDraftPlaces,
 } from '../chat/resolveDraftLocation';
 import { useReportSubmission } from '../hooks/useReportSubmission';
+import { pickPhoto, removePhoto } from '../services/mediaService';
 
 jest.mock('../chat/resolveDraftLocation', () => ({
   ...jest.requireActual<typeof import('../chat/resolveDraftLocation')>(
@@ -38,6 +39,75 @@ jest.mock('react-native-maps', () => ({
   Marker: 'Marker',
 }));
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('../services/mediaService', () => ({
+  PHOTO_LIMIT: 3,
+  pickPhoto: jest.fn(),
+  removePhoto: jest.fn(async () => undefined),
+}));
+
+test('attaches optional evidence to the confirmed report', async () => {
+  const photo = { uri: 'file:///evidence.jpg', size: 1234 };
+  jest.mocked(pickPhoto).mockResolvedValue(photo);
+  const run = jest.fn(async () => ({
+    status: 'sent' as const,
+    reportId: 'INC-2',
+  }));
+  jest.mocked(useReportSubmission).mockReturnValue({
+    run,
+    sending: false,
+    pending: 0,
+    progress: null,
+    feedback: '',
+    reportId: undefined,
+  });
+  jest.mocked(searchDraftPlaces).mockResolvedValue([]);
+  const { unmount } = render(
+    <ChatReportReview
+      draft={{
+        id: 'photo',
+        title: 'Accidente vial',
+        category: 'accidente',
+        description: 'Dos automóviles chocaron en la avenida.',
+        location: 'Plaza San Francisco',
+        useCurrentLocation: false,
+      }}
+      onCancel={jest.fn()}
+      onFinish={jest.fn()}
+    />
+  );
+  fireEvent.press(
+    screen.getByRole('button', { name: 'Añadir fotos opcionales' })
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Elegir de galería' }));
+  await waitFor(() =>
+    expect(screen.getByLabelText('Evidencia 1')).toBeTruthy()
+  );
+  expect(run).not.toHaveBeenCalled();
+  fireEvent.press(
+    screen.getByRole('button', { name: 'Colocar pin en minimapa' })
+  );
+  fireEvent(
+    screen.getByLabelText('Minimapa para colocar el pin del incidente'),
+    'press',
+    {
+      nativeEvent: { coordinate: { latitude: -16.5, longitude: -68.15 } },
+    }
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Confirmar punto' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Confirmar y enviar' }));
+  await waitFor(() =>
+    expect(run).toHaveBeenCalledWith(
+      expect.objectContaining({
+        latitude: -16.5,
+        longitude: -68.15,
+      }),
+      [photo],
+      true
+    )
+  );
+  unmount();
+  expect(removePhoto).toHaveBeenCalledWith(photo.uri);
+});
 
 test('uses the reference for orientation and sends only a manually confirmed pin', async () => {
   const run = jest.fn(async () => ({

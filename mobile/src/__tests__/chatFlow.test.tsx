@@ -75,6 +75,69 @@ test('quick actions prepare a report from text without sending it', () => {
   useChatStore.getState().reset();
 });
 
+test('guides a report through category, description and location', () => {
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(<ChatScreen client={client} online={false} />);
+  try {
+    fireEvent.press(screen.getByRole('button', { name: 'Reportar incidente' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Accidente' }));
+    expect(screen.getByText(/Paso 2 de 4/)).toBeTruthy();
+    fireEvent.changeText(
+      screen.getByLabelText('Mensaje'),
+      'Dos automóviles chocaron y obstruyen la vía.'
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
+    expect(screen.getByText(/Paso 3 de 4/)).toBeTruthy();
+    fireEvent.press(
+      screen.getByRole('button', { name: 'Usar mi ubicación actual' })
+    );
+    expect(screen.getByText(/Revisión: Dos automóviles/)).toBeTruthy();
+  } finally {
+    unmount();
+    useChatStore.getState().reset();
+  }
+});
+
+test('allows switching from guided reporting to free text and cancelling', () => {
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(<ChatScreen client={client} online={false} />);
+  try {
+    fireEvent.press(screen.getByRole('button', { name: 'Reportar incidente' }));
+    fireEvent.press(
+      screen.getByRole('button', { name: 'Escribir libremente' })
+    );
+    fireEvent.changeText(
+      screen.getByLabelText('Mensaje'),
+      'Hay un bache peligroso en la plaza San Francisco'
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
+    expect(screen.getByText(/Revisión: Bache/)).toBeTruthy();
+  } finally {
+    unmount();
+    useChatStore.getState().reset();
+  }
+});
+
+test('asks for missing details when a natural request only names the incident', () => {
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(<ChatScreen client={client} online={false} />);
+  try {
+    fireEvent.changeText(
+      screen.getByLabelText('Mensaje'),
+      'Quiero reportar un accidente'
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
+    expect(screen.getByText(/Paso 2 de 4/)).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
+    expect(screen.getByRole('button', { name: 'Accidente' })).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByText('Borrador cancelado.')).toBeTruthy();
+  } finally {
+    unmount();
+    useChatStore.getState().reset();
+  }
+});
+
 test('makes assistant formatting readable without changing what the citizen typed', () => {
   const text =
     '### Estado\n****\n* **Reporte #REP-ABC**\n- _En revisión_\n[Detalle](https://example.com)';

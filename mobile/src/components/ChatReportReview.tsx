@@ -30,6 +30,13 @@ import { categories } from '../types/report';
 import { useHaloTheme } from '../theme';
 import { CategorySelector } from './CategorySelector';
 import { ChatLocationMap, isValidMapPoint } from './ChatLocationMap';
+import { EvidenceAttachments } from './EvidenceAttachments';
+import {
+  pickPhoto,
+  removePhoto,
+  PHOTO_LIMIT,
+  type Evidence,
+} from '../services/mediaService';
 
 type Props = {
   draft: TextReportDraft;
@@ -94,9 +101,58 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
   const [mapOpen, setMapOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [photos, setPhotos] = useState<Evidence[]>([]);
+  const [showPhotos, setShowPhotos] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const photosRef = useRef<Evidence[]>([]);
+  const pickingRef = useRef(false);
+  const mounted = useRef(true);
   const version = useRef(0);
   const submitting = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      void Promise.all(
+        photosRef.current.map((photo) => removePhoto(photo.uri))
+      );
+      photosRef.current = [];
+    };
+  }, []);
+
+  async function attachPhoto(source: 'camera' | 'library') {
+    if (pickingRef.current || photosRef.current.length >= PHOTO_LIMIT) return;
+    pickingRef.current = true;
+    setPicking(true);
+    try {
+      const photo = await pickPhoto(source);
+      if (!photo) return;
+      if (!mounted.current) {
+        void removePhoto(photo.uri);
+        return;
+      }
+      photosRef.current = [...photosRef.current, photo];
+      setPhotos(photosRef.current);
+    } catch {
+      if (mounted.current)
+        setNotice(
+          'No se pudo adjuntar la foto. Revisa los permisos e inténtalo de nuevo.'
+        );
+    } finally {
+      pickingRef.current = false;
+      if (mounted.current) setPicking(false);
+    }
+  }
+
+  function removeAttachment(photo: Evidence) {
+    photosRef.current = photosRef.current.filter(
+      (item) => item.uri !== photo.uri
+    );
+    setPhotos(photosRef.current);
+    void removePhoto(photo.uri);
+  }
 
   async function lookup(value: string, current: boolean) {
     clearTimeout(timer.current);
@@ -150,14 +206,14 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
     // Synchronize a new location supplied in the conversation.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAddress(sourceLocation);
-    setMapOpen(false);
+    setMapOpen(draft.openMap ?? false);
     void lookup(sourceLocation, draft.useCurrentLocation);
     return () => {
       version.current += 1;
       clearTimeout(timer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft.id, sourceLocation, draft.useCurrentLocation]);
+  }, [draft.id, sourceLocation, draft.useCurrentLocation, draft.openMap]);
 
   async function confirm() {
     if (submitting.current || busy) return;
@@ -185,7 +241,7 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
             ? { location: cleanLocationReference(address) }
             : {}),
         },
-        [],
+        photos,
         online
       );
       if (result.status === 'sent')
@@ -271,9 +327,31 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
         />
         <Action label="Editar datos y mapa" onPress={() => setEditing(true)} />
         <Action
+          label={
+            showPhotos ? 'Ocultar fotos opcionales' : 'Añadir fotos opcionales'
+          }
+          onPress={() => setShowPhotos((visible) => !visible)}
+        />
+      </View>
+      {showPhotos && (
+        <EvidenceAttachments
+          photos={photos}
+          busy={picking || sending}
+          progress={null}
+          onAttach={(source) => void attachPhoto(source)}
+          onRemove={removeAttachment}
+        />
+      )}
+      {!!photos.length && !showPhotos && (
+        <Text style={{ color: colors.secondary }}>
+          {photos.length} foto(s) adjunta(s)
+        </Text>
+      )}
+      <View style={styles.actions}>
+        <Action
           label={sending ? 'Enviando…' : 'Confirmar y enviar'}
           onPress={() => void confirm()}
-          disabled={sending || busy}
+          disabled={sending || busy || picking}
           primary
         />
         <Action
