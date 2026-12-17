@@ -25,6 +25,8 @@ Object.assign(process.env, {
   DYNAMODB_TABLE_WEBSOCKET_CONNECTIONS: 'UrbanShield-WebSocketConnections',
   S3_BUCKET_NAME: 'urbanshield-uploads-dev-local',
   USE_COGNITO: 'false',
+  EMAIL_USER: 'test@example.invalid',
+  EMAIL_PASS: 'test-only',
   USE_IN_MEMORY_STORE: 'false',
   SNS_TOPIC_EMERGENCY_ALERTS: '',
   JWT_ACCESS_SECRET: randomUUID(),
@@ -36,6 +38,7 @@ const reportRepository = require('../repositories/report.repository');
 const userRepository = require('../repositories/user.repository');
 const s3Service = require('../aws/s3.service');
 const locationService = require('../aws/location.service');
+const emailService = require('../services/email.service');
 const { signAccessToken } = require('../utils/jwt');
 const { getDynamoDbClient, getDynamoDbDocClient } = require('../aws/clients');
 const {
@@ -49,6 +52,8 @@ const chatStatus = require('../websocket/handlers/statusHandler');
 
 test('LocalStack evidence upload, idempotent creation and report access', async (t) => {
   t.mock.method(locationService, 'reverseGeocode', async () => null);
+  let verificationCode;
+  t.mock.method(emailService, 'sendVerificationCode', async (_email, code) => { verificationCode = code; });
   const server = app.listen(0, '127.0.0.1');
   t.after(() => server.close());
   await once(server, 'listening');
@@ -96,16 +101,23 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
     });
   }
 
+  const credentials = { email: randomUUID() + '@example.com', password: randomUUID() };
   const signup = await api('/auth/register', null, {
     method: 'POST',
     body: {
-      email: randomUUID() + '@example.com',
-      password: randomUUID(),
+      ...credentials,
       name: 'Ciudadano de prueba',
     },
   });
   assert.equal(signup.status, 201, await signup.clone().text());
-  const { data: registration } = await signup.json();
+  assert.equal((await signup.json()).data.verificationRequired, true);
+  const confirmed = await api('/auth/confirm-email', null, {
+    method: 'POST', body: { email: credentials.email, code: verificationCode },
+  });
+  assert.equal(confirmed.status, 200, await confirmed.clone().text());
+  const login = await api('/auth/login', null, { method: 'POST', body: credentials });
+  assert.equal(login.status, 200, await login.clone().text());
+  const { data: registration } = await login.json();
   const owner = registration.user;
   assert.equal(owner.role, 'citizen');
   const connectionId = randomUUID();
