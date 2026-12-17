@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppState } from 'react-native';
 import {
   fireEvent,
   render,
@@ -55,6 +56,7 @@ const draft = {
 function fillReport() {
   fireEvent.changeText(screen.getByLabelText('Título'), draft.title);
   fireEvent.changeText(screen.getByLabelText('Descripción'), draft.description);
+  fireEvent.press(screen.getByRole('button', { name: 'Elegir categoría' }));
   fireEvent.press(
     screen.getByRole('radio', { name: 'Infraestructura urbana' })
   );
@@ -62,6 +64,7 @@ function fillReport() {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: jest.fn() });
   useUserLocation.mockReturnValue({
     locate: jest.fn().mockResolvedValue(position),
   });
@@ -97,6 +100,7 @@ test('sends a valid report with GPS and evidence through the queued workflow', a
     'Indica la ubicación del incidente mediante GPS o coordenadas válidas.'
   );
   fireEvent.press(screen.getByText('Usar mi ubicación'));
+  fireEvent.press(screen.getByText('Introducir coordenadas manualmente'));
   await waitFor(() =>
     expect(screen.getByLabelText('Latitud')).toHaveProp(
       'value',

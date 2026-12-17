@@ -1,6 +1,6 @@
 import React from 'react';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HaloButton } from './HaloButton';
 import { PHOTO_LIMIT, type Evidence } from '../services/mediaService';
@@ -21,7 +21,7 @@ export function EvidenceAttachments({
   onAttach,
   onRemove,
 }: Props) {
-  const { styles, colors, ui } = useHaloStyles(makeStyles);
+  const { styles } = useHaloStyles(makeStyles);
 
   const full = photos.length >= PHOTO_LIMIT;
   const percentage = Math.max(
@@ -30,12 +30,6 @@ export function EvidenceAttachments({
   );
   return (
     <View style={styles.section}>
-      <View style={styles.heading}>
-        <Ionicons name="camera-outline" color={colors.primary} size={20} />
-        <Text accessibilityRole="header" style={ui.section}>
-          Evidencia ({photos.length}/{PHOTO_LIMIT})
-        </Text>
-      </View>
       <Text style={styles.hint}>
         Fotos opcionales. Puedes usar la cámara o la galería.
       </Text>

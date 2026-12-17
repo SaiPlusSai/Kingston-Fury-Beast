@@ -9,9 +9,31 @@ const tableNames = {
   websocketConnections: env.dynamodb.websocketConnectionsTable,
   chatSessions: env.dynamodb.chatSessionsTable,
   chatFaqs: env.dynamodb.chatFaqsTable,
+  confidentialReports: env.dynamodb.confidentialReportsTable,
 };
 
 const tableSchemas = {
+  confidentialReports: {
+    TableName: tableNames.confidentialReports,
+    KeySchema: [{ AttributeName: 'recordId', KeyType: 'HASH' }],
+    AttributeDefinitions: ['recordId', 'queue', 'queueOrder'].map((AttributeName) => ({
+      AttributeName,
+      AttributeType: 'S',
+    })),
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: 'GSI_ConfidentialQueue',
+        KeySchema: [
+          { AttributeName: 'queue', KeyType: 'HASH' },
+          { AttributeName: 'queueOrder', KeyType: 'RANGE' },
+        ],
+        Projection: {
+          ProjectionType: 'INCLUDE',
+          NonKeyAttributes: ['status', 'createdAt', 'updatedAt', 'assignedTo', 'expiresAt'],
+        },
+      },
+    ],
+  },
   users: {
     TableName: tableNames.users,
     KeySchema: [{ AttributeName: 'userId', KeyType: 'HASH' }],

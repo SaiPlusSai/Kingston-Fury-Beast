@@ -7,12 +7,17 @@ import HaloMap from '../maps/HaloMap';
 type Props = {
   location: UserLocation;
   incidents: NearbyIncident[];
+  expanded?: boolean;
 };
 
-export function InteractiveMap({ location, incidents }: Props) {
+export function InteractiveMap({
+  location,
+  incidents,
+  expanded = false,
+}: Props) {
   const { styles } = useHaloStyles(makeStyles);
   return (
-    <View style={styles.frame}>
+    <View style={[styles.frame, expanded && styles.expanded]}>
       <HaloMap
         dom={{ scrollEnabled: false, nestedScrollEnabled: true }}
         label="Mapa de incidentes"
@@ -31,6 +36,7 @@ export function InteractiveMap({ location, incidents }: Props) {
 
 function makeStyles(colors: ThemeColors) {
   return StyleSheet.create({
+    expanded: { flex: 1, height: undefined, borderRadius: 0 },
     frame: {
       height: 320,
       backgroundColor: colors.inset,

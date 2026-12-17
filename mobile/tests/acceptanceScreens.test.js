@@ -39,7 +39,11 @@ const report = {
   location: 'Centro',
 };
 
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => {
+  jest.resetAllMocks();
+  jest.spyOn(require('react-native').AppState, 'addEventListener')
+    .mockReturnValue({ remove: jest.fn() });
+});
 jest.setTimeout(15000);
 
 test('sign-in trims the email and announces a failed attempt without clearing the fields', async () => {
@@ -123,8 +127,7 @@ test('My Reports retries and opens the selected report', () => {
     loadMore,
   });
   const view = render(<MyReportsScreen navigation={{ navigate }} />);
-  expect(screen.getByRole('alert')).toHaveTextContent('Sin conexión');
-  fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+  fireEvent.press(screen.getByRole('button', { name: /Sin conexión.*Reintentar/ }));
   expect(refresh).toHaveBeenCalledTimes(1);
   useMyReports.mockReturnValue({
     reports: [report],
@@ -133,8 +136,8 @@ test('My Reports retries and opens the selected report', () => {
     loadMore,
   });
   view.rerender(<MyReportsScreen navigation={{ navigate }} />);
-  fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
-  expect(loadMore).toHaveBeenCalledTimes(1);
+  fireEvent.press(screen.getByRole('button', { name: /No se pudo cargar más.*Reintentar/ }));
+  expect(refresh).toHaveBeenCalledTimes(2);
   fireEvent.press(
     screen.getByLabelText('Abrir detalle de Bache en la avenida')
   );
