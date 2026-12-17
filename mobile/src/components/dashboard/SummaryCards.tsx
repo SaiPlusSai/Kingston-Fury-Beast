@@ -18,7 +18,7 @@ export function SummaryCards({
       {(
         [
           ['Mis reportes activos', active],
-          ['Incidentes cercanos hoy', today],
+          ['Incidentes hoy', today],
           ['Alertas sin leer', alerts],
         ] as const
       ).map(([label, result], index) => (
@@ -30,7 +30,10 @@ export function SummaryCards({
           ]}
         >
           {result.state === 'loading' ? (
-            <ActivityIndicator accessibilityLabel={`Cargando ${label}`} color={colors.muted} />
+            <ActivityIndicator
+              accessibilityLabel={`Cargando ${label}`}
+              color={colors.muted}
+            />
           ) : (
             <Text style={[styles.value, { color: colors.text }]}>
               {result.state === 'ready' ? result.data : 'No disponible'}

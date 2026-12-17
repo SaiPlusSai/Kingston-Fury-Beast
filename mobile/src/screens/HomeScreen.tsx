@@ -11,7 +11,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { markerLimit } from '../api/dashboard';
 import { InteractiveMap } from '../components/dashboard/InteractiveMap';
 import { RecentIncidentsList } from '../components/dashboard/RecentIncidentsList';
 import { SummaryCards } from '../components/dashboard/SummaryCards';
@@ -31,15 +30,13 @@ export function HomeScreen({
   const inset = useGlassInset();
   const name = useAuthStore((state) => state.session?.user.name);
   const { location, retryLocation } = useUserLocation();
-  const dashboard = useDashboard(location.center, location.state !== 'loading');
+  const dashboard = useDashboard(location.center);
   useForegroundRefresh(dashboard.reload, 90000);
+  useForegroundRefresh(dashboard.reloadCity, 15000);
   useSectionGuide('home');
   const [expanded, setExpanded] = useState(false);
-  const nearby =
-    location.state === 'loading'
-      ? { state: 'loading' as const }
-      : dashboard.nearby;
-  const incidents = nearby.state === 'ready' ? nearby.data.incidents : [];
+  const city = dashboard.nearby;
+  const incidents = city.state === 'ready' ? city.data.incidents : [];
   const map = (full = false) => (
     <InteractiveMap
       key={`${location.center.latitude}:${location.center.longitude}`}
@@ -61,7 +58,7 @@ export function HomeScreen({
           {name ? `Hola, ${name}` : 'Inicio'}
         </Text>
         <Text style={[styles.body, { color: colors.secondary }]}>
-          Información de tu zona
+          Información de la ciudad
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -87,11 +84,7 @@ export function HomeScreen({
         </Text>
         <SummaryCards
           active={dashboard.active}
-          today={
-            location.state === 'loading'
-              ? { state: 'loading' }
-              : dashboard.today
-          }
+          today={dashboard.today}
           alerts={dashboard.alerts}
         />
       </View>
@@ -142,35 +135,41 @@ export function HomeScreen({
             </Pressable>
           </View>
         )}
-        {nearby.state === 'ready' && nearby.data.total > markerLimit && (
-          <Text style={{ color: colors.muted }}>
-            Se muestran los {markerLimit} incidentes más cercanos.
-          </Text>
-        )}
       </View>
       <View style={styles.section}>
         <Text
           accessibilityRole="header"
           style={[styles.heading, { color: colors.text }]}
         >
-          Incidentes cercanos
+          Actividad reciente de la ciudad
         </Text>
-        {nearby.state === 'loading' && (
+        {city.state === 'loading' && (
           <ActivityIndicator color={colors.primary} />
         )}
-        {nearby.state === 'error' && (
+        {city.state === 'error' && (
           <Pressable
             accessibilityRole="button"
             style={styles.action}
-            onPress={dashboard.reload}
+            onPress={dashboard.reloadCity}
           >
             <Text style={{ color: colors.forestDeep }}>
               No se pudieron cargar. Reintentar
             </Text>
           </Pressable>
         )}
-        {nearby.state === 'ready' && (
-          <RecentIncidentsList incidents={incidents} />
+        {city.state === 'ready' && (
+          <RecentIncidentsList
+            incidents={incidents}
+            showDistance={location.state === 'located'}
+          />
+        )}
+        {city.state === 'ready' && city.stale && (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ color: colors.secondary }}
+          >
+            No se pudo actualizar. Se muestran los últimos datos disponibles.
+          </Text>
         )}
         <Text style={{ color: colors.muted, fontSize: 12 }}>
           Se actualiza automáticamente mientras estás aquí.

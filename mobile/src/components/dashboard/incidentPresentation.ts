@@ -22,6 +22,12 @@ export function closestIncidents(incidents: NearbyIncident[]) {
     .slice(0, 10);
 }
 
+export function recentIncidents(incidents: NearbyIncident[], limit = 15) {
+  return [...incidents]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, limit);
+}
+
 export function formatDistance(km: number) {
   return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
 }
