@@ -133,3 +133,7 @@ Codex fijó el tema claro en el radar y el selector de ubicación, y recuperó a
 Codex corrigió el fallo de `setPinColor` reportado en Expo Go para Android. Los marcadores individuales y agrupados usan claves distintas y reciben un color explícito. Se validaron 43 pruebas, incluida la transición entre ambos tipos de marcador, y se exportó el bundle Android corregido. La confirmación del arranque en el teléfono queda pendiente.
 
 Codex ajustó la presentación de las respuestas del chatbot móvil para convertir las marcas de formato en texto legible. La prueba de regresión comprueba que se conservan los códigos de reporte, los enlaces y el texto escrito por el ciudadano.
+
+### Registro ciudadano y tareas de Alan
+
+Codex asistió en la implementación del formulario móvil de registro y su conexión al endpoint existente, además de preparar la prueba de persistencia de sesión. El backend autoconfirma la cuenta; el flujo OTP y la zona requieren acordar un contrato adicional. La revisión humana queda pendiente.

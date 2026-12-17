@@ -36,6 +36,8 @@ La migración a Expo SDK 58 utiliza `npm test` para verificar de nuevo el alcanc
 
 La [auditoría posterior al merge](../../../../docs/auditoria_post_merge_mob_01_a_05.md) registra el formulario de Login recuperado desde `main` y conectado a Axios y Zustand. Quedan abiertas la validación en dispositivo, el tiempo de arranque, el registro y la confirmación OTP. El router de autenticación existente no expone una ruta de confirmación OTP y el servicio Cognito autoconfirma al registrar.
 
+El formulario de registro consume el endpoint existente y guarda la sesión devuelta. La confirmación OTP y la zona de residencia siguen pendientes de un contrato compatible con el backend.
+
 - [ ] **T-MOB-2.7:** Implementar `SplashScreen.tsx` con animación de bienvenida y verificación de sesión en segundo plano (máximo 3 segundos).
   - **Verificación:** Prueba de componente con React Native Testing Library confirma el flujo de redirección según el resultado del token.
 
