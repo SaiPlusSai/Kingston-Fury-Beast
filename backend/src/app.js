@@ -17,6 +17,12 @@ const app = express();
 
 app.set('trust proxy', 1);
 
+app.use(env.apiPrefix + '/confidential-reports', (_req, res, next) => {
+  res.locals.confidential = true;
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 app.use(helmet());
 app.use(
   cors({
@@ -62,7 +68,7 @@ for (const prefix of ['/predictions', '/admin/predictions']) {
 
 app.use(
   env.isDevelopment
-    ? morgan('dev')
+    ? morgan('dev', { skip: (_req, res) => res.locals.confidential })
     : morgan((tokens, req, res) =>
         JSON.stringify({
           event: 'http.request',

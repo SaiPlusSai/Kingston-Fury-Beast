@@ -42,6 +42,8 @@ const env = {
     websocketConnectionsTable: process.env.DYNAMODB_TABLE_WEBSOCKET_CONNECTIONS || 'UrbanShield-WebSocketConnections',
     chatSessionsTable: process.env.DYNAMODB_TABLE_CHAT_SESSIONS || 'UrbanShield-ChatSessions',
     chatFaqsTable: process.env.DYNAMODB_TABLE_CHAT_FAQS || 'UrbanShield-ChatFaqs',
+    confidentialReportsTable:
+      process.env.DYNAMODB_TABLE_CONFIDENTIAL_REPORTS || 'UrbanShield-ConfidentialReports',
   },
   websocket: {
     endpoint: process.env.WEBSOCKET_API_ENDPOINT,

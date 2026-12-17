@@ -21,6 +21,7 @@ provider:
     DYNAMODB_TABLE_WEBSOCKET_CONNECTIONS: !Ref WebSocketConnectionsTable
     DYNAMODB_TABLE_CHAT_SESSIONS: !Ref ChatSessionsTable
     DYNAMODB_TABLE_CHAT_FAQS: !Ref ChatFaqsTable
+    DYNAMODB_TABLE_CONFIDENTIAL_REPORTS: !Ref ConfidentialReportsTable
     WEBSOCKET_API_ENDPOINT: !Sub 'https://${WebsocketsApi}.execute-api.${AWS::Region}.amazonaws.com/${sls:stage}'
     S3_BUCKET_NAME: !Ref S3UploadsBucket
     S3_PROFILE_BUCKET_NAME: !Ref S3ProfilePhotosBucket
@@ -63,6 +64,16 @@ provider:
                   - 'arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${PoolId}'
                   - PoolId: ${env:COGNITO_USER_POOL_ID, 'unconfigured'}
         # Permisos para DynamoDB
+        - Effect: Allow
+          Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:ConditionCheckItem
+            - dynamodb:UpdateItem
+          Resource: !GetAtt ConfidentialReportsTable.Arn
+        - Effect: Allow
+          Action: dynamodb:Query
+          Resource: !Sub ${ConfidentialReportsTable.Arn}/index/GSI_ConfidentialQueue
         - Effect: Allow
           Action:
             - dynamodb:GetItem
@@ -356,6 +367,32 @@ resources:
             ]
           }
     # 1. Tabla de Usuarios
+    ConfidentialReportsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: UrbanShield-ConfidentialReports-${sls:stage}
+        BillingMode: PAY_PER_REQUEST
+        DeletionProtectionEnabled: true
+        SSESpecification:
+          SSEEnabled: true
+        TimeToLiveSpecification:
+          AttributeName: expiresAt
+          Enabled: true
+        AttributeDefinitions:
+          - { AttributeName: recordId, AttributeType: S }
+          - { AttributeName: queue, AttributeType: S }
+          - { AttributeName: queueOrder, AttributeType: S }
+        KeySchema:
+          - { AttributeName: recordId, KeyType: HASH }
+        GlobalSecondaryIndexes:
+          - IndexName: GSI_ConfidentialQueue
+            KeySchema:
+              - { AttributeName: queue, KeyType: HASH }
+              - { AttributeName: queueOrder, KeyType: RANGE }
+            Projection:
+              ProjectionType: INCLUDE
+              NonKeyAttributes: [status, createdAt, updatedAt, assignedTo, expiresAt]
+
     UsersTable:
       Type: AWS::DynamoDB::Table
       Properties:
