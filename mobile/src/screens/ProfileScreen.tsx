@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useGlassInset } from '../navigation/GlassInsetContext';
+import { useGuideMenu, useSectionGuide } from '../guidance/GuideProvider';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import {
   ActivityIndicator,
+  AppState,
   Linking,
   Pressable,
   ScrollView,
@@ -13,6 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import * as Location from 'expo-location';
 import { api, logout, type ApiResponse } from '../api/client';
 import type { Session } from '../services/authStorage';
 import { registerPushTokenForCurrentUser } from '../services/notificationService';
@@ -43,6 +46,8 @@ export function ProfileScreen(
 ) {
   const { styles, colors, ui, mode } = useHaloStyles(makeStyles);
   const glassInset = useGlassInset();
+  const openGuide = useGuideMenu();
+  useSectionGuide('profile');
 
   const user = useAuthStore((state) => state.session?.user);
   const updateUser = useAuthStore((state) => state.updateUser);
@@ -68,6 +73,42 @@ export function ProfileScreen(
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
+  const [locationPermission, setLocationPermission] = useState<
+    keyof typeof permissionLabels | 'unavailable'
+  >('unavailable');
+
+  useEffect(() => {
+    let active = true;
+    const refreshPermission = () => {
+      void Location.getForegroundPermissionsAsync().then(
+        (permission) => {
+          if (active) setLocationPermission(permission.status);
+        },
+        () => {
+          if (active) setLocationPermission('unavailable');
+        }
+      );
+    };
+    refreshPermission();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshPermission();
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  async function configureLocation() {
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      setLocationPermission(permission.status);
+      if (!permission.granted && !permission.canAskAgain)
+        await Linking.openSettings();
+    } catch {
+      setFeedback('No se pudo consultar el permiso de ubicación.');
+    }
+  }
 
   async function changeTheme(next: ThemeMode) {
     try {
@@ -372,6 +413,28 @@ export function ProfileScreen(
             <Text style={styles.secondaryBtnText}>Ajustes</Text>
           </Pressable>
         </View>
+      </View>
+
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={ui.section}>
+          Ubicación
+        </Text>
+        <Text style={styles.meta}>
+          Permiso en primer plano:{' '}
+          {locationPermission === 'unavailable'
+            ? 'No disponible'
+            : permissionLabels[locationPermission]}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Configurar ubicación"
+          style={styles.secondaryBtn}
+          onPress={() => {
+            void configureLocation();
+          }}
+        >
+          <Text style={styles.secondaryBtnText}>Configurar ubicación</Text>
+        </Pressable>
       </View>
 
       <View style={styles.card}>
