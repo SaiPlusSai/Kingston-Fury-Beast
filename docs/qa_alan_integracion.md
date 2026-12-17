@@ -80,3 +80,9 @@ Se implementaron la confirmación OTP y la zona de residencia móvil, los cursor
 ## Lecciones
 
 Las pruebas con LocalStack permitieron contrastar los contratos de la aplicación con respuestas persistidas. La exportación de Metro verifica la resolución del bundle y deja pendiente la interacción con GPS, gestos y mapas en un teléfono. Las mediciones con servicios simulados deben conservar su alcance al presentarse.
+
+## Verificación de MapLibre en Android 16
+
+El cambio `d2bed28` utiliza CARTO Positron en Inicio, creación y detalle de reportes. En el Redmi se actualizaron los archivos de la app sin borrar la sesión. Se verificaron visualmente las calles, los marcadores de incidentes cercanos y el punto de ubicación del ciudadano en Inicio. El selector y el detalle también se comprobaron con el bundle exportado en Chromium.
+
+El APK interno `HALO-Android-QA-MapLibre.apk` se firmó con el certificado de pruebas del APK anterior. Docker dejó de responder durante la compilación nativa. Para esta verificación se reutilizó la base nativa del APK anterior y se sustituyeron el bundle Android y los recursos de MapLibre por los del cambio. La compilación nativa completa queda pendiente. El SHA-256 del archivo copiado a Descargas y del APK instalado fue `803e47422596c2db134de745f8095475372b33fef647c3c865e2cfcbc7fc8a9c`.
