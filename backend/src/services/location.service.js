@@ -5,8 +5,8 @@ const { BadRequestError } = require('../errors/AppError');
 const { REPORT_STATUS } = require('../constants/reportStatus');
 
 class LocationService {
-  async searchPlaces(text) {
-    return awsLocationService.searchPlaces(text);
+  async searchPlaces(text, area) {
+    return awsLocationService.searchPlaces(text, 5, area);
   }
 
   async getMapTile(z, x, y) {
