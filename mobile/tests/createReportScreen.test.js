@@ -15,11 +15,7 @@ jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
-jest.mock('react-native-maps', () => ({
-  __esModule: true,
-  default: 'MapView',
-  Marker: 'Marker',
-}));
+jest.mock('../src/components/maps/HaloMap', () => 'HaloMap');
 jest.mock('../src/api/client', () => ({ api: {} }));
 jest.mock('../src/hooks/useNetworkStatus', () => ({
   useNetworkStatus: jest.fn(),

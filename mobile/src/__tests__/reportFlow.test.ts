@@ -19,7 +19,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { Marker } from 'react-native-maps';
+import HaloMap from '../components/maps/HaloMap';
+import { groupIncidents } from '../components/maps/mapPresentation';
+import { categoryFor } from '../components/dashboard/incidentPresentation';
 import { EvidenceAttachments } from '../components/EvidenceAttachments';
 import { CategorySelector } from '../components/CategorySelector';
 import { LocationPicker } from '../components/LocationPicker';
@@ -36,10 +38,9 @@ import {
   createSyncScheduler,
 } from '../services/offlineSyncService';
 
-jest.mock('react-native-maps', () => ({
+jest.mock('../components/maps/HaloMap', () => ({
   __esModule: true,
-  default: 'MapView',
-  Marker: 'Marker',
+  default: 'HaloMap',
 }));
 
 test('offers all official categories and exposes the selected radio state', () => {
@@ -57,22 +58,27 @@ test('offers all official categories and exposes the selected radio state', () =
   ).toBeTruthy();
 });
 
-test('uses the coordinates returned by dragging the report pin', () => {
+test('uses the coordinates returned by the location map when editing is enabled', async () => {
   const onChange = jest.fn();
   const value = { latitude: -16.5, longitude: -68.15 };
   const next = { latitude: -16.51, longitude: -68.16 };
   const view = render(
     createElement(LocationPicker, { disabled: false, onChange, value })
   );
-  const marker = view.UNSAFE_getByType(Marker);
-  expect(marker.props.pinColor).toMatch(/^#[0-9a-f]{6}$/i);
-  fireEvent(marker, 'dragEnd', {
-    nativeEvent: { coordinate: next },
-  });
+  const map = view.UNSAFE_getByType(HaloMap);
+  expect(map.props.pin.color).toMatch(/^#[0-9a-f]{6}$/i);
+  await map.props.onSelect(next);
   expect(onChange).toHaveBeenCalledWith(next);
+  view.rerender(
+    createElement(LocationPicker, { disabled: true, onChange, value })
+  );
+  const readOnlyMap = view.UNSAFE_getByType(HaloMap);
+  expect(readOnlyMap.props.editable).toBe(false);
+  await readOnlyMap.props.onSelect(next);
+  expect(onChange).toHaveBeenCalledTimes(1);
 });
 
-test('passes valid pin colors as nearby reports group and separate', () => {
+test('passes nearby reports to the map and groups them by zoom with valid pin colors', () => {
   const location = {
     state: 'denied' as const,
     center: DEFAULT_CITY_COORDINATES,
@@ -85,25 +91,16 @@ test('passes valid pin colors as nearby reports group and separate', () => {
     distanceKm: 0.1,
     createdAt: '2026-12-16T00:00:00Z',
   };
-  const view = render(
-    createElement(InteractiveMap, { location, incidents: [report] })
-  );
-  expect(view.UNSAFE_getByType(Marker).props.pinColor).toBe('#475569');
-
-  view.rerender(
-    createElement(InteractiveMap, {
-      location,
-      incidents: [report, { ...report, reportId: 'report-2' }],
-    })
-  );
-  expect(view.getByLabelText('2 incidentes: Otros').props.pinColor).toBe(
-    '#475569'
-  );
-
-  view.rerender(
-    createElement(InteractiveMap, { location, incidents: [report] })
-  );
-  expect(view.UNSAFE_getByType(Marker).props.pinColor).toBe('#475569');
+  const nextReport = { ...report, reportId: 'report-2' };
+  const incidents = [report, nextReport];
+  const view = render(createElement(InteractiveMap, { location, incidents }));
+  expect(view.UNSAFE_getByType(HaloMap).props.incidents).toEqual(incidents);
+  expect(groupIncidents(incidents, 0.11)).toEqual([incidents]);
+  expect(groupIncidents(incidents, 0.004)).toEqual([[report], [nextReport]]);
+  expect(categoryFor(report.category)).toEqual({
+    label: 'Otros',
+    color: '#475569',
+  });
 });
 
 jest.mock('@react-native-async-storage/async-storage', () =>

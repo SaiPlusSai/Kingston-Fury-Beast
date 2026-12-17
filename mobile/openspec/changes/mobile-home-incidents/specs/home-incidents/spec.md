@@ -20,6 +20,10 @@ La app móvil SHALL mostrar un mapa interactivo a pantalla parcial centrado en l
 - **WHEN** el usuario presiona un marcador de incidente en el mapa
 - **THEN** se despliega una tarjeta de información previa (callout) indicando la categoría, título y distancia estimada
 
+#### Scenario: Mapa base de la web en Android
+- **WHEN** el ciudadano abre el inicio, el selector de ubicación o el detalle de un reporte en Android
+- **THEN** la app muestra el mapa base CARTO Positron con MapLibre sin requerir una clave de Google Maps y conserva los marcadores de cada pantalla
+
 #### Scenario: Acceso rápido a creación vía FAB
 - **WHEN** el usuario presiona el Botón Flotante de Acción Rápida (FAB)
 - **THEN** la aplicación navega directamente a la pestaña o modal de Creación de Reporte precargando las coordenadas actuales

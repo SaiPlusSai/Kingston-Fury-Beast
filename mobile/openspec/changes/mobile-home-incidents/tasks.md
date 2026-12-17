@@ -28,6 +28,8 @@ Las tareas corresponden al Sprint 3. El desarrollador autorizó MOB-05 tras revi
 
 ## Fase 3: Integración de Pantalla Principal
 
+- [x] Compartir el mapa base web en Inicio, el selector de ubicación y el detalle de reportes mediante MapLibre GL JS y componentes DOM de Expo.
+
 - [ ] **T-MOB-3.6:** Integrar la pantalla completa `HomeScreen.tsx` conectada al hook `useNearbyReports` y los endpoints del backend (`GET /api/reports/nearby`).
   - **Verificación:** `npx expo export --platform android` empaqueta el bundle de la HomeScreen sin errores de dependencias nativas.
   - **Evidencia:** Inicio está conectado a `useDashboard`, que usa Axios de MOB-02 para cercanía, reportes propios y alertas. Se conserva abierta hasta verificar la sesión ciudadana y el dashboard con la API real, el tiempo de carga y el comportamiento en dispositivo. Revisar también el permiso de GPS y el rendimiento con marcadores densos. [Registro de entrega](../../../../docs/roadmap_sprint_3_4_auditoria.md#entrega-de-mob-05).

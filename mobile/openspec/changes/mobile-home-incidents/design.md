@@ -22,6 +22,8 @@ HomeScreen (Layout Vertical con Scroll)
 ## 2. Decisiones Arquitectónicas Locales
 
 ### ADR-MOB-006: Estrategia de Renderizado de Mapas Nativos
+- **Actualización**: El inicio, el selector y el detalle comparten un componente DOM de Expo con MapLibre GL JS y CARTO Positron, el mapa base predeterminado de la web. El GPS sigue usando `expo-location`. Los incidentes conservan sus colores y la agrupación por categoría y nivel de zoom. El mapa base usa OpenStreetMap si falla la carga del estilo vectorial.
+- **Decisión original**:
 - **Contexto**: Se requiere renderizado fluido a 60 FPS en Android e iOS sin dependencias de WebView que consuman batería y memoria excesivas.
 - **Decisión**: Utilizar `react-native-maps` configurando `PROVIDER_GOOGLE` en Android y el mapa estándar de MapKit en iOS.
 - **Consecuencias**: Android Bare resuelve la clave de Google Maps en Gradle desde `HALO_ANDROID_MAPS_KEY`. Expo Go SDK 58 incluye el módulo. El mapa muestra hasta 100 incidentes por cercanía y señala el límite cuando hay más. La agrupación espacial por categoría reduce los marcadores a bajo zoom. Falta medir el rendimiento en dispositivo.

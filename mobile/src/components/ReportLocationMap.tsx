@@ -1,6 +1,5 @@
-import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import HaloMap from './maps/HaloMap';
 
 export function ReportLocationMap({
   latitude,
@@ -11,22 +10,13 @@ export function ReportLocationMap({
 }) {
   return (
     <View style={styles.frame}>
-      <MapView
-        style={StyleSheet.absoluteFill}
-        userInterfaceStyle="light"
-        initialRegion={{
-          latitude,
-          longitude,
-          latitudeDelta: 0.012,
-          longitudeDelta: 0.012,
-        }}
-        scrollEnabled={false}
-        zoomEnabled={false}
-        rotateEnabled={false}
-        accessibilityLabel="Ubicación del reporte"
-      >
-        <Marker coordinate={{ latitude, longitude }} pinColor="#367458" />
-      </MapView>
+      <HaloMap
+        dom={{ scrollEnabled: false }}
+        label="Ubicación del reporte"
+        mode="preview"
+        center={{ latitude, longitude }}
+        pin={{ latitude, longitude, color: '#367458' }}
+      />
     </View>
   );
 }
