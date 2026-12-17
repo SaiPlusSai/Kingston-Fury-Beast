@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LayoutDashboard, FileText, Map, Inbox, Settings, User } from 'lucide-react';
+import { LayoutDashboard, FileText, Map, Inbox, Settings, User, LockKeyhole } from 'lucide-react';
 import Sidebar from '../components/common/Sidebar';
 import TopHeader from '../components/common/TopHeader';
+import { useAuth } from '../context/AuthContext';
+import { getConfidentialPermission } from '../services/confidentialReportsApi';
 
 const adminLinks = [
   { path: '/admin', label: 'Dashboard Analítico', icon: LayoutDashboard, exact: true },
@@ -21,6 +23,7 @@ const pageTitles = {
   '/admin/history': 'Historial de Reportes',
   '/admin/map': 'Monitoreo en Tiempo Real',
   '/admin/inbox': 'Bandeja de Soporte',
+  '/admin/confidential-cases': 'Casos confidenciales',
   '/admin/profile': 'Mi Perfil',
   '/admin/settings': 'Configuración',
 };
@@ -28,13 +31,29 @@ const pageTitles = {
 const AdminLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
+  const { user } = useAuth();
+  const [permission, setPermission] = useState(null);
+  const canReview = permission?.userId === user?.userId ? permission?.allowed ?? null : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const userId = user?.userId;
+    getConfidentialPermission(controller.signal)
+      .then(({ canReview: allowed }) => setPermission({ userId, allowed }))
+      .catch(() => { if (!controller.signal.aborted) setPermission({ userId, allowed: false }); });
+    return () => controller.abort();
+  }, [user?.userId]);
+
+  const links = canReview
+    ? [...adminLinks, { path: '/admin/confidential-cases', label: 'Casos confidenciales', icon: LockKeyhole }]
+    : adminLinks;
 
   const getTitle = () => pageTitles[location.pathname] || 'Administración Halo';
 
   return (
     <div className="flex h-screen bg-primary-bg overflow-hidden" style={{ fontFamily: 'Inter, Poppins, sans-serif' }}>
       <Sidebar
-        links={adminLinks}
+        links={links}
         isOpen={isSidebarOpen}
         setIsOpen={setIsSidebarOpen}
       />
@@ -53,7 +72,7 @@ const AdminLayout = () => {
               transition={{ duration: 0.25, ease: "easeOut" }}
               className="h-full"
             >
-              <Outlet />
+              <Outlet context={{ canReview }} />
             </motion.div>
           </AnimatePresence>
         </main>

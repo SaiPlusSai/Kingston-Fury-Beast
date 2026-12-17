@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Home, PlusCircle, FileText, Bell, User, Settings, HelpCircle, Map as MapIcon } from 'lucide-react';
+import { Home, PlusCircle, FileText, Bell, User, Settings, HelpCircle, LockKeyhole, Map as MapIcon } from 'lucide-react';
 import Sidebar from '../components/common/Sidebar';
 import TopHeader from '../components/common/TopHeader';
 
@@ -9,6 +9,7 @@ const citizenLinks = [
   { path: '/dashboard', label: 'Panel Principal', icon: Home, exact: true },
   { path: '/radar', label: 'Radar Ciudadano', icon: MapIcon, exact: false },
   { path: '/report/new', label: 'Nuevo Reporte', icon: PlusCircle, exact: false },
+  { path: '/apoyo', label: 'Ayuda confidencial', icon: LockKeyhole, exact: false },
   { path: '/reports', label: 'Mis Reportes', icon: FileText, exact: false },
   { path: '/notifications', label: 'Notificaciones', icon: Bell, exact: false },
   { path: '/profile', label: 'Mi Perfil', icon: User, exact: false },

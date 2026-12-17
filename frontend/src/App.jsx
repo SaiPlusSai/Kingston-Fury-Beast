@@ -1,11 +1,23 @@
 import React from 'react';
-import { BrowserRouter as Router } from 'react-router-dom';
+import { BrowserRouter as Router, matchPath, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import NotificationToast from './components/ui/NotificationToast';
 import AppRoutes from './routes/AppRoutes';
 import ChatWidget from './components/common/ChatWidget';
+
+function GlobalOverlays() {
+  const { pathname } = useLocation();
+  if (matchPath('/apoyo', pathname) || matchPath('/admin/confidential-cases', pathname)) return null;
+  return (
+    <>
+      <NotificationToast />
+      <ChatWidget />
+      <Toaster position="top-right" toastOptions={{ className: 'glass-premium rounded-xl text-sm font-semibold' }} />
+    </>
+  );
+}
 
 function App() {
   React.useEffect(() => {
@@ -30,9 +42,7 @@ function App() {
       <AuthProvider>
         <NotificationProvider>
           <AppRoutes />
-          <NotificationToast />
-          <ChatWidget />
-          <Toaster position="top-right" toastOptions={{ className: 'glass-premium rounded-xl text-sm font-semibold' }} />
+          <GlobalOverlays />
         </NotificationProvider>
       </AuthProvider>
     </Router>
