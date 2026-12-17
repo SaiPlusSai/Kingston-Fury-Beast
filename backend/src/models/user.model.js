@@ -5,6 +5,8 @@ const toPublicUser = (user) => {
     refreshToken,
     passwordResetToken,
     pushTokens,
+    verificationHash,
+    verificationExpiresAt,
     ...publicUser
   } = user;
   
@@ -24,6 +26,7 @@ const createUserEntity = ({
   name,
   role,
   phone = null,
+  residenceZone = null,
   avatarKey = null,
   avatarUrl = null,
   isActive = true,
@@ -38,6 +41,7 @@ const createUserEntity = ({
   name,
   role,
   phone,
+  residenceZone,
   avatarKey,
   avatarUrl,
   isActive,

@@ -19,20 +19,36 @@ const emailService = require('./email.service');
 const activityLogRepository = require('../repositories/activityLog.repository');
 const { createActivityLogEntity } = require('../models/activityLog.model');
 const { generateActivityId } = require('../helpers/idHelper');
+const { randomInt, createHmac, timingSafeEqual } = require('node:crypto');
+const { AppError } = require('../errors/AppError');
+
+const codeHash = (email, code) => createHmac('sha256', env.jwt.accessSecret)
+  .update(email.toLowerCase() + ':' + code).digest('hex');
+const createCode = () => String(randomInt(0, 1000000)).padStart(6, '0');
 
 class AuthService {
-  async register({ email, password, name, phone }) {
-    if (awsInfrastructure.cognito.useCognito && awsInfrastructure.cognito.userPoolId) {
-      await cognitoService.signUp({ email, password, name, role: ROLES.CITIZEN });
-    }
-
+  async register({ email, password, name, phone, residenceZone, requireEmailVerification = false }) {
+    email = email.toLowerCase();
     const existing = await userRepository.findByEmail(email);
-    if (existing) {
-      throw new ConflictError('User with this email already exists');
+    if (existing) throw new ConflictError('User with this email already exists');
+    if (requireEmailVerification && !residenceZone) throw new BadRequestError('Residence zone is required');
+    if (requireEmailVerification && (!/[A-Z]/.test(password) || !/\d/.test(password) || !/[^\w\s]/.test(password))) {
+      throw new BadRequestError('Password requires an uppercase letter, a number and a symbol');
+    }
+    if (requireEmailVerification && env.isProduction && !awsInfrastructure.cognito.useCognito) {
+      throw new AppError('Email verification requires Cognito in production', 503);
+    }
+    if (awsInfrastructure.cognito.useCognito) {
+      const result = await cognitoService.signUp({
+        email, password, name, role: ROLES.CITIZEN, autoConfirm: !requireEmailVerification,
+      });
+      if (requireEmailVerification && result.UserConfirmed) {
+        throw new AppError('Cognito must require email confirmation', 503);
+      }
     }
 
     const assignedRole =
-      !env.isProduction && (await userRepository.findAll()).length === 0
+      !requireEmailVerification && !env.isProduction && (await userRepository.findAll()).length === 0
         ? ROLES.ADMIN
         : ROLES.CITIZEN;
 
@@ -47,11 +63,23 @@ class AuthService {
       name,
       role: assignedRole,
       phone,
+      residenceZone,
+      isActive: !requireEmailVerification,
       createdAt: timestamp,
       updatedAt: timestamp,
     });
 
+    let code;
+    if (requireEmailVerification && !awsInfrastructure.cognito.useCognito) {
+      code = createCode();
+      user.verificationHash = codeHash(email, code);
+      user.verificationExpiresAt = Date.now() + 10 * 60 * 1000;
+    }
     await userRepository.create(user);
+    if (requireEmailVerification) {
+      if (code) await emailService.sendVerificationCode(email, code);
+      return { verificationRequired: true, email };
+    }
     await this._logActivity('user', userId, 'USER_REGISTERED', userId);
 
     // Automatically subscribe new user to SNS Emergency Alerts Topic
@@ -66,6 +94,42 @@ class AuthService {
 
     const tokens = this._generateTokens(user);
     return { user: toPublicUser(user), tokens };
+  }
+
+  async confirmEmail(email, code) {
+    email = email.toLowerCase();
+    const user = await userRepository.findByEmail(email);
+    if (!user || user.isActive) throw new BadRequestError('Código inválido o vencido');
+    if (awsInfrastructure.cognito.useCognito) {
+      await cognitoService.confirmSignUp(email, code);
+    } else {
+      const expected = Buffer.from(user.verificationHash || '', 'hex');
+      const actual = Buffer.from(codeHash(email, code), 'hex');
+      if (!user.verificationExpiresAt || user.verificationExpiresAt < Date.now() ||
+          expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+        throw new BadRequestError('Código inválido o vencido');
+      }
+    }
+    await userRepository.update(user.userId, {
+      isActive: true, verificationHash: null, verificationExpiresAt: null,
+    });
+    await this._logActivity('user', user.userId, 'USER_REGISTERED', user.userId);
+  }
+
+  async resendCode(email) {
+    email = email.toLowerCase();
+    const user = await userRepository.findByEmail(email);
+    if (!user || user.isActive) return;
+    if (awsInfrastructure.cognito.useCognito) {
+      await cognitoService.resendSignUpCode(email);
+      return;
+    }
+    if (env.isProduction) throw new AppError('Email verification unavailable', 503);
+    const code = createCode();
+    await userRepository.update(user.userId, {
+      verificationHash: codeHash(email, code), verificationExpiresAt: Date.now() + 10 * 60 * 1000,
+    });
+    await emailService.sendVerificationCode(email, code);
   }
 
   async login({ email, password }) {

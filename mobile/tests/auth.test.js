@@ -52,21 +52,22 @@ beforeEach(async () => {
 
 afterEach(() => mock.restore());
 
-test('registers a citizen and persists the returned session', async () => {
+test('registers a citizen and waits for email verification', async () => {
   const registration = new MockAdapter(appApi);
   try {
     const input = {
       name: 'Ciudadana',
       email: 'citizen@example.invalid',
       password: 'Test123!',
+      residenceZone: 'Centro',
     };
     registration.onPost('/auth/register').reply(({ data }) => {
-      expect(JSON.parse(data)).toEqual(input);
-      return [201, { data: initial }];
+      expect(JSON.parse(data)).toEqual({ ...input, requireEmailVerification: true });
+      return [201, { data: { verificationRequired: true, email: input.email } }];
     });
     await register(input);
-    expect(auth().session).toEqual(initial);
-    expect(await readSession()).toEqual(initial);
+    expect(auth().session).toBeNull();
+    expect(await readSession()).toBeNull();
   } finally {
     registration.restore();
   }

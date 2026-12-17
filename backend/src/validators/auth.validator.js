@@ -6,7 +6,14 @@ const registerSchema = Joi.object({
   password: Joi.string().min(8).max(128).required(),
   name: Joi.string().min(2).max(100).required(),
   phone: Joi.string().max(20).optional().allow(null, ''),
+  residenceZone: Joi.string().trim().min(2).max(100).optional(),
+  requireEmailVerification: Joi.boolean().optional(),
   role: Joi.string().valid(...ROLE_LIST).default('citizen'),
+});
+
+const confirmEmailSchema = Joi.object({
+  email: Joi.string().email().required(),
+  code: Joi.string().pattern(/^\d{6}$/).required(),
 });
 
 const loginSchema = Joi.object({
@@ -47,6 +54,7 @@ const updatePasswordSchema = Joi.object({
 });
 
 module.exports = {
+  confirmEmailSchema,
   registerSchema,
   loginSchema,
   refreshTokenSchema,

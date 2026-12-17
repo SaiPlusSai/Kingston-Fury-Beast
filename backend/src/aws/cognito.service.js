@@ -34,7 +34,7 @@ class CognitoService {
     }
   }
 
-  async signUp({ email, password, name, role }) {
+  async signUp({ email, password, name, role, autoConfirm = true }) {
     this.ensureConfigured();
     try {
       const result = await this.client.send(
@@ -50,7 +50,8 @@ class CognitoService {
         }),
       );
 
-      // Auto-confirmar al usuario usando comandos de Admin para que puedan hacer login sin código de confirmación
+      if (!autoConfirm) return result;
+      // Compatibilidad con el registro web existente.
       const { AdminConfirmSignUpCommand, AdminUpdateUserAttributesCommand } = require('@aws-sdk/client-cognito-identity-provider');
       
       await this.client.send(
@@ -76,6 +77,24 @@ class CognitoService {
       logger.error('Cognito signUp failed', { error: error.message });
       throw new AppError(error.message, HTTP_STATUS.BAD_REQUEST, 'AWS_SERVICE_ERROR');
     }
+  }
+
+  async confirmSignUp(email, code) {
+    this.ensureConfigured();
+    const { ConfirmSignUpCommand } = require('@aws-sdk/client-cognito-identity-provider');
+    try {
+      await this.client.send(new ConfirmSignUpCommand({
+        ClientId: this.clientId, Username: email, ConfirmationCode: code,
+      }));
+    } catch {
+      throw new AppError('Código inválido o vencido', HTTP_STATUS.BAD_REQUEST);
+    }
+  }
+
+  async resendSignUpCode(email) {
+    this.ensureConfigured();
+    const { ResendConfirmationCodeCommand } = require('@aws-sdk/client-cognito-identity-provider');
+    await this.client.send(new ResendConfirmationCodeCommand({ ClientId: this.clientId, Username: email }));
   }
 
   async signIn({ email, password }) {

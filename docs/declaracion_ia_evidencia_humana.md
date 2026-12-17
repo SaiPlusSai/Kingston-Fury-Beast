@@ -149,3 +149,5 @@ Codex amplió la prueba de integración con LocalStack para verificar cambios de
 Codex verificó también el contrato de cercanía y los totales por estado con una sesión ciudadana en LocalStack para MOB-05. La aceptación en dispositivo y la revisión humana siguen pendientes.
 
 Codex consolidó la evidencia de QA, documentó la arquitectura existente y añadió una medición reproducible del heartbeat en proceso con entrega simulada. La cobertura móvil se obtuvo de Jest y las métricas históricas de ML se tomaron del informe guardado. La revisión humana de este cierre queda pendiente.
+
+Codex añadió la verificación de correo al registro móvil, la zona de residencia y los endpoints de confirmación y reenvío. Pasaron pruebas locales de códigos inválidos y válidos y pruebas de la pantalla. Cognito requiere verificar la configuración y entrega de correo en el entorno desplegado. La revisión humana queda pendiente.
