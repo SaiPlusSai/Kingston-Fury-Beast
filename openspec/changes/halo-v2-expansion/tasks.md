@@ -273,5 +273,5 @@ El [roadmap maestro](../../../docs/roadmap_sprint_3_4_auditoria.md) enlaza las t
 ## Correo de producción
 
 - [x] Preparar Cognito y SES en CloudFormation, pruebas locales y guía de configuración.
-- [ ] Verificar identidad SES, desplegar en la cuenta autorizada y comprobar la entrega real del código.
+- [x] Habilitar Cognito en producción con el remitente predeterminado, conservar las cuentas existentes y validar la entrega real del código. La prueba de producción confirmó el OTP y el acceso al perfil con una cuenta temporal. Otra cuenta temporal reprodujo la migración con la contraseña y el identificador de HALO existentes.
 
