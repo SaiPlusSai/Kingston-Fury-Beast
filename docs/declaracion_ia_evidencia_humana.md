@@ -145,3 +145,5 @@ Codex implementó la galería a pantalla completa y la línea de tiempo de creac
 Codex incorporó estadísticas, cambio de contraseña y apariencia persistente al perfil móvil. Adaptó las pantallas a la paleta compartida y conectó el cambio de contraseña con Cognito. Las pruebas locales verificaron el perfil, la paleta y ambos modos de cambio de contraseña mediante dobles. Pasaron TypeScript, ESLint, Jest y la exportación Android. La apariencia y Cognito requieren revisión en el entorno destino. La revisión humana queda pendiente.
 
 Codex amplió la prueba de integración con LocalStack para verificar cambios de estado, historial, notificaciones y extracción de datos hacia la agregación diaria de Python. El paso de Python se omite explícitamente si falta `HALO_QA_PYTHON`. La prueba pasó con esa variable configurada. La [evidencia de QA](qa_alan_integracion.md) describe el alcance y las verificaciones pendientes. La revisión humana queda pendiente.
+
+Codex verificó también el contrato de cercanía y los totales por estado con una sesión ciudadana en LocalStack para MOB-05. La aceptación en dispositivo y la revisión humana siguen pendientes.
