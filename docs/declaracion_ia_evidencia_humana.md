@@ -203,3 +203,5 @@ Codex añadió un minimapa al chat para colocar y confirmar el punto del inciden
 Codex separó el resumen y la referencia geográfica de los borradores móviles y añadió una presentación limpia para reportes antiguos sin modificar sus coordenadas ni sus registros. Se añadieron pruebas de regresión. Queda pendiente la revisión humana del resultado.
 
 Codex incorporó un recorrido guiado al chat móvil con selección de categoría, descripción y ubicación, conservó el lenguaje libre y añadió evidencias opcionales a la revisión. Se añadieron pruebas del recorrido y de la entrega de fotos al servicio de envío. La revisión humana en dispositivo queda pendiente.
+
+Codex añadió una pregunta explícita sobre fotos a la revisión del chat móvil y alineó el mapa y la actividad con los marcadores públicos de la web. Se añadieron pruebas de evidencia, sincronización y selección de incidentes. Queda pendiente comprobar ambos recorridos en el dispositivo conectado al mismo entorno de la web.

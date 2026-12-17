@@ -20,6 +20,67 @@ type Success<T> = { success: true; data: T };
 export const nearbyRadiusKm = 5;
 export const markerLimit = 100;
 
+type CityMarker = Coordinates & {
+  id: string;
+  title: string;
+  category: string;
+  createdAt: string;
+};
+
+export function distanceKm(a: Coordinates, b: Coordinates) {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const lat = radians(b.latitude - a.latitude);
+  const lon = radians(b.longitude - a.longitude);
+  const value =
+    Math.sin(lat / 2) ** 2 +
+    Math.cos(radians(a.latitude)) *
+      Math.cos(radians(b.latitude)) *
+      Math.sin(lon / 2) ** 2;
+  return (
+    6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(Math.max(0, 1 - value)))
+  );
+}
+
+// The web map uses this same city-wide endpoint. Keep only fields needed by the map.
+export async function getCityIncidents(
+  center: Coordinates,
+  signal: AbortSignal
+): Promise<NearbyIncident[]> {
+  const response = await api.get<Success<CityMarker[]>>('/location/markers', {
+    signal,
+  });
+  const unique = new Map<string, NearbyIncident>();
+  for (const marker of response.data.data) {
+    if (
+      !marker.id ||
+      !Number.isFinite(marker.latitude) ||
+      !Number.isFinite(marker.longitude) ||
+      Math.abs(marker.latitude) > 90 ||
+      Math.abs(marker.longitude) > 180
+    )
+      continue;
+    unique.set(marker.id, {
+      reportId: marker.id,
+      title: marker.title,
+      category: marker.category,
+      latitude: marker.latitude,
+      longitude: marker.longitude,
+      createdAt: marker.createdAt,
+      distanceKm: distanceKm(center, marker),
+    });
+  }
+  return [...unique.values()];
+}
+
+export function countCityToday(incidents: NearbyIncident[], now = new Date()) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return incidents.filter(({ createdAt }) => {
+    const date = new Date(createdAt);
+    return date >= start && date < end;
+  }).length;
+}
+
 export async function getNearbyReports(
   center: Coordinates,
   signal: AbortSignal,

@@ -102,7 +102,9 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [photos, setPhotos] = useState<Evidence[]>([]);
-  const [showPhotos, setShowPhotos] = useState(false);
+  const [photoChoice, setPhotoChoice] = useState<'ask' | 'attach' | 'skip'>(
+    'ask'
+  );
   const [picking, setPicking] = useState(false);
   const photosRef = useRef<Evidence[]>([]);
   const pickingRef = useRef(false);
@@ -152,6 +154,14 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
     );
     setPhotos(photosRef.current);
     void removePhoto(photo.uri);
+  }
+
+  function skipPhotos() {
+    const previous = photosRef.current;
+    photosRef.current = [];
+    setPhotos([]);
+    setPhotoChoice('skip');
+    void Promise.all(previous.map((photo) => removePhoto(photo.uri)));
   }
 
   async function lookup(value: string, current: boolean) {
@@ -216,7 +226,14 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
   }, [draft.id, sourceLocation, draft.useCurrentLocation, draft.openMap]);
 
   async function confirm() {
-    if (submitting.current || busy) return;
+    if (
+      submitting.current ||
+      busy ||
+      picking ||
+      photoChoice === 'ask' ||
+      (photoChoice === 'attach' && !photos.length)
+    )
+      return;
     if (!point || !isValidMapPoint(point)) {
       setNotice('Coloca y confirma el pin del incidente en el minimapa.');
       setMapOpen(true);
@@ -326,14 +343,33 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
           primary={!point}
         />
         <Action label="Editar datos y mapa" onPress={() => setEditing(true)} />
-        <Action
-          label={
-            showPhotos ? 'Ocultar fotos opcionales' : 'Añadir fotos opcionales'
-          }
-          onPress={() => setShowPhotos((visible) => !visible)}
-        />
       </View>
-      {showPhotos && (
+      <View style={[styles.location, { borderColor: colors.border }]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.caption, { color: colors.text }]}
+        >
+          ¿Quieres adjuntar una foto?
+        </Text>
+        <Text style={{ color: colors.secondary }}>
+          Es opcional. Puedes añadir imágenes antes de enviar.
+        </Text>
+        <View style={styles.actions}>
+          <Action
+            label="Sí, adjuntar foto"
+            onPress={() => setPhotoChoice('attach')}
+            primary={photoChoice === 'attach'}
+            disabled={picking || sending}
+          />
+          <Action
+            label="No, continuar sin foto"
+            onPress={skipPhotos}
+            primary={photoChoice === 'skip'}
+            disabled={picking || sending}
+          />
+        </View>
+      </View>
+      {photoChoice === 'attach' && (
         <EvidenceAttachments
           photos={photos}
           busy={picking || sending}
@@ -342,16 +378,17 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
           onRemove={removeAttachment}
         />
       )}
-      {!!photos.length && !showPhotos && (
-        <Text style={{ color: colors.secondary }}>
-          {photos.length} foto(s) adjunta(s)
-        </Text>
-      )}
       <View style={styles.actions}>
         <Action
           label={sending ? 'Enviando…' : 'Confirmar y enviar'}
           onPress={() => void confirm()}
-          disabled={sending || busy || picking}
+          disabled={
+            sending ||
+            busy ||
+            picking ||
+            photoChoice === 'ask' ||
+            (photoChoice === 'attach' && !photos.length)
+          }
           primary
         />
         <Action

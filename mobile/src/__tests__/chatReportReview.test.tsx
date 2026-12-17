@@ -75,9 +75,11 @@ test('attaches optional evidence to the confirmed report', async () => {
       onFinish={jest.fn()}
     />
   );
-  fireEvent.press(
-    screen.getByRole('button', { name: 'Añadir fotos opcionales' })
-  );
+  expect(screen.getByText('¿Quieres adjuntar una foto?')).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: 'Confirmar y enviar' })
+  ).toBeDisabled();
+  fireEvent.press(screen.getByRole('button', { name: 'Sí, adjuntar foto' }));
   fireEvent.press(screen.getByRole('button', { name: 'Elegir de galería' }));
   await waitFor(() =>
     expect(screen.getByLabelText('Evidencia 1')).toBeTruthy()
@@ -162,6 +164,9 @@ test('uses the reference for orientation and sends only a manually confirmed pin
     }
   );
   fireEvent.press(screen.getByRole('button', { name: 'Confirmar punto' }));
+  fireEvent.press(
+    screen.getByRole('button', { name: 'No, continuar sin foto' })
+  );
   fireEvent.press(screen.getByRole('button', { name: 'Confirmar y enviar' }));
   await waitFor(() =>
     expect(onFinish).toHaveBeenCalledWith('Reporte enviado. Código: INC-1')
@@ -211,6 +216,9 @@ test('does not send or select an unrelated location', async () => {
   );
   await waitFor(() =>
     expect(screen.getByText(/La coincidencia es aproximada/)).toBeTruthy()
+  );
+  fireEvent.press(
+    screen.getByRole('button', { name: 'No, continuar sin foto' })
   );
   fireEvent.press(screen.getByRole('button', { name: 'Confirmar y enviar' }));
   expect(screen.getByText('Ubicar el incidente')).toBeTruthy();

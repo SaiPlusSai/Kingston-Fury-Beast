@@ -1,12 +1,16 @@
 import { api } from '../src/api/client';
 import {
   countActiveReports,
+  countCityToday,
   countNearbyToday,
   countUnreadAlerts,
   getNearbyReports,
+  getCityIncidents,
+  distanceKm,
 } from '../src/api/dashboard';
 import {
   closestIncidents,
+  recentIncidents,
   elapsedTime,
   formatDistance,
 } from '../src/components/dashboard/incidentPresentation';
@@ -18,6 +22,44 @@ const signal = new AbortController().signal;
 const response = (data) => ({ data: { success: true, data } });
 
 beforeEach(() => jest.resetAllMocks());
+
+test('uses the web city markers endpoint without a radius or owner filter', async () => {
+  const markers = [
+    {
+      id: 'far',
+      title: 'Incidente lejano',
+      category: 'accidente',
+      latitude: -16.7,
+      longitude: -68.2,
+      createdAt: '2026-12-17T15:00:00Z',
+    },
+    {
+      id: 'near',
+      title: 'Incidente cercano',
+      category: 'bloqueo',
+      ...center,
+      createdAt: '2026-12-16T15:00:00Z',
+    },
+  ];
+  api.get.mockResolvedValue(
+    response([
+      ...markers,
+      markers[0],
+      { ...markers[0], id: 'invalid', latitude: 91 },
+    ])
+  );
+  const incidents = await getCityIncidents(center, signal);
+  expect(api.get).toHaveBeenCalledWith('/location/markers', { signal });
+  expect(incidents.map((item) => item.reportId)).toEqual(['far', 'near']);
+  expect(incidents[0].distanceKm).toBeGreaterThan(5);
+  expect(incidents[1].distanceKm).toBe(0);
+  expect(distanceKm(center, center)).toBe(0);
+  expect(recentIncidents(incidents).map((item) => item.reportId)).toEqual([
+    'far',
+    'near',
+  ]);
+  expect(countCityToday(incidents, new Date('2026-12-17T18:00:00Z'))).toBe(1);
+});
 
 test('uses real contract field names and a 5 km radius for nearby reports', async () => {
   const page = { data: [], pagination: { total: 0, hasNextPage: false } };

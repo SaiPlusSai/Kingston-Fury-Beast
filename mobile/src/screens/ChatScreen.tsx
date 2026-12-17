@@ -204,7 +204,7 @@ function ChatView({
           useChatStore
             .getState()
             .append(
-              'Paso 4 de 4 · Revisa los datos, confirma el pin y añade fotos si lo deseas.',
+              'Paso 4 de 4 · Decide si quieres adjuntar una foto y confirma el pin antes de enviar.',
               'bot',
               []
             );
@@ -279,7 +279,7 @@ function ChatView({
       useChatStore
         .getState()
         .append(
-          'Preparé el reporte aquí. Revisa los datos y confirma el pin antes de enviarlo.',
+          'Preparé el reporte. Revisa los datos, decide si quieres adjuntar una foto y confirma el pin antes de enviarlo.',
           'bot',
           []
         );

@@ -28,8 +28,6 @@ test('distinguishes a real zero count from requests that are loading or failed',
   );
   expect(screen.getByText('Mis reportes activos')).toBeTruthy();
   expect(screen.getByText('0')).toBeTruthy();
-  expect(
-    screen.getByLabelText('Cargando Incidentes cercanos hoy')
-  ).toBeTruthy();
+  expect(screen.getByLabelText('Cargando Incidentes hoy')).toBeTruthy();
   expect(screen.getByText('No disponible')).toBeTruthy();
 });
