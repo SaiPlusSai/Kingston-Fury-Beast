@@ -52,8 +52,11 @@ async function generateGeminiReply(userMessage, history = [], userRole = 'citize
   }
 
   const models = [
-    process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-    'gemini-3.5-flash',
+    ...new Set([
+      process.env.GEMINI_MODEL || env.gemini?.model || 'gemini-3.5-flash-lite',
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash',
+    ]),
   ];
 
   const systemInstruction = userRole === 'admin' ? GEMINI_ADMIN_INSTRUCTION : GEMINI_CITIZEN_INSTRUCTION;
@@ -81,7 +84,7 @@ async function generateGeminiReply(userMessage, history = [], userRole = 'citize
     contents,
     generationConfig: {
       temperature: userRole === 'admin' ? 0.2 : 0.35,
-      maxOutputTokens: 400,
+      maxOutputTokens: 800,
       topP: 0.85,
     },
   };
@@ -90,7 +93,7 @@ async function generateGeminiReply(userMessage, history = [], userRole = 'citize
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4500); // 4.5s max
+      const timeoutId = setTimeout(() => controller.abort(), 12000); // 12s max per model
 
       const response = await fetch(url, {
         method: 'POST',
@@ -106,9 +109,15 @@ async function generateGeminiReply(userMessage, history = [], userRole = 'citize
       if (response.ok) {
         const data = await response.json();
         const candidate = data?.candidates?.[0];
-        const replyText = candidate?.content?.parts?.[0]?.text;
+        // Gemini can split the answer into several content parts (and may emit
+        // internal "thought" parts), so concatenate every visible text part.
+        const replyText = (candidate?.content?.parts || [])
+          .filter((part) => !part?.thought && typeof part?.text === 'string')
+          .map((part) => part.text)
+          .join('')
+          .trim();
         if (replyText) {
-          return replyText.trim();
+          return replyText;
         }
       } else {
         const errorBody = await response.text();
