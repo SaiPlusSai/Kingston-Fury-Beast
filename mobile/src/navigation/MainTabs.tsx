@@ -1,11 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
   Keyboard,
@@ -19,8 +12,8 @@ import { BlurTargetView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassTabBar, glassTabs } from './GlassTabBar';
 import { GlassInsetContext } from './GlassInsetContext';
-import { api, type Client } from '../api/client';
-import { useNetworkStatus } from '../hooks/useNetworkStatus';
+import { ChatConnectionProvider } from '../chat/ChatConnectionProvider';
+import { GuideProvider } from '../guidance/GuideProvider';
 import { ChatScreen } from '../screens/ChatScreen';
 import { CreateReportScreen } from '../screens/CreateReportScreen';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -32,24 +25,9 @@ import { MyReportsStack } from './MyReportsStack';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-function ChatTabScreen() {
-  const online = useNetworkStatus();
-  const client = useMemo<Client>(
-    () => ({
-      token: () => useAuthStore.getState().session?.tokens.accessToken ?? '',
-      refresh: async () => {
-        await api.get('/auth/me');
-        return useAuthStore.getState().session?.tokens.accessToken ?? '';
-      },
-    }),
-    []
-  );
-
-  return <ChatScreen client={client} online={online} />;
-}
-
 export function MainTabs() {
-  const { styles, colors } = useHaloStyles(makeStyles);
+  const { styles } = useHaloStyles(makeStyles);
+  const userId = useAuthStore((state) => state.session?.user.userId);
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -83,65 +61,62 @@ export function MainTabs() {
   const inset = keyboardOpen ? 0 : bottom + height;
 
   return (
-    <GlassInsetContext.Provider value={inset}>
-      <Tab.Navigator
-        screenLayout={({ route, children }) => (
-          <BlurTargetView ref={getTarget(route.key)} style={styles.scene}>
-            {children}
-          </BlurTargetView>
-        )}
-        tabBar={(props) =>
-          keyboardOpen ? null : (
-            <GlassTabBar
-              {...props}
-              target={getTarget(props.state.routes[props.state.index].key)}
-              bottom={bottom}
-              height={height}
-            />
-          )
-        }
-        initialRouteName="Home"
-        screenOptions={({ route }) => {
-          const title =
-            route.name === 'MyReports'
-              ? 'Mis Reportes'
-              : glassTabs[route.name].label;
+    <ChatConnectionProvider key={userId ?? 'guest'}>
+      <GuideProvider userId={userId ?? 'guest'}>
+        <GlassInsetContext.Provider value={inset}>
+          <Tab.Navigator
+            screenLayout={({ route, children }) => (
+              <BlurTargetView ref={getTarget(route.key)} style={styles.scene}>
+                {children}
+              </BlurTargetView>
+            )}
+            tabBar={(props) =>
+              keyboardOpen ? null : (
+                <GlassTabBar
+                  {...props}
+                  target={getTarget(props.state.routes[props.state.index].key)}
+                  bottom={bottom}
+                  height={height}
+                />
+              )
+            }
+            initialRouteName="Home"
+            screenOptions={({ route }) => {
+              const title =
+                route.name === 'MyReports'
+                  ? 'Mis Reportes'
+                  : glassTabs[route.name].label;
 
-          return {
-            title,
-            headerTitle: () => (
-              <View
-                accessible
-                accessibilityLabel={`Halo · ${title}`}
-                style={styles.header}
-              >
-                <View style={styles.mark}>
-                  <Ionicons
-                    name="shield-outline"
-                    size={17}
-                    color={colors.onForest}
-                  />
-                </View>
-                <Text style={styles.wordmark}>Halo</Text>
-                <Text style={styles.headerTitle}>{title}</Text>
-              </View>
-            ),
-            headerShadowVisible: false,
-            headerTitleAlign: 'left',
-          };
-        }}
-      >
-        <Tab.Screen name="Home" component={HomeScreen} />
-        <Tab.Screen
-          name="MyReports"
-          component={MyReportsStack}
-          options={{ headerShown: false }}
-        />
-        <Tab.Screen name="CreateReport" component={CreateReportScreen} />
-        <Tab.Screen name="Chat" component={ChatTabScreen} />
-        <Tab.Screen name="Profile" component={ProfileScreen} />
-      </Tab.Navigator>
-    </GlassInsetContext.Provider>
+              return {
+                title,
+                headerTitle: () => (
+                  <View
+                    accessible
+                    accessibilityLabel={`Halo · ${title}`}
+                    style={styles.header}
+                  >
+                    <Text style={styles.wordmark}>HALO</Text>
+                    <Text style={styles.headerTitle}>{title}</Text>
+                  </View>
+                ),
+                headerShadowVisible: false,
+                headerTitleAlign: 'left',
+              };
+            }}
+          >
+            <Tab.Screen name="Home" component={HomeScreen} />
+            <Tab.Screen
+              name="MyReports"
+              component={MyReportsStack}
+              options={{ headerShown: false }}
+            />
+            <Tab.Screen name="CreateReport" component={CreateReportScreen} />
+            <Tab.Screen name="Chat" component={ChatScreen} />
+            <Tab.Screen name="Profile" component={ProfileScreen} />
+          </Tab.Navigator>
+        </GlassInsetContext.Provider>
+      </GuideProvider>
+    </ChatConnectionProvider>
   );
 }
 

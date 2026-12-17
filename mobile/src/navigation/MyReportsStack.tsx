@@ -17,7 +17,7 @@ export function MyReportsStack() {
       <Stack.Screen
         name="MyReportsList"
         component={MyReportsScreen}
-        options={{ title: 'Mis Reportes' }}
+        options={{ title: 'Mis Reportes', headerShown: false }}
       />
       <Stack.Screen
         name="ReportDetail"

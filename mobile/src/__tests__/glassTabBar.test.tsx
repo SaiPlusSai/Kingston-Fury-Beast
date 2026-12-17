@@ -2,11 +2,18 @@ import React from 'react';
 import { View } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { GlassTabBar } from '../navigation/GlassTabBar';
+import { GlassTabBar, tabPosition } from '../navigation/GlassTabBar';
 
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('expo-blur', () => ({ BlurView: 'BlurView' }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'LinearGradient' }));
+
+test('drag follows the finger and stays within the tabs', () => {
+  expect(tabPosition(1, 25, 50, 5)).toBe(1.5);
+  expect(tabPosition(1, -200, 50, 5)).toBe(0);
+  expect(tabPosition(3, 200, 50, 5)).toBe(4);
+  expect(tabPosition(2, 10, 0, 5)).toBe(2);
+});
 
 test('tabs expose labels and selection and respect prevented navigation', () => {
   const emit = jest.fn().mockReturnValue({ defaultPrevented: true });

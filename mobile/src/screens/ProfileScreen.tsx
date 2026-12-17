@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { MainTabParamList } from '../types/navigation';
 import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useGuideMenu, useSectionGuide } from '../guidance/GuideProvider';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import {
   ActivityIndicator,
   AppState,
@@ -21,7 +21,6 @@ import type { Session } from '../services/authStorage';
 import { registerPushTokenForCurrentUser } from '../services/notificationService';
 import { useAuthStore } from '../store/useAuthStore';
 import { useNotificationStore } from '../store/useNotificationStore';
-import type { MainTabParamList } from '../types/navigation';
 import type { PaginatedReports } from '../types/report';
 import { saveThemePreference } from '../services/themePreference';
 import type { ThemeMode } from '../store/useThemeStore';
@@ -41,9 +40,7 @@ const pushLabels = {
   error: 'Error de sincronización',
 };
 
-export function ProfileScreen(
-  _props: BottomTabScreenProps<MainTabParamList, 'Profile'>
-) {
+export function ProfileScreen(_props?: Partial<BottomTabScreenProps<MainTabParamList, 'Profile'>>) {
   const { styles, colors, ui, mode } = useHaloStyles(makeStyles);
   const glassInset = useGlassInset();
   const openGuide = useGuideMenu();
@@ -253,9 +250,6 @@ export function ProfileScreen(
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.identity}>
-        <View style={styles.avatar}>
-          <Ionicons name="person-outline" color={colors.onForest} size={25} />
-        </View>
         <View style={styles.identityCopy}>
           <Text style={styles.identityLabel}>Perfil ciudadano</Text>
           <Text accessibilityRole="header" style={styles.identityName}>
@@ -461,6 +455,10 @@ export function ProfileScreen(
         </View>
       </View>
 
+      <Pressable accessibilityRole="button" onPress={() => openGuide?.('menu')} style={styles.secondaryBtn}>
+        <Text style={styles.secondaryBtnText}>Guía de uso</Text>
+      </Pressable>
+
       {!!feedback && (
         <Text accessibilityLiveRegion="polite" style={styles.feedback}>
           {feedback}
@@ -509,15 +507,13 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 13,
-      padding: 17,
-      borderRadius: 20,
-      backgroundColor: colors.brandSurface,
+      paddingVertical: 10,
     },
     identityCopy: { flex: 1 },
-    identityLabel: { color: colors.onForest, fontSize: 13 },
+    identityLabel: { color: colors.secondary, fontSize: 15 },
     identityName: {
-      color: colors.onForest,
-      fontSize: 24,
+      color: colors.text,
+      fontSize: 30,
       fontWeight: '800',
       letterSpacing: -0.4,
     },
@@ -530,8 +526,9 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       justifyContent: 'center',
     },
     card: {
-      ...ui.card,
-      padding: 16,
+      borderTopWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: 16,
       gap: 10,
     },
     label: { color: colors.muted, fontSize: 12, fontWeight: '600' },

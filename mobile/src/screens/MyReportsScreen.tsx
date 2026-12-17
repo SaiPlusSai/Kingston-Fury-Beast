@@ -1,81 +1,90 @@
 import React, { useState } from 'react';
-import { useGlassInset } from '../navigation/GlassInsetContext';
-import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
   FlatList,
-  RefreshControl,
+  Modal,
+  Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMyReports } from '../hooks/useMyReports';
+import { useForegroundRefresh } from '../hooks/useForegroundRefresh';
+import { useSectionGuide } from '../guidance/GuideProvider';
+import { useGlassInset } from '../navigation/GlassInsetContext';
 import type { MyReportsStackParamList } from '../types/navigation';
 import { FilterBar } from '../components/FilterBar';
 import { ReportCard } from '../components/ReportCard';
+import { useHaloTheme } from '../theme';
 
 export function MyReportsScreen({
   navigation,
 }: NativeStackScreenProps<MyReportsStackParamList, 'MyReportsList'>) {
-  const { styles, colors, ui } = useHaloStyles(makeStyles);
-  const glassInset = useGlassInset();
-
-  const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
+  const { colors } = useHaloTheme();
+  const inset = useGlassInset();
+  const [statuses, setStatuses] = useState<string[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const {
     reports,
     loading,
-    refreshing,
     loadingMore,
     error,
     refresh,
+    refreshLive,
     loadMore,
-  } = useMyReports(selectedStatus, selectedCategory);
-
+  } = useMyReports(statuses, categories);
+  useForegroundRefresh(refreshLive, 45000);
+  useSectionGuide('reports');
+  const count = statuses.length + categories.length;
   return (
-    <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>
-        Mis Reportes
-      </Text>
-      <Text style={ui.body}>
-        Consulta el estado de tus reportes y su seguimiento.
-      </Text>
-
-      <FilterBar
-        selectedStatuses={selectedStatus}
-        selectedCategories={selectedCategory}
-        onStatusesChange={setSelectedStatus}
-        onCategoriesChange={setSelectedCategory}
-      />
-
-      {!!error && (
-        <View>
-          <Text accessibilityRole="alert" style={styles.error}>
-            {error}
-          </Text>
-          <Text
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <View style={styles.header}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: colors.text }]}
+        >
+          Mis reportes
+        </Text>
+        <Text style={{ color: colors.secondary, fontSize: 16 }}>
+          Sigue el estado de tus solicitudes.
+        </Text>
+        <View style={styles.tools}>
+          <Pressable
             accessibilityRole="button"
-            style={styles.chipText}
-            onPress={reports.length ? loadMore : refresh}
+            onPress={() => setFiltersOpen(true)}
+            style={styles.action}
           >
-            Reintentar
+            <Text style={{ color: colors.forestDeep, fontWeight: '700' }}>
+              {count ? `Filtros (${count})` : 'Filtros'}
+            </Text>
+          </Pressable>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>
+            Actualización automática
           </Text>
         </View>
+      </View>
+      {!!error && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={refresh}
+          style={styles.action}
+        >
+          <Text style={{ color: colors.danger }}>{error} Reintentar</Text>
+        </Pressable>
       )}
-
       {loading ? (
-        <ActivityIndicator
-          size="large"
-          color={colors.primary}
-          style={styles.loader}
-        />
+        <ActivityIndicator color={colors.primary} />
       ) : (
         <FlatList
-          contentContainerStyle={{ paddingBottom: glassInset + 12 }}
           data={reports}
           keyExtractor={(item) => item.reportId}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingBottom: inset + 16,
+          }}
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
           ListFooterComponent={
@@ -83,26 +92,10 @@ export function MyReportsScreen({
               <ActivityIndicator color={colors.primary} />
             ) : undefined
           }
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                refresh();
-              }}
-              tintColor={colors.primary}
-            />
-          }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons
-                name="document-outline"
-                size={25}
-                color={colors.primary}
-              />
-              <Text style={styles.emptyText}>
-                No tienes reportes registrados con el filtro actual.
-              </Text>
-            </View>
+            <Text style={[styles.empty, { color: colors.secondary }]}>
+              No hay reportes para mostrar con estos filtros.
+            </Text>
           }
           renderItem={({ item }) => (
             <ReportCard
@@ -114,102 +107,67 @@ export function MyReportsScreen({
           )}
         />
       )}
+      <Modal
+        visible={filtersOpen}
+        animationType="slide"
+        onRequestClose={() => setFiltersOpen(false)}
+      >
+        <SafeAreaView
+          style={[styles.modal, { backgroundColor: colors.background }]}
+        >
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: colors.text }]}
+          >
+            Filtrar reportes
+          </Text>
+          <FilterBar
+            selectedStatuses={statuses}
+            selectedCategories={categories}
+            onStatusesChange={setStatuses}
+            onCategoriesChange={setCategories}
+          />
+          <Pressable
+            accessibilityRole="button"
+            style={styles.action}
+            onPress={() => {
+              setStatuses([]);
+              setCategories([]);
+            }}
+          >
+            <Text style={{ color: colors.forestDeep }}>Limpiar filtros</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            style={[styles.done, { backgroundColor: colors.brandSurface }]}
+            onPress={() => setFiltersOpen(false)}
+          >
+            <Text style={{ color: colors.onForest, fontWeight: '700' }}>
+              Ver reportes
+            </Text>
+          </Pressable>
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
-
-function makeStyles(colors: ThemeColors, ui: ThemeUI) {
-  return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-      padding: 16,
-      gap: 12,
-      width: '100%',
-      maxWidth: 690,
-      alignSelf: 'center',
-    },
-    title: ui.title,
-    filters: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-    },
-    chip: {
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-      borderWidth: 1,
-      borderRadius: 18,
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      minHeight: 42,
-      justifyContent: 'center',
-    },
-    chipActive: {
-      backgroundColor: colors.brandSurface,
-      borderColor: colors.brandSurface,
-    },
-    chipText: {
-      color: colors.secondary,
-      fontSize: 12,
-      fontWeight: '600',
-    },
-    chipTextActive: {
-      color: colors.onForest,
-    },
-    error: {
-      color: colors.danger,
-      fontSize: 13,
-    },
-    loader: {
-      marginTop: 24,
-    },
-    empty: {
-      ...ui.card,
-      alignItems: 'center',
-      padding: 24,
-      gap: 9,
-      marginTop: 6,
-    },
-    emptyText: { ...ui.body, textAlign: 'center' },
-    card: {
-      ...ui.card,
-      padding: 15,
-      marginBottom: 10,
-      gap: 6,
-    },
-    cardHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: 7,
-    },
-    cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    reportId: {
-      color: colors.muted,
-      fontSize: 12,
-      fontWeight: '600',
-    },
-    badge: {
-      color: colors.forestDeep,
-      backgroundColor: colors.greenTint,
-      paddingHorizontal: 9,
-      paddingVertical: 4,
-      borderRadius: 9,
-      fontSize: 12,
-      fontWeight: '700',
-    },
-    pendingBadge: { color: colors.amber, backgroundColor: colors.amberTint },
-    cardTitle: {
-      flex: 1,
-      color: colors.text,
-      fontSize: 16,
-      fontWeight: '700',
-    },
-    cardMeta: {
-      color: colors.secondary,
-      fontSize: 13,
-    },
-  });
-}
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { paddingHorizontal: 20, paddingTop: 16, gap: 6, paddingBottom: 8 },
+  title: { fontSize: 30, fontWeight: '700', letterSpacing: -0.7 },
+  tools: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  action: { minHeight: 44, justifyContent: 'center' },
+  empty: { paddingVertical: 24, fontSize: 16 },
+  modal: { flex: 1, padding: 20, gap: 16 },
+  done: {
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

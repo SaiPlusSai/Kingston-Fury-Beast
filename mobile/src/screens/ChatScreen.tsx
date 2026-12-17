@@ -1,198 +1,299 @@
 import React, { useState } from 'react';
-import { useGlassInset } from '../navigation/GlassInsetContext';
-import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import {
   FlatList,
   Image,
+  Modal,
   Pressable,
+  StyleSheet,
   Text,
   TextInput,
   View,
-  StyleSheet,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Client } from '../api/client';
+import { AssistantOrb } from '../components/AssistantOrb';
 import { MessageBubble } from '../components/MessageBubble';
-import { HaloButton } from '../components/HaloButton';
-import { QuickReplies } from '../components/QuickReplies';
-import { TypingIndicator } from '../components/TypingIndicator';
 import { chatMascots, mascotIds } from '../components/chatMascots';
+import { useChatConnection } from '../chat/ChatConnectionProvider';
 import { useMobileWebSocket } from '../hooks/useMobileWebSocket';
 import { useChatStore } from '../store/useChatStore';
+import { useGlassInset } from '../navigation/GlassInsetContext';
+import { useSectionGuide } from '../guidance/GuideProvider';
+import { useHaloTheme } from '../theme';
 
-export function ChatScreen({
+export function ChatScreen(props: { client?: Client; online?: boolean }) {
+  const connection = useChatConnection();
+  if (connection) return <ChatView connection={connection} />;
+  if (props.client)
+    return (
+      <StandaloneChat client={props.client} online={props.online ?? false} />
+    );
+  return null;
+}
+function StandaloneChat({
   client,
   online,
 }: {
   client: Client;
   online: boolean;
 }) {
-  const { styles, colors, ui } = useHaloStyles(makeStyles);
-  const glassInset = useGlassInset();
-
+  const connection = useMobileWebSocket(client, online);
+  return <ChatView connection={connection} />;
+}
+function ChatView({
+  connection,
+}: {
+  connection: ReturnType<typeof useMobileWebSocket>;
+}) {
+  const { colors } = useHaloTheme();
+  const inset = useGlassInset();
+  useSectionGuide('chat');
   const [input, setInput] = useState('');
-  const { state, typing, send } = useMobileWebSocket(client, online);
-  const messages = useChatStore((store) => store.messages);
-  const replies = useChatStore((store) => store.replies);
-  const mascot = useChatStore((store) => store.mascot);
-  const selectMascot = useChatStore((store) => store.selectMascot);
+  const [choosing, setChoosing] = useState(false);
+  const { state, typing, send } = connection;
+  const messages = useChatStore((s) => s.messages);
+  const replies = useChatStore((s) => s.replies);
+  const mascot = useChatStore((s) => s.mascot);
+  const select = useChatStore((s) => s.selectMascot);
   const disabled = state !== 'connected' || typing;
-
+  const welcome = messages.length === 1 && messages[0].sender === 'bot';
+  function submit(text: string) {
+    if (!disabled && text.trim() && send(text)) setInput('');
+  }
   return (
     <View
       style={[
         styles.screen,
-        glassInset > 0 && { paddingBottom: glassInset + 12 },
+        { backgroundColor: colors.background, paddingBottom: inset + 10 },
       ]}
     >
-      <View style={[ui.card, styles.assistant]}>
-        <View style={styles.avatar}>
-          <Image
-            source={chatMascots[mascot].avatar}
-            style={styles.avatarImage}
-            resizeMode="contain"
-          />
-        </View>
-        <View style={styles.assistantCopy}>
-          <Text accessibilityRole="header" style={ui.section}>
-            {chatMascots[mascot].name} · Asistente de HALO
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Elegir asistente"
+        onPress={() => setChoosing(true)}
+        style={[styles.header, { borderColor: colors.border }]}
+      >
+        <Image source={chatMascots[mascot].avatar} style={styles.avatar} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>
+            {chatMascots[mascot].name}
           </Text>
           <Text
             accessibilityLiveRegion="polite"
-            style={[styles.status, state === 'offline' && styles.offline]}
+            style={{ color: colors.secondary, fontSize: 13 }}
           >
-            {
-              {
-                connected: 'Conectado',
-                connecting: 'Conectando…',
-                offline: 'Sin conexión',
-              }[state]
-            }
+            {state === 'connected'
+              ? 'Asistente conectado'
+              : state === 'connecting'
+                ? 'Conectando…'
+                : 'Sin conexión'}
           </Text>
         </View>
-      </View>
+        <Text style={{ color: colors.forestDeep, fontWeight: '600' }}>
+          Cambiar
+        </Text>
+      </Pressable>
+      {welcome ? (
+        <View style={styles.welcome}>
+          <AssistantOrb active={typing} size={92} />
+          <Text
+            accessibilityRole="header"
+            style={[styles.welcomeTitle, { color: colors.text }]}
+          >
+            ¿En qué puedo ayudarte?
+          </Text>
+          <Text
+            style={{
+              color: colors.secondary,
+              fontSize: 16,
+              textAlign: 'center',
+            }}
+          >
+            Pregunta sobre incidentes y el estado de tus reportes.
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          inverted
+          data={messages}
+          keyExtractor={(message) => message.id}
+          renderItem={({ item }) => <MessageBubble message={item} />}
+          contentContainerStyle={{ paddingVertical: 12 }}
+          keyboardShouldPersistTaps="handled"
+        />
+      )}
+      {typing && (
+        <View style={styles.typing}>
+          <AssistantOrb active size={32} />
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ color: colors.secondary }}
+          >
+            {chatMascots[mascot].name} está escribiendo…
+          </Text>
+        </View>
+      )}
+      {!!replies.length && !typing && (
+        <View style={styles.replies}>
+          {replies.slice(0, welcome ? 3 : 2).map((reply) => (
+            <Pressable
+              key={reply}
+              accessibilityRole="button"
+              disabled={disabled}
+              onPress={() => submit(reply)}
+              style={[styles.reply, { borderColor: colors.border }]}
+            >
+              <Text style={{ color: colors.forestDeep, fontSize: 15 }}>
+                {reply}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <View
-        accessibilityLabel="Elige tu asistente"
-        accessibilityRole="radiogroup"
-        style={styles.mascots}
+        style={[
+          styles.composer,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.controlBorder,
+          },
+        ]}
       >
-        {mascotIds.map((id) => {
-          const character = chatMascots[id];
-          const selected = id === mascot;
-          return (
+        <TextInput
+          accessibilityLabel="Mensaje"
+          placeholder="Escribe tu pregunta…"
+          placeholderTextColor={colors.muted}
+          value={input}
+          onChangeText={setInput}
+          maxLength={1000}
+          multiline
+          style={[styles.input, { color: colors.text }]}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Enviar mensaje"
+          disabled={disabled || !input.trim()}
+          onPress={() => submit(input)}
+          style={[
+            styles.send,
+            { backgroundColor: colors.brandSurface },
+            (disabled || !input.trim()) && { opacity: 0.5 },
+          ]}
+        >
+          <Ionicons name="arrow-up" size={22} color={colors.onForest} />
+        </Pressable>
+      </View>
+      <Modal
+        visible={choosing}
+        animationType="slide"
+        onRequestClose={() => setChoosing(false)}
+      >
+        <SafeAreaView
+          style={{
+            flex: 1,
+            padding: 20,
+            gap: 12,
+            backgroundColor: colors.background,
+          }}
+        >
+          <Text
+            accessibilityRole="header"
+            style={[styles.welcomeTitle, { color: colors.text }]}
+          >
+            Elegir asistente
+          </Text>
+          {mascotIds.map((id) => (
             <Pressable
               key={id}
               accessibilityRole="radio"
-              accessibilityLabel={character.name}
-              accessibilityState={{ checked: selected, disabled: typing }}
-              onPress={() => selectMascot(id)}
+              accessibilityLabel={chatMascots[id].name}
+              accessibilityState={{ checked: id === mascot, disabled: typing }}
               disabled={typing}
-              style={[styles.mascotOption, selected && styles.mascotSelected]}
+              onPress={() => {
+                select(id);
+                setChoosing(false);
+              }}
+              style={[styles.header, { borderColor: colors.border }]}
             >
-              <Image
-                source={character.avatar}
-                style={styles.optionImage}
-                resizeMode="contain"
-              />
-              <View style={styles.optionCopy}>
-                <Text style={styles.optionName}>{character.name}</Text>
-                <Text style={styles.optionAnimal}>{character.animal}</Text>
-              </View>
+              <Image source={chatMascots[id].avatar} style={styles.avatar} />
+              <Text style={{ color: colors.text, fontSize: 17 }}>
+                {chatMascots[id].name}
+                {id === mascot ? ' · Seleccionado' : ''}
+              </Text>
             </Pressable>
-          );
-        })}
-      </View>
-      <FlatList
-        inverted
-        data={messages}
-        keyExtractor={(message) => message.id}
-        renderItem={({ item }) => <MessageBubble message={item} />}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.messages}
-      />
-      {typing && <TypingIndicator name={chatMascots[mascot].name} />}
-      <QuickReplies replies={replies} disabled={disabled} onReply={send} />
-      <View style={styles.actions}>
-        <TextInput
-          accessibilityLabel="Mensaje"
-          placeholder="Escribe un mensaje"
-          placeholderTextColor={colors.muted}
-          maxLength={1000}
-          style={styles.input}
-          value={input}
-          onChangeText={setInput}
-          onSubmitEditing={() => {
-            if (send(input)) setInput('');
-          }}
-        />
-        <HaloButton
-          title="Enviar"
-          icon="send-outline"
-          disabled={disabled || !input.trim()}
-          onPress={() => {
-            if (send(input)) setInput('');
-          }}
-        />
-      </View>
+          ))}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setChoosing(false)}
+            style={styles.reply}
+          >
+            <Text style={{ color: colors.forestDeep }}>Cerrar</Text>
+          </Pressable>
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
-
-function makeStyles(colors: ThemeColors, ui: ThemeUI) {
-  return StyleSheet.create({
-    screen: {
-      flex: 1,
-      gap: 10,
-      padding: 14,
-      width: '100%',
-      maxWidth: 720,
-      alignSelf: 'center',
-    },
-    assistant: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      padding: 12,
-      gap: 10,
-    },
-    assistantCopy: { flex: 1 },
-    avatar: {
-      width: 45,
-      height: 45,
-      borderRadius: 14,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.greenTint,
-    },
-    status: { color: colors.forest, fontSize: 13, fontWeight: '600' },
-    avatarImage: { width: 40, height: 40 },
-    mascots: { flexDirection: 'row', gap: 8 },
-    mascotOption: {
-      flex: 1,
-      minWidth: 0,
-      minHeight: 48,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      padding: 6,
-      borderRadius: 13,
-      borderWidth: 1,
-      borderColor: colors.controlBorder,
-      backgroundColor: colors.surface,
-    },
-    mascotSelected: {
-      borderColor: colors.forest,
-      backgroundColor: colors.greenTint,
-    },
-    optionImage: { width: 32, height: 32 },
-    optionCopy: { flex: 1 },
-    optionName: { color: colors.forestDeep, fontWeight: '700', fontSize: 14 },
-    optionAnimal: { color: colors.secondary, fontSize: 12 },
-    offline: { color: colors.amber },
-    messages: { paddingVertical: 5, gap: 5 },
-    actions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-    input: {
-      flex: 1,
-      minWidth: 0,
-      ...ui.input,
-    },
-  });
-}
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    paddingHorizontal: 20,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    minHeight: 58,
+  },
+  avatar: { width: 40, height: 40, borderRadius: 20 },
+  welcome: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 16,
+  },
+  welcomeTitle: {
+    fontSize: 27,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    textAlign: 'center',
+  },
+  replies: { gap: 2, marginBottom: 8 },
+  reply: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderBottomWidth: 1,
+    paddingHorizontal: 4,
+  },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 6,
+    paddingLeft: 15,
+    gap: 8,
+  },
+  input: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 120,
+    fontSize: 16,
+    paddingVertical: 8,
+  },
+  send: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  typing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});

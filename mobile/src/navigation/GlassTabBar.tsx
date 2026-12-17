@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
@@ -7,6 +7,7 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
+  PanResponder,
   Pressable,
   StyleSheet,
   Text,
@@ -41,6 +42,16 @@ export const glassTabs: Record<
   },
   Profile: { label: 'Perfil', active: 'person', idle: 'person-outline' },
 };
+
+export function tabPosition(
+  index: number,
+  dx: number,
+  width: number,
+  count: number
+) {
+  if (width <= 0 || count <= 0) return index;
+  return Math.max(0, Math.min(count - 1, index + dx / width));
+}
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(true);
@@ -149,6 +160,49 @@ export function GlassTabBar({
     return () => animation.stop();
   }, [state.index, reduced, position]);
   const itemWidth = Math.max(0, (barWidth - 12) / state.routes.length);
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+          itemWidth > 0 &&
+          Math.abs(gesture.dx) > 10 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy),
+        onPanResponderGrant: () => position.stopAnimation(),
+        onPanResponderMove: (_event, gesture) => {
+          position.setValue(
+            tabPosition(state.index, gesture.dx, itemWidth, state.routes.length)
+          );
+        },
+        onPanResponderRelease: (_event, gesture) => {
+          const index = Math.round(
+            tabPosition(state.index, gesture.dx, itemWidth, state.routes.length)
+          );
+          const route = state.routes[index];
+          const event = navigation.emit({
+            type: 'tabPress',
+            target: route.key,
+            canPreventDefault: true,
+          });
+          if (index !== state.index && !event.defaultPrevented) {
+            navigation.navigate(route.name, route.params);
+          } else {
+            Animated.timing(position, {
+              toValue: state.index,
+              duration: reduced ? 0 : 180,
+              useNativeDriver: true,
+            }).start();
+          }
+        },
+        onPanResponderTerminate: () => {
+          Animated.timing(position, {
+            toValue: state.index,
+            duration: reduced ? 0 : 180,
+            useNativeDriver: true,
+          }).start();
+        },
+      }),
+    [itemWidth, navigation, position, reduced, state.index, state.routes]
+  );
   const tint = dark ? 'dark' : 'light';
   return (
     <View pointerEvents="box-none" style={[styles.position, { bottom: 0 }]}>
@@ -164,6 +218,7 @@ export function GlassTabBar({
         }}
       />
       <View
+        {...pan.panHandlers}
         style={[
           styles.shadow,
           {

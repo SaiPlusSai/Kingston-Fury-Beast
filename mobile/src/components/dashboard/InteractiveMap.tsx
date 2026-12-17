@@ -9,11 +9,16 @@ import { categoryFor, formatDistance } from './incidentPresentation';
 type Props = {
   location: UserLocation;
   incidents: NearbyIncident[];
+  expanded?: boolean;
 };
 
 const initialDelta = 0.11;
 
-export function InteractiveMap({ location, incidents }: Props) {
+export function InteractiveMap({
+  location,
+  incidents,
+  expanded = false,
+}: Props) {
   const { styles } = useHaloStyles(makeStyles);
 
   const map = useRef<MapView>(null);
@@ -38,7 +43,12 @@ export function InteractiveMap({ location, incidents }: Props) {
   }
 
   return (
-    <View style={styles.frame}>
+    <View
+      style={[
+        styles.frame,
+        expanded && { flex: 1, height: undefined, borderRadius: 0 },
+      ]}
+    >
       <MapView
         ref={map}
         userInterfaceStyle="light"
@@ -75,7 +85,7 @@ export function InteractiveMap({ location, incidents }: Props) {
                 coordinate={center}
                 pinColor={color}
                 title={first.title}
-                description={`${label} · ${formatDistance(first.distanceKm)}`}
+                description={`${label} Â· ${formatDistance(first.distanceKm)}`}
               />
             );
           }

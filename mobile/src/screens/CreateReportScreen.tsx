@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
+import { useSectionGuide } from '../guidance/GuideProvider';
 import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useUserLocation } from '../hooks/useUserLocation';
@@ -43,6 +44,8 @@ function ReportForm({
 }) {
   const { styles, colors, ui } = useHaloStyles(makeStyles);
   const glassInset = useGlassInset();
+  useSectionGuide('create');
+  const [coordinatesOpen, setCoordinatesOpen] = useState(false);
 
   const online = useNetworkStatus();
   const { pending, progress, feedback, reportId, sending, run } =
@@ -151,27 +154,20 @@ function ReportForm({
       ]}
     >
       <Text accessibilityRole="header" style={ui.title}>
-        Nuevo reporte
+        Crear reporte
       </Text>
-      <Text
-        accessibilityLiveRegion="polite"
-        style={[styles.connection, !online && styles.offline]}
-      >
-        {online
-          ? 'Con conexión'
-          : 'Sin conexión. Puedes guardar el reporte y reintentar el envío cuando vuelva la red.'}
+      <Text style={styles.text}>
+        Describe el incidente y señala dónde ocurrió.
       </Text>
-      <View style={[ui.card, styles.formCard]}>
-        <View style={styles.heading}>
-          <Ionicons
-            name="document-text-outline"
-            color={colors.primary}
-            size={20}
-          />
-          <Text accessibilityRole="header" style={ui.section}>
-            Detalles del incidente
-          </Text>
-        </View>
+      {!online && (
+        <Text accessibilityLiveRegion="polite" style={styles.offline}>
+          Sin conexión. Puedes guardar el reporte para enviarlo después.
+        </Text>
+      )}
+      <View style={styles.formCard}>
+        <Text accessibilityRole="header" style={ui.section}>
+          1. Detalles
+        </Text>
         <Text style={styles.section}>Título</Text>
         <TextInput
           accessibilityLabel="Título"
@@ -214,13 +210,10 @@ function ReportForm({
           error={categoryError ? 'Selecciona una categoría.' : undefined}
         />
       </View>
-      <View style={[ui.card, styles.formCard]}>
-        <View style={styles.heading}>
-          <Ionicons name="location-outline" color={colors.primary} size={21} />
-          <Text accessibilityRole="header" style={ui.section}>
-            Ubicación del incidente
-          </Text>
-        </View>
+      <View style={styles.formCard}>
+        <Text accessibilityRole="header" style={ui.section}>
+          2. Ubicación
+        </Text>
         <LocationPicker
           disabled={busy}
           value={validCoordinates ? { latitude, longitude } : undefined}
@@ -231,7 +224,7 @@ function ReportForm({
         />
         <HaloButton
           title={gps.loading ? 'Buscando ubicación…' : 'Usar mi ubicación'}
-          icon="locate-outline"
+
           secondary
           disabled={gps.loading || busy}
           onPress={() => {
@@ -248,30 +241,44 @@ function ReportForm({
             {gps.error}
           </Text>
         )}
-        <View style={styles.row}>
-          <TextInput
-            accessibilityLabel="Latitud"
-            placeholder="Latitud"
-            placeholderTextColor={colors.muted}
-            value={latitudeText}
-            onChangeText={setLat}
-            style={[styles.input, styles.coordinate]}
-            keyboardType="numbers-and-punctuation"
-            editable={!busy}
-          />
-          <TextInput
-            accessibilityLabel="Longitud"
-            placeholder="Longitud"
-            placeholderTextColor={colors.muted}
-            value={longitudeText}
-            onChangeText={setLon}
-            style={[styles.input, styles.coordinate]}
-            keyboardType="numbers-and-punctuation"
-            editable={!busy}
-          />
-        </View>
+        <Text
+          accessibilityRole="button"
+          style={styles.text}
+          onPress={() => setCoordinatesOpen(!coordinatesOpen)}
+        >
+          {coordinatesOpen
+            ? 'Ocultar coordenadas'
+            : 'Introducir coordenadas manualmente'}
+        </Text>
+        {coordinatesOpen && (
+          <View style={styles.row}>
+            <TextInput
+              accessibilityLabel="Latitud"
+              placeholder="Latitud"
+              placeholderTextColor={colors.muted}
+              value={latitudeText}
+              onChangeText={setLat}
+              style={[styles.input, styles.coordinate]}
+              keyboardType="numbers-and-punctuation"
+              editable={!busy}
+            />
+            <TextInput
+              accessibilityLabel="Longitud"
+              placeholder="Longitud"
+              placeholderTextColor={colors.muted}
+              value={longitudeText}
+              onChangeText={setLon}
+              style={[styles.input, styles.coordinate]}
+              keyboardType="numbers-and-punctuation"
+              editable={!busy}
+            />
+          </View>
+        )}
       </View>
-      <View style={[ui.card, styles.formCard]}>
+      <View style={styles.formCard}>
+        <Text accessibilityRole="header" style={ui.section}>
+          3. Evidencia opcional
+        </Text>
         <EvidenceAttachments
           photos={photos}
           busy={busy}
@@ -288,7 +295,6 @@ function ReportForm({
         />
       </View>
       <HaloButton
-        icon={online ? 'paper-plane-outline' : 'save-outline'}
         busy={busy || sending}
         title={
           busy
@@ -356,7 +362,12 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       fontSize: 13,
     },
     offline: { color: colors.amber, backgroundColor: colors.amberTint },
-    formCard: { gap: 10, padding: 15 },
+    formCard: {
+      gap: 12,
+      paddingVertical: 14,
+      borderTopWidth: 1,
+      borderColor: colors.border,
+    },
     heading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     section: { color: colors.text, fontWeight: '700', fontSize: 14 },
     input: ui.input,

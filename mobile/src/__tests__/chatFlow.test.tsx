@@ -117,7 +117,7 @@ test('authenticates, handles quick replies and heartbeat, and retains history af
     const second = MockSocket.instances[1];
     act(() => second.open());
     expect(screen.getByText('Opciones disponibles')).toBeTruthy();
-    expect(screen.getByText('Conectado')).toBeTruthy();
+    expect(screen.getByText('Asistente conectado')).toBeTruthy();
     unmount();
   } finally {
     globalThis.WebSocket = originalSocket;
@@ -131,14 +131,15 @@ test('switches between Kuntur and Zeo while keeping prior replies attributed to 
   const client = { token: () => '', refresh: async () => '' };
   const { unmount } = render(<ChatScreen client={client} online={false} />);
   try {
-    expect(screen.getByText(/Soy Kuntur/)).toBeTruthy();
+    expect(screen.getByText('¿En qué puedo ayudarte?')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Elegir asistente' }));
     fireEvent.press(screen.getByRole('radio', { name: 'Zeo' }));
-    expect(screen.getByText(/Soy Zeo/)).toBeTruthy();
-    expect(screen.queryByText(/Soy Kuntur/)).toBeNull();
+    expect(screen.getByText('Zeo')).toBeTruthy();
 
     act(() => useChatStore.getState().append('Consulta recibida.', 'bot'));
+    fireEvent.press(screen.getByRole('button', { name: 'Elegir asistente' }));
     fireEvent.press(screen.getByRole('radio', { name: 'Kuntur' }));
-    expect(screen.getByText(/Soy Kuntur/)).toBeTruthy();
+    expect(useChatStore.getState().mascot).toBe('kuntur');
     expect(screen.getByText('Consulta recibida.')).toBeTruthy();
     expect(
       useChatStore
