@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { colors, ui } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import {
   FlatList,
   Image,
@@ -25,6 +25,8 @@ export function ChatScreen({
   client: Client;
   online: boolean;
 }) {
+  const { styles, colors, ui } = useHaloStyles(makeStyles);
+
   const [input, setInput] = useState('');
   const { state, typing, send } = useMobileWebSocket(client, online);
   const messages = useChatStore((store) => store.messages);
@@ -128,60 +130,62 @@ export function ChatScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    gap: 10,
-    padding: 14,
-    width: '100%',
-    maxWidth: 720,
-    alignSelf: 'center',
-  },
-  assistant: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    gap: 10,
-  },
-  assistantCopy: { flex: 1 },
-  avatar: {
-    width: 45,
-    height: 45,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.greenTint,
-  },
-  status: { color: colors.forest, fontSize: 13, fontWeight: '600' },
-  avatarImage: { width: 40, height: 40 },
-  mascots: { flexDirection: 'row', gap: 8 },
-  mascotOption: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    padding: 6,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.controlBorder,
-    backgroundColor: colors.surface,
-  },
-  mascotSelected: {
-    borderColor: colors.forest,
-    backgroundColor: colors.greenTint,
-  },
-  optionImage: { width: 32, height: 32 },
-  optionCopy: { flex: 1 },
-  optionName: { color: colors.forestDeep, fontWeight: '700', fontSize: 14 },
-  optionAnimal: { color: colors.secondary, fontSize: 12 },
-  offline: { color: colors.amber },
-  messages: { paddingVertical: 5, gap: 5 },
-  actions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: {
-    flex: 1,
-    minWidth: 0,
-    ...ui.input,
-  },
-});
+function makeStyles(colors: ThemeColors, ui: ThemeUI) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      gap: 10,
+      padding: 14,
+      width: '100%',
+      maxWidth: 720,
+      alignSelf: 'center',
+    },
+    assistant: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 12,
+      gap: 10,
+    },
+    assistantCopy: { flex: 1 },
+    avatar: {
+      width: 45,
+      height: 45,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.greenTint,
+    },
+    status: { color: colors.forest, fontSize: 13, fontWeight: '600' },
+    avatarImage: { width: 40, height: 40 },
+    mascots: { flexDirection: 'row', gap: 8 },
+    mascotOption: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      padding: 6,
+      borderRadius: 13,
+      borderWidth: 1,
+      borderColor: colors.controlBorder,
+      backgroundColor: colors.surface,
+    },
+    mascotSelected: {
+      borderColor: colors.forest,
+      backgroundColor: colors.greenTint,
+    },
+    optionImage: { width: 32, height: 32 },
+    optionCopy: { flex: 1 },
+    optionName: { color: colors.forestDeep, fontWeight: '700', fontSize: 14 },
+    optionAnimal: { color: colors.secondary, fontSize: 12 },
+    offline: { color: colors.amber },
+    messages: { paddingVertical: 5, gap: 5 },
+    actions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+    input: {
+      flex: 1,
+      minWidth: 0,
+      ...ui.input,
+    },
+  });
+}

@@ -11,12 +11,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { register } from '../api/client';
 import { HaloButton } from '../components/HaloButton';
-import { colors, ui } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import type { AuthStackParamList } from '../types/navigation';
 
 export function RegisterScreen({
   navigation,
 }: NativeStackScreenProps<AuthStackParamList, 'Register'>) {
+  const { styles, ui } = useHaloStyles(makeStyles);
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -123,9 +125,11 @@ export function RegisterScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, gap: 14 },
-  error: { color: colors.danger },
-  link: { color: colors.forest, fontWeight: '700', paddingVertical: 12 },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: { padding: 20, gap: 14 },
+    error: { color: colors.danger },
+    link: { color: colors.forest, fontWeight: '700', paddingVertical: 12 },
+  });
+}

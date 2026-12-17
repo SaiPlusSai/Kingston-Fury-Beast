@@ -1,9 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import { STATUS_LABELS, type ReportActivity } from '../types/report';
 
 export function ActivityTimeline({ events }: { events: ReportActivity[] }) {
+  const { styles } = useHaloStyles(makeStyles);
+
   return (
     <View style={styles.list}>
       {[...events]
@@ -32,17 +34,19 @@ export function ActivityTimeline({ events }: { events: ReportActivity[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  list: { gap: 12 },
-  row: { flexDirection: 'row', gap: 10 },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.forest,
-    marginTop: 5,
-  },
-  copy: { flex: 1, gap: 3 },
-  label: { color: colors.text, fontWeight: '700' },
-  date: { color: colors.muted, fontSize: 12 },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    list: { gap: 12 },
+    row: { flexDirection: 'row', gap: 10 },
+    dot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: colors.forest,
+      marginTop: 5,
+    },
+    copy: { flex: 1, gap: 3 },
+    label: { color: colors.text, fontWeight: '700' },
+    date: { color: colors.muted, fontSize: 12 },
+  });
+}

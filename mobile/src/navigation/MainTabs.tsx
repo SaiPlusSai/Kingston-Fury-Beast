@@ -10,7 +10,7 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { useAuthStore } from '../store/useAuthStore';
 import type { MainTabParamList } from '../types/navigation';
-import { colors } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import { MyReportsStack } from './MyReportsStack';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -64,6 +64,8 @@ function ChatTabScreen() {
 }
 
 export function MainTabs() {
+  const { styles, colors } = useHaloStyles(makeStyles);
+
   return (
     <Tab.Navigator
       initialRouteName="Home"
@@ -130,39 +132,45 @@ export function MainTabs() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  mark: {
-    height: 31,
-    width: 31,
-    borderRadius: 9,
-    backgroundColor: colors.forest,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  wordmark: {
-    color: colors.forestDeep,
-    fontSize: 21,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-  },
-  headerTitle: {
-    color: colors.secondary,
-    fontSize: 13,
-    fontWeight: '600',
-    borderLeftWidth: 1,
-    borderColor: colors.border,
-    paddingLeft: 9,
-  },
-  tabBar: { backgroundColor: colors.forest, borderTopWidth: 0, minHeight: 62 },
-  tabLabel: { fontSize: 11, fontWeight: '700' },
-  tabIcon: {
-    width: 43,
-    minHeight: 27,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  activeIcon: { backgroundColor: colors.forestDeep },
-  reportIcon: { backgroundColor: colors.accent },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    mark: {
+      height: 31,
+      width: 31,
+      borderRadius: 9,
+      backgroundColor: colors.forest,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    wordmark: {
+      color: colors.forestDeep,
+      fontSize: 21,
+      fontWeight: '800',
+      letterSpacing: -0.6,
+    },
+    headerTitle: {
+      color: colors.secondary,
+      fontSize: 13,
+      fontWeight: '600',
+      borderLeftWidth: 1,
+      borderColor: colors.border,
+      paddingLeft: 9,
+    },
+    tabBar: {
+      backgroundColor: colors.forest,
+      borderTopWidth: 0,
+      minHeight: 62,
+    },
+    tabLabel: { fontSize: 11, fontWeight: '700' },
+    tabIcon: {
+      width: 43,
+      minHeight: 27,
+      borderRadius: 11,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    activeIcon: { backgroundColor: colors.forestDeep },
+    reportIcon: { backgroundColor: colors.accent },
+  });
+}

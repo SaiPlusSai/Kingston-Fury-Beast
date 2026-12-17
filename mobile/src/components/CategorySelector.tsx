@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import { categories, type ReportInput } from '../services/offlineSyncService';
 
 type Props = {
@@ -10,6 +10,8 @@ type Props = {
 };
 
 export function CategorySelector({ value, disabled, error, onChange }: Props) {
+  const { styles } = useHaloStyles(makeStyles);
+
   return (
     <View style={styles.group}>
       <Text style={styles.label}>Categoría</Text>
@@ -40,18 +42,20 @@ export function CategorySelector({ value, disabled, error, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  group: { gap: 8 },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: {
-    backgroundColor: colors.surface,
-    borderColor: colors.controlBorder,
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-  },
-  selected: { backgroundColor: colors.greenTint, borderColor: colors.forest },
-  invalid: { borderColor: colors.danger },
-  label: { color: colors.text, fontWeight: '700' },
-  error: { color: colors.danger },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    group: { gap: 8 },
+    options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    option: {
+      backgroundColor: colors.surface,
+      borderColor: colors.controlBorder,
+      borderWidth: 1,
+      borderRadius: 8,
+      padding: 12,
+    },
+    selected: { backgroundColor: colors.greenTint, borderColor: colors.forest },
+    invalid: { borderColor: colors.danger },
+    label: { color: colors.text, fontWeight: '700' },
+    error: { color: colors.danger },
+  });
+}

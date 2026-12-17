@@ -1,8 +1,10 @@
 import React from 'react';
-import { colors } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 export function TypingIndicator({ name }: { name: string }) {
+  const { styles } = useHaloStyles(makeStyles);
+
   return (
     <View style={styles.row} accessibilityLiveRegion="polite">
       <ActivityIndicator />
@@ -11,7 +13,9 @@ export function TypingIndicator({ name }: { name: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  text: { color: colors.secondary },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    text: { color: colors.secondary },
+  });
+}

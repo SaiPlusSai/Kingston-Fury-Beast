@@ -245,8 +245,12 @@ class AuthService {
     const user = await userRepository.findById(userId);
     if (!user) throw new NotFoundError('User not found');
     
-    const isValid = await comparePassword(currentPassword, user.password);
-    if (!isValid) throw new UnauthorizedError('Current password is incorrect');
+    if (awsInfrastructure.cognito.useCognito) {
+      await cognitoService.changePassword({ email: user.email, currentPassword, newPassword });
+    } else {
+      const isValid = await comparePassword(currentPassword, user.password);
+      if (!isValid) throw new UnauthorizedError('Current password is incorrect');
+    }
     
     const hashedPassword = await hashPassword(newPassword);
     await userRepository.update(userId, { password: hashedPassword });

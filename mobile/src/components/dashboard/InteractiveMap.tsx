@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker, type Region } from 'react-native-maps';
 import type { NearbyIncident } from '../../api/dashboard';
 import type { UserLocation } from '../../hooks/useUserLocation';
-import { colors } from '../../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../../theme';
 import { categoryFor, formatDistance } from './incidentPresentation';
 
 type Props = {
@@ -14,6 +14,8 @@ type Props = {
 const initialDelta = 0.11;
 
 export function InteractiveMap({ location, incidents }: Props) {
+  const { styles } = useHaloStyles(makeStyles);
+
   const map = useRef<MapView>(null);
   const [delta, setDelta] = useState(initialDelta);
   const groups = useMemo(() => {
@@ -106,20 +108,22 @@ export function InteractiveMap({ location, incidents }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  frame: {
-    height: 320,
-    backgroundColor: colors.inset,
-    borderRadius: 15,
-    overflow: 'hidden',
-  },
-  cluster: {
-    borderRadius: 18,
-    padding: 6,
-    minWidth: 31,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-  },
-  clusterText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    frame: {
+      height: 320,
+      backgroundColor: colors.inset,
+      borderRadius: 15,
+      overflow: 'hidden',
+    },
+    cluster: {
+      borderRadius: 18,
+      padding: 6,
+      minWidth: 31,
+      alignItems: 'center',
+      borderWidth: 2,
+      borderColor: '#FFFFFF',
+    },
+    clusterText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+  });
+}

@@ -14,13 +14,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { login } from '../api/client';
 import { HaloButton } from '../components/HaloButton';
 import { useAuthStore } from '../store/useAuthStore';
-import { colors, ui } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../types/navigation';
 
 export function LoginScreen({
   navigation,
 }: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
+  const { styles, colors, ui } = useHaloStyles(makeStyles);
+
   const notice = useAuthStore((state) => state.message);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -171,106 +173,108 @@ export function LoginScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  registerLink: {
-    color: colors.forest,
-    textAlign: 'center',
-    fontWeight: '700',
-    paddingVertical: 8,
-  },
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignSelf: 'center',
-    width: '100%',
-    maxWidth: 540,
-    padding: 18,
-    gap: 14,
-  },
-  hero: {
-    backgroundColor: colors.forestDeep,
-    padding: 23,
-    borderRadius: 24,
-    overflow: 'hidden',
-    gap: 12,
-  },
-  ring: {
-    position: 'absolute',
-    width: 216,
-    height: 216,
-    borderRadius: 108,
-    borderWidth: 1,
-    borderColor: '#FFFFFF28',
-    top: -106,
-    right: -55,
-  },
-  innerRing: {
-    position: 'absolute',
-    width: 176,
-    height: 176,
-    borderRadius: 88,
-    borderWidth: 1,
-    borderColor: '#D6A66366',
-    top: -86,
-    right: -35,
-  },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  mark: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: colors.forest,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  wordmark: {
-    color: colors.surface,
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-  heroTitle: {
-    color: colors.surface,
-    fontSize: 32,
-    lineHeight: 37,
-    fontWeight: '800',
-    letterSpacing: -1,
-  },
-  accent: { color: colors.accent },
-  heroBody: { color: colors.onForest, fontSize: 14, lineHeight: 21 },
-  form: { padding: 20, gap: 17 },
-  field: { gap: 6 },
-  label: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  inputRow: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    paddingLeft: 12,
-    paddingRight: 4,
-    borderRadius: 12,
-    borderColor: colors.controlBorder,
-    borderWidth: 1,
-    backgroundColor: colors.background,
-  },
-  input: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 48,
-    color: colors.text,
-    fontSize: 15,
-  },
-  passwordToggle: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  error: {
-    color: colors.danger,
-    backgroundColor: colors.dangerTint,
-    borderRadius: 10,
-    padding: 10,
-  },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    registerLink: {
+      color: colors.forest,
+      textAlign: 'center',
+      fontWeight: '700',
+      paddingVertical: 8,
+    },
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      alignSelf: 'center',
+      width: '100%',
+      maxWidth: 540,
+      padding: 18,
+      gap: 14,
+    },
+    hero: {
+      backgroundColor: colors.forestDeep,
+      padding: 23,
+      borderRadius: 24,
+      overflow: 'hidden',
+      gap: 12,
+    },
+    ring: {
+      position: 'absolute',
+      width: 216,
+      height: 216,
+      borderRadius: 108,
+      borderWidth: 1,
+      borderColor: '#FFFFFF28',
+      top: -106,
+      right: -55,
+    },
+    innerRing: {
+      position: 'absolute',
+      width: 176,
+      height: 176,
+      borderRadius: 88,
+      borderWidth: 1,
+      borderColor: '#D6A66366',
+      top: -86,
+      right: -35,
+    },
+    brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    mark: {
+      width: 42,
+      height: 42,
+      borderRadius: 13,
+      backgroundColor: colors.forest,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    wordmark: {
+      color: colors.surface,
+      fontSize: 22,
+      fontWeight: '800',
+      letterSpacing: -0.5,
+    },
+    heroTitle: {
+      color: colors.surface,
+      fontSize: 32,
+      lineHeight: 37,
+      fontWeight: '800',
+      letterSpacing: -1,
+    },
+    accent: { color: colors.accent },
+    heroBody: { color: colors.onForest, fontSize: 14, lineHeight: 21 },
+    form: { padding: 20, gap: 17 },
+    field: { gap: 6 },
+    label: { color: colors.text, fontSize: 14, fontWeight: '700' },
+    inputRow: {
+      minHeight: 52,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      paddingLeft: 12,
+      paddingRight: 4,
+      borderRadius: 12,
+      borderColor: colors.controlBorder,
+      borderWidth: 1,
+      backgroundColor: colors.background,
+    },
+    input: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 48,
+      color: colors.text,
+      fontSize: 15,
+    },
+    passwordToggle: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    error: {
+      color: colors.danger,
+      backgroundColor: colors.dangerTint,
+      borderRadius: 10,
+      padding: 10,
+    },
+  });
+}

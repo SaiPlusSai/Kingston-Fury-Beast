@@ -22,6 +22,17 @@ jest.mock('@react-navigation/bottom-tabs', () => ({
   createBottomTabNavigator: () => ({ Navigator: 'Tabs', Screen: 'Screen' }),
 }));
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('../src/theme', () => {
+  const actual = jest.requireActual('../src/theme');
+  return {
+    ...actual,
+    useHaloTheme: () => ({ colors: actual.colors, ui: actual.ui, mode: 'light' }),
+    useHaloStyles: (makeStyles) => ({
+      colors: actual.colors, ui: actual.ui, mode: 'light',
+      styles: makeStyles(actual.colors, actual.ui),
+    }),
+  };
+});
 jest.mock('../src/store/useAuthStore', () => ({ useAuthStore: jest.fn() }));
 jest.mock('../src/api/client', () => ({ api: { get: jest.fn() } }));
 jest.mock('../src/hooks/useNetworkStatus', () => ({
