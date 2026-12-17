@@ -67,6 +67,7 @@ provider:
         - Effect: Allow
           Action:
             - dynamodb:GetItem
+            - dynamodb:BatchGetItem
             - dynamodb:PutItem
             - dynamodb:ConditionCheckItem
             - dynamodb:UpdateItem

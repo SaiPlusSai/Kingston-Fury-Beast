@@ -42,12 +42,10 @@ const getInitialGreeting = (mascot = 'kuntur', role = 'citizen', userName = '') 
 
 export default function ChatWidget() {
   const { user } = useAuth();
+  return user ? <AuthenticatedChatWidget key={user.userId} user={user} /> : null;
+}
 
-  // El chatbot y la mascota NO aparecen si el usuario no ha iniciado sesión (ej: landing page)
-  if (!user) {
-    return null;
-  }
-
+function AuthenticatedChatWidget({ user }) {
   const userRole = user?.role || 'citizen';
   const userName = user?.name || '';
 

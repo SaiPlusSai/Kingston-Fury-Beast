@@ -81,28 +81,65 @@ test('web REST protects, assigns, audits and tracks a confidential case in Dynam
 
   const payload = {
     requestId: randomUUID(),
-    relationship: 'self',
-    description: 'Relato ficticio para la prueba de integración.',
+    title: 'Reporte ficticio en una parada',
+    category: 'psychological',
+    description: 'Descripción ficticia para comprobar el flujo privado.',
+    relationship: 'other',
+    reference: 'Parada de prueba',
     contact: { channel: 'email', destination: 'demo@example.invalid', safeTime: 'Por la mañana' },
+    location: { latitude: -16.5, longitude: -68.15, source: 'device', accuracy: 12 },
     acknowledged: true,
   };
   const submit = (body) => call('', { method: 'POST', access: citizen, body });
   assert.equal((await submit({ ...payload, acknowledged: false })).status, 422);
+  for (const invalid of [
+    { title: '  ' },
+    { description: 'breve' },
+    { category: 'invalid' },
+    { relationship: 'invalid' },
+    { contact: { channel: 'email', destination: 'invalid' } },
+  ])
+    assert.equal((await submit({ ...payload, ...invalid })).status, 422);
   assert.equal(
-    (await submit({ ...payload, contact: { channel: 'email', destination: 'demo' } })).status,
+    (await submit({ ...payload, location: { latitude: 91, longitude: -68, accuracy: 12 } })).status,
     422,
   );
+  for (const location of [
+    undefined,
+    null,
+    { latitude: '-16', longitude: -68, source: 'device', accuracy: 12 },
+    { latitude: -16, longitude: 181, source: 'map' },
+    { latitude: -16, longitude: -68, source: 'device', accuracy: 0 },
+    { latitude: -16, longitude: -68, source: 'device' },
+    { latitude: -16, longitude: -68, source: 'map', accuracy: 12 },
+  ]) {
+    assert.equal((await submit({ ...payload, location })).status, 422);
+  }
   const [first, retry] = await Promise.all([submit(payload), submit(payload)]);
   assert.equal(first.status, 201);
   assert.deepEqual(retry, first);
-  assert.equal((await submit({ ...payload, municipality: 'Lugar ficticio' })).status, 409);
+  assert.equal(
+    (await submit({ ...payload, location: { ...payload.location, accuracy: 15 } })).status,
+    409,
+  );
   const { folio } = first.data;
 
   const getStatus = (access) => call('/status', { method: 'POST', access, body: { folio } });
   assert.deepEqual(await getStatus(citizen), { status: 200, data: first.data });
   assert.equal((await getStatus(token('other', 'citizen'))).status, 404);
   const queue = (await call('/cases', { access: reviewer1 })).data;
-  assert.deepEqual(queue.items, [{ ...first.data, assignment: 'available' }]);
+  assert.deepEqual(queue.items, [
+    {
+      ...first.data,
+      assignment: 'available',
+      location: payload.location,
+      title: payload.title,
+      category: payload.category,
+      priority: 'unassessed',
+    },
+  ]);
+  assert.equal(first.data.location, undefined);
+  assert.equal(first.data.description, undefined);
   assert.equal((await call('/cases/' + folio, { access: reviewer1 })).status, 404);
 
   const update = (access, action, confirmed) =>
@@ -118,9 +155,47 @@ test('web REST protects, assigns, audits and tracks a confidential case in Dynam
   assert.equal((await call('/cases/' + folio, { access: other })).status, 404);
   assert.equal((await update(other, 'close')).status, 404);
   const detail = (await call('/cases/' + folio, { access: winner })).data;
-  assert.equal(detail.description, payload.description);
-  assert.deepEqual(detail.contact, payload.contact);
+  assert.deepEqual(detail.location, payload.location);
+  for (const field of [
+    'title',
+    'category',
+    'description',
+    'relationship',
+    'reference',
+    'contact',
+  ]) {
+    assert.deepEqual(detail[field], payload[field]);
+  }
   assert.equal(detail.ownerId, undefined);
+  const review = {
+    revision: detail.revision,
+    priority: 'urgent',
+    nextAction: 'Valorar contacto seguro según protocolo',
+    followUpDate: '2026-12-18',
+    note: 'Nota ficticia de revisión.',
+  };
+  const saveReview = (access, body) =>
+    call('/cases/' + folio + '/review', {
+      method: 'PATCH',
+      access,
+      body,
+    });
+  assert.equal((await saveReview(staff, review)).status, 403);
+  assert.equal((await saveReview(other, review)).status, 404);
+  assert.equal((await saveReview(winner, { ...review, priority: 'invalid' })).status, 422);
+  assert.equal((await saveReview(winner, { ...review, followUpDate: '2026-02-31' })).status, 422);
+  const saved = await saveReview(winner, review);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.review.notes[0].text, review.note);
+  assert.equal(saved.data.review.followUpDate, review.followUpDate);
+  assert.equal((await saveReview(winner, review)).status, 409);
+  const reviewed = (await call('/cases/' + folio, { access: winner })).data;
+  assert.deepEqual(reviewed.review, saved.data.review);
+  const reviewedQueue = (await call('/cases', { access: winner })).data.items[0];
+  assert.equal(reviewedQueue.priority, 'urgent');
+  assert.equal(reviewedQueue.followUpDate, review.followUpDate);
+  assert.equal(reviewedQueue.notes, undefined);
+  assert.equal((await getStatus(citizen)).data.review, undefined);
 
   assert.equal((await update(winner, 'release')).status, 200);
   assert.equal((await call('/cases/' + folio, { access: winner })).status, 404);
@@ -141,8 +216,10 @@ test('web REST protects, assigns, audits and tracks a confidential case in Dynam
     'claim',
     'close',
     'read',
+    'read',
     'refer',
     'release',
+    'review',
   ]);
   assert.ok(
     audit.every(
@@ -161,4 +238,30 @@ test('web REST protects, assigns, audits and tracks a confidential case in Dynam
   );
   assert.equal((await getStatus(citizen)).status, 404);
   assert.equal((await call('/cases/' + folio, { access: other })).status, 404);
+
+  const adjusted = await submit({
+    ...payload,
+    requestId: randomUUID(),
+    location: { latitude: -16.501, longitude: -68.14, source: 'map' },
+    contact: undefined,
+  });
+  assert.equal(adjusted.status, 201);
+  const adjustedFolio = adjusted.data.folio;
+  assert.equal(
+    (
+      await call('/cases/' + adjustedFolio, {
+        method: 'PATCH',
+        access: reviewer1,
+        body: { action: 'claim' },
+      })
+    ).status,
+    200,
+  );
+  const adjustedDetail = (await call('/cases/' + adjustedFolio, { access: reviewer1 })).data;
+  assert.deepEqual(adjustedDetail.location, {
+    latitude: -16.501,
+    longitude: -68.14,
+    source: 'map',
+  });
+  assert.equal(adjustedDetail.contact, undefined);
 });

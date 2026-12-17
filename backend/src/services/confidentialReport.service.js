@@ -19,15 +19,20 @@ async function activeCase(folio, date) {
 }
 
 async function create(input, ownerId) {
-  const { requestId, relationship, description, municipality, contact } = input;
+  const { requestId, title, category, description, relationship, reference, contact, location } =
+    input;
   const data = {
-    relationship,
+    title,
+    category,
     description,
-    municipality,
-    contact: contact && {
-      channel: contact.channel,
-      destination: contact.destination,
-      safeTime: contact.safeTime,
+    relationship,
+    ...(reference && { reference }),
+    ...(contact && { contact }),
+    location: {
+      latitude: location.latitude,
+      longitude: location.longitude,
+      source: location.source,
+      ...(location.source === 'device' && { accuracy: location.accuracy }),
     },
   };
   const recordId = hash([ownerId, requestId]).slice(0, 32);
@@ -72,6 +77,11 @@ async function list(cursor, reviewerId) {
   return {
     items: page.items.map((item) => ({
       ...receipt(item),
+      ...(item.title && { title: item.title }),
+      ...(item.category && { category: item.category }),
+      priority: item.priority || 'unassessed',
+      ...(item.followUpDate && { followUpDate: item.followUpDate }),
+      ...(item.location && { location: item.location }),
       assignment: item.assignedTo
         ? item.assignedTo === reviewerId
           ? 'mine'
@@ -88,8 +98,45 @@ async function detail(folio, reviewerId) {
   if (item.assignedTo !== reviewerId) throw new NotFoundError('Reporte no disponible');
   if (!(await repository.audit(item, reviewerId, 'read', now)))
     throw new ConflictError('El caso cambió');
-  const { relationship, municipality, description, contact } = item;
-  return { ...receipt(item), relationship, municipality, description, contact };
+  const { title, category, location, relationship, municipality, reference, description, contact } =
+    item;
+  return {
+    ...receipt(item),
+    title,
+    category,
+    location,
+    relationship,
+    municipality,
+    reference,
+    description,
+    contact,
+    revision: item.revision,
+    review: item.review || { priority: 'unassessed', nextAction: '', notes: [] },
+  };
+}
+
+async function saveReview(folio, input, reviewerId) {
+  const now = new Date();
+  const item = await activeCase(folio, now);
+  if (item.assignedTo !== reviewerId) throw new NotFoundError('Reporte no disponible');
+  if (!['reviewing', 'referred'].includes(item.status) || item.revision !== input.revision) {
+    throw new ConflictError('El caso cambió. Actualiza la bandeja.');
+  }
+  const notes = item.review?.notes || [];
+  if (input.note && notes.length >= 50)
+    throw new ConflictError('El reporte alcanzó el límite de notas');
+  const review = {
+    priority: input.priority,
+    nextAction: input.nextAction,
+    ...(input.followUpDate && { followUpDate: input.followUpDate }),
+    notes: input.note
+      ? [...notes, { text: input.note, actorId: reviewerId, createdAt: now.toISOString() }]
+      : notes,
+  };
+  if (!(await repository.audit(item, reviewerId, 'review', now, { review }))) {
+    throw new ConflictError('El caso cambió. Actualiza la bandeja.');
+  }
+  return { review, revision: item.revision + 1 };
 }
 
 const transitions = {
@@ -114,4 +161,4 @@ async function transition(folio, action, reviewerId) {
   return receipt({ ...item, status: to, updatedAt: now.toISOString() });
 }
 
-module.exports = { create, status, list, detail, transition };
+module.exports = { create, status, list, detail, transition, saveReview };

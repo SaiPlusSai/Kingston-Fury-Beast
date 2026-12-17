@@ -23,7 +23,7 @@ const pageTitles = {
   '/admin/history': 'Historial de Reportes',
   '/admin/map': 'Monitoreo en Tiempo Real',
   '/admin/inbox': 'Bandeja de Soporte',
-  '/admin/confidential-cases': 'Casos confidenciales',
+  '/admin/confidential-cases': 'Reportes de violencia',
   '/admin/profile': 'Mi Perfil',
   '/admin/settings': 'Configuración',
 };
@@ -45,7 +45,7 @@ const AdminLayout = () => {
   }, [user?.userId]);
 
   const links = canReview
-    ? [...adminLinks, { path: '/admin/confidential-cases', label: 'Casos confidenciales', icon: LockKeyhole }]
+    ? [...adminLinks, { path: '/admin/confidential-cases', label: 'Reportes de violencia', icon: LockKeyhole }]
     : adminLinks;
 
   const getTitle = () => pageTitles[location.pathname] || 'Administración Halo';
