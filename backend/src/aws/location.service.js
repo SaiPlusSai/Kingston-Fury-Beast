@@ -7,6 +7,16 @@ const { getLocationClient } = require('./clients');
 const { awsInfrastructure } = require('../config/aws');
 const logger = require('../utils/logger');
 
+// Search rectangle for the urban area of La Paz. This is not a municipal boundary.
+const LA_PAZ_BOUNDS = [-68.22, -16.61, -68.04, -16.4];
+const inLaPaz = (longitude, latitude) =>
+  Number.isFinite(longitude) &&
+  Number.isFinite(latitude) &&
+  longitude >= LA_PAZ_BOUNDS[0] &&
+  longitude <= LA_PAZ_BOUNDS[2] &&
+  latitude >= LA_PAZ_BOUNDS[1] &&
+  latitude <= LA_PAZ_BOUNDS[3];
+
 /**
  * Integración con Amazon Location Service.
  */
@@ -17,7 +27,7 @@ class LocationService {
     this.mapName = awsInfrastructure.location.mapName;
   }
 
-  async searchPlaces(text, maxResults = 5) {
+  async searchPlaces(text, maxResults = 5, area) {
     if (!this.placeIndex) {
       logger.debug('Location place index not configured');
       return [];
@@ -29,14 +39,17 @@ class LocationService {
           IndexName: this.placeIndex,
           Text: text,
           MaxResults: maxResults,
+          ...(area === 'la-paz' ? { FilterBBox: LA_PAZ_BOUNDS, FilterCountries: ['BOL'] } : {}),
         }),
       );
-      return (result.Results || []).map((item) => ({
-        label: item.Place?.Label,
-        latitude: item.Place?.Geometry?.Point?.[1],
-        longitude: item.Place?.Geometry?.Point?.[0],
-        city: item.Place?.Municipality || item.Place?.City || item.Place?.Region,
-      }));
+      return (result.Results || [])
+        .map((item) => ({
+          label: item.Place?.Label,
+          latitude: item.Place?.Geometry?.Point?.[1],
+          longitude: item.Place?.Geometry?.Point?.[0],
+          city: item.Place?.Municipality || item.Place?.City || item.Place?.Region,
+        }))
+        .filter((place) => area !== 'la-paz' || inLaPaz(place.longitude, place.latitude));
     } catch (error) {
       logger.error('Location search failed', { error: error.message });
       return [];
