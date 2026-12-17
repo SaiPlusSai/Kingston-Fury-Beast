@@ -406,13 +406,14 @@ export function ProfileScreen(
         onPress={() => {
           void handleLogout();
         }}
-        style={[
+        style={({ pressed }) => [
           styles.logoutBtn,
           mode === 'dark' && styles.logoutBtnDark,
+          pressed && styles.logoutPressed,
           closing && styles.disabled,
         ]}
       >
-        <Text style={styles.logoutBtnText}>
+        <Text style={[styles.logoutBtnText, mode === 'dark' && styles.logoutBtnTextDark]}>
           {closing ? 'Cerrando sesión…' : 'Cerrar sesión'}
         </Text>
       </Pressable>
@@ -507,10 +508,12 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       alignItems: 'center',
     },
     logoutBtnDark: {
-      backgroundColor: colors.surface,
-      borderColor: colors.controlBorder,
+      backgroundColor: '#B63D49',
+      borderColor: '#B63D49',
     },
     logoutBtnText: { color: colors.danger, fontWeight: '700' },
+    logoutBtnTextDark: { color: '#FFFFFF' },
+    logoutPressed: { opacity: 0.8 },
     disabled: { opacity: 0.55 },
   });
 }
