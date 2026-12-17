@@ -29,7 +29,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { categories } from '../types/report';
 import { useHaloTheme } from '../theme';
 import { CategorySelector } from './CategorySelector';
-import { ChatLocationMap, isValidMapPoint } from './ChatLocationMap';
+import { IncidentLocationMap, isValidMapPoint } from './IncidentLocationMap';
 import { EvidenceAttachments } from './EvidenceAttachments';
 import {
   pickPhoto,
@@ -406,7 +406,7 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
           style={[styles.modal, { backgroundColor: colors.background }]}
         >
           {mapOpen ? (
-            <ChatLocationMap
+            <IncidentLocationMap
               value={point}
               reference={referencePoint}
               locate={locate}

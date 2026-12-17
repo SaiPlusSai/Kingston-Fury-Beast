@@ -66,11 +66,17 @@ test('uses the coordinates returned by dragging the report pin', () => {
   const view = render(
     createElement(LocationPicker, { disabled: false, onChange, value })
   );
-  const marker = view.UNSAFE_getByType(Marker);
-  expect(marker.props.pinColor).toMatch(/^#[0-9a-f]{6}$/i);
+  fireEvent.press(
+    view.getByRole('button', { name: 'Ajustar ubicación en el mapa' })
+  );
+  const markers = view.UNSAFE_getAllByType(Marker);
+  const marker = markers[markers.length - 1];
+  expect(marker.props.draggable).toBe(true);
   fireEvent(marker, 'dragEnd', {
     nativeEvent: { coordinate: next },
   });
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.press(view.getByRole('button', { name: 'Confirmar punto' }));
   expect(onChange).toHaveBeenCalledWith(next);
 });
 

@@ -1,11 +1,9 @@
-import { useEffect, useRef } from 'react';
-import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
-import { StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
-import {
-  DEFAULT_CITY_COORDINATES,
-  type Coordinates,
-} from '../hooks/useUserLocation';
+import React, { useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useUserLocation, type Coordinates } from '../hooks/useUserLocation';
+import { useHaloTheme } from '../theme';
+import { IncidentLocationMap } from './IncidentLocationMap';
 
 type Props = {
   value?: Coordinates;
@@ -13,60 +11,68 @@ type Props = {
   onChange: (position: Coordinates) => void;
 };
 
-function region(position: Coordinates) {
-  return { ...position, latitudeDelta: 0.012, longitudeDelta: 0.012 };
-}
-
 export function LocationPicker({ value, disabled, onChange }: Props) {
-  const { styles, colors } = useHaloStyles(makeStyles);
-
-  const map = useRef<MapView>(null);
-  const latitude = value?.latitude;
-  const longitude = value?.longitude;
-
-  useEffect(() => {
-    if (latitude !== undefined && longitude !== undefined) {
-      map.current?.animateToRegion(region({ latitude, longitude }), 250);
-    }
-  }, [latitude, longitude]);
+  const { colors } = useHaloTheme();
+  const { locate } = useUserLocation({ automatic: false });
+  const [open, setOpen] = useState(false);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.hint}>
-        Toca el mapa para colocar el pin. Arrástralo para ajustar la ubicación.
-      </Text>
-      <MapView
-        ref={map}
-        userInterfaceStyle="light"
-        accessibilityLabel="Mapa de ubicación del incidente"
-        initialRegion={region(value ?? DEFAULT_CITY_COORDINATES)}
-        style={styles.map}
-        scrollEnabled={!disabled}
-        zoomEnabled={!disabled}
-        onPress={({ nativeEvent }) => {
-          if (!disabled) onChange(nativeEvent.coordinate);
-        }}
+      {value && (
+        <IncidentLocationMap
+          key={`${value.latitude}:${value.longitude}`}
+          mode="preview"
+          value={value}
+        />
+      )}
+      <Pressable
+        accessibilityRole="button"
+        disabled={disabled}
+        onPress={() => setOpen(true)}
+        style={[
+          styles.button,
+          { borderColor: colors.controlBorder, opacity: disabled ? 0.5 : 1 },
+        ]}
       >
-        {value && (
-          <Marker
-            title="Ubicación del incidente"
-            coordinate={value}
-            pinColor={colors.danger}
-            draggable={!disabled}
-            onDragEnd={({ nativeEvent }) => {
-              if (!disabled) onChange(nativeEvent.coordinate);
-            }}
-          />
-        )}
-      </MapView>
+        <Text style={{ color: colors.forestDeep, fontWeight: '700' }}>
+          {value
+            ? 'Ajustar ubicación en el mapa'
+            : 'Elegir ubicación en el mapa'}
+        </Text>
+      </Pressable>
+      <Modal
+        visible={open && !disabled}
+        animationType="slide"
+        onRequestClose={() => setOpen(false)}
+      >
+        <SafeAreaView
+          style={[styles.modal, { backgroundColor: colors.background }]}
+        >
+          {open && !disabled && (
+            <IncidentLocationMap
+              value={value}
+              locate={locate}
+              onClose={() => setOpen(false)}
+              onConfirm={(point) => {
+                onChange(point);
+                setOpen(false);
+              }}
+            />
+          )}
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
 
-function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
-  return StyleSheet.create({
-    container: { gap: 6 },
-    hint: { color: colors.secondary },
-    map: { height: 210, borderRadius: 8 },
-  });
-}
+const styles = StyleSheet.create({
+  container: { gap: 8 },
+  button: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+  },
+  modal: { flex: 1 },
+});
