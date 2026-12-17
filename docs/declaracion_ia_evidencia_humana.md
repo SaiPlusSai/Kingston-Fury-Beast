@@ -211,3 +211,5 @@ Codex unificó el selector de ubicación del chat con la creación y el detalle 
 Codex corrigió la lectura paginada de los marcadores públicos de DynamoDB. Se añadió una prueba con dos páginas y reportes cancelados. Queda pendiente comprobar el entorno desplegado.
 
 Codex incorporó filtros, leyenda, lista, detalles y controles al mapa móvil, y conservó los metadatos compartidos con la web. Se añadieron pruebas de normalización y selección. Queda pendiente la revisión visual en Android.
+
+Codex añadió el estado personal de voto y la validación de votos, además de una alternativa local cuando falla el índice de correo de LocalStack. Se verificaron el flujo HTTP entre cuentas y el acceso a la API local.
