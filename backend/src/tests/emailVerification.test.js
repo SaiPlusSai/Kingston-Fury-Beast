@@ -66,6 +66,7 @@ test('Cognito registrations require confirmation even for legacy clients', async
   assert.equal(result.verificationRequired, true);
   assert.equal(signUp.mock.calls[0].arguments[0].autoConfirm, false);
   assert.equal(user.isActive, false);
+  assert.equal(user.password, null);
   await auth.confirmEmail(user.email, '123456');
   assert.equal(confirm.mock.callCount(), 1);
   assert.equal(user.isActive, true);

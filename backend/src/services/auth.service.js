@@ -57,7 +57,7 @@ class AuthService {
         : ROLES.CITIZEN;
 
     const userId = generateUserId();
-    const hashedPassword = await hashPassword(password);
+    const hashedPassword = awsInfrastructure.cognito.useCognito ? null : await hashPassword(password);
     const timestamp = nowISO();
 
     const user = createUserEntity({
@@ -269,8 +269,7 @@ class AuthService {
       
       const user = await userRepository.findByEmail(email);
       if (user) {
-        const hashedPassword = await hashPassword(newPassword);
-        await userRepository.update(user.userId, { password: hashedPassword });
+          await userRepository.update(user.userId, { password: null });
       }
       return { message: 'Password reset successfully' };
     }
@@ -317,6 +316,8 @@ class AuthService {
     
     if (awsInfrastructure.cognito.useCognito) {
       await cognitoService.changePassword({ email: user.email, currentPassword, newPassword });
+        await userRepository.update(userId, { password: null });
+        return { message: 'Password updated successfully' };
     } else {
       const isValid = await comparePassword(currentPassword, user.password);
       if (!isValid) throw new UnauthorizedError('Current password is incorrect');

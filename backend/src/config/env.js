@@ -85,6 +85,10 @@ function validateEnv() {
   if (!env.isProduction) return;
 
   const missing = requiredInProduction.filter((key) => !process.env[key]);
+  if (env.cognito.useCognito) {
+    if (!env.cognito.userPoolId) missing.push('COGNITO_USER_POOL_ID');
+    if (!env.cognito.clientId) missing.push('COGNITO_CLIENT_ID');
+  }
   if (missing.length > 0) {
     throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
   }
