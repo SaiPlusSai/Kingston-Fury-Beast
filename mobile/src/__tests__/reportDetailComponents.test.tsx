@@ -14,11 +14,15 @@ test('shows report milestones in chronological order', () => {
           createdAt: '2026-01-02',
         },
         { id: '1', action: 'REPORT_CREATED', createdAt: '2026-01-01' },
+        { id: '3', action: 'AUTHORITY_ASSIGNED', authorityName: 'Equipo de atención', createdAt: '2026-01-03' },
+        { id: '4', action: 'REPORT_COMMENTED', authorRole: 'admin', comment: 'En revisión', createdAt: '2026-01-04' },
       ]}
     />
   );
   expect(screen.getByText('Reporte creado')).toBeTruthy();
   expect(screen.getByText('Estado actualizado: Resuelto')).toBeTruthy();
+  expect(screen.getByText('Autoridad asignada: Equipo de atención')).toBeTruthy();
+  expect(screen.getByText('En revisión')).toBeTruthy();
 });
 
 test('opens and closes a report photo', () => {

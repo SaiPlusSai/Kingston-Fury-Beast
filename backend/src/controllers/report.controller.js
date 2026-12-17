@@ -76,7 +76,19 @@ const getAnalytics = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Analytics retrieved', data: result });
 });
 
+const assignReport = asyncHandler(async (req, res) => {
+  const result = await reportService.assignReport(req.params.id, req.body.authorityId, req.user);
+  sendSuccess(res, { message: 'Report assigned', data: result });
+});
+
+const addComment = asyncHandler(async (req, res) => {
+  const result = await reportService.addComment(req.params.id, req.body.comment, req.user);
+  sendSuccess(res, { message: 'Comment added', data: result, statusCode: 201 });
+});
+
 module.exports = {
+  assignReport,
+  addComment,
   createReport,
   listReports,
   getReport,

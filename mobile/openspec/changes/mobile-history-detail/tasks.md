@@ -19,15 +19,15 @@ La lista usa cursores de DynamoDB mediante el índice `GSI_UserIdCreatedAt`. Los
 
 ## Fase 2: Vista de Detalle y Timeline
 
-- [ ] **T-MOB-5.4:** Implementar el componente cronológico `ActivityTimeline.tsx` que traduce los eventos de auditoría y cambios de estado en un árbol visual vertical.
+- [x] **T-MOB-5.4:** Implementar el componente cronológico `ActivityTimeline.tsx` que traduce los eventos de auditoría y cambios de estado en un árbol visual vertical.
   - **Verificación:** Prueba unitaria valida el formateo de fechas relativas y descripciones de las autoridades.
 
 - [x] **T-MOB-5.5:** Implementar el carrusel de fotos `PhotoGallery.tsx` con soporte para gestos táctiles y visor de imagen a pantalla completa con zoom.
   - **Verificación:** Prueba de componente confirma la apertura del modal al presionar una imagen.
 
-- [ ] **T-MOB-5.6:** Integrar la pantalla `ReportDetailScreen.tsx` conectada a `GET /api/reports/:id` con acciones de interacción y compartición.
+- [x] **T-MOB-5.6:** Integrar la pantalla `ReportDetailScreen.tsx` conectada a `GET /api/reports/:id` con acciones de interacción y compartición.
   - **Verificación:** `npx expo export --platform android` valida el empaquetado del bundle sin fallos de dependencias.
 
-El detalle solicita hitos de creación y cambios de estado mediante `includeHistory=true`. El backend autoriza primero el acceso al reporte y devuelve solo los campos públicos de esos eventos. Las asignaciones y comentarios requieren eventos adicionales. Las pruebas locales verifican autorización, orden y apertura de la galería. El zoom táctil requiere revisión en dispositivo.
+El detalle solicita hitos de creación, cambios de estado, asignaciones y comentarios mediante `includeHistory=true`. El backend autoriza primero el acceso al reporte y devuelve los campos permitidos. Las pruebas locales verifican autorización, orden y apertura de la galería. El zoom táctil requiere revisión en dispositivo. El detalle permite comentar y compartir la referencia del reporte.
 
 La paginación se verificó contra DynamoDB local con filtros combinados y aislamiento entre ciudadanos. El índice de usuario se declara también en CloudFormation y requiere desplegar la actualización antes de usar el cursor en AWS.
