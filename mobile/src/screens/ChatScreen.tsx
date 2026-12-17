@@ -35,6 +35,11 @@ import {
 } from '../chat/reportDraft';
 import { ChatAction } from '../components/ChatAction';
 import { ChatReportReview } from '../components/ChatReportReview';
+import {
+  advanceGuided,
+  guidedPrompt,
+  type GuidedReport,
+} from '../chat/guidedReport';
 
 export function ChatScreen(props: { client?: Client; online?: boolean }) {
   const connection = useChatConnection();
@@ -69,6 +74,7 @@ function ChatView({
   const [choosing, setChoosing] = useState(false);
   const [composingReport, setComposingReport] = useState(false);
   const [draft, setDraft] = useState<TextReportDraft | null>(null);
+  const [guided, setGuided] = useState<GuidedReport | null>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
   const [reference, setReference] = useState('');
   const [notice, setNotice] = useState('');
@@ -96,17 +102,19 @@ function ChatView({
   const welcome = messages.length === 1 && messages[0].sender === 'bot';
   const actions = draft
     ? []
-    : composingReport
-      ? ['Cancelar']
-      : replies.length
-        ? [
-            ...new Set(
-              replies.map((reply) =>
-                reply === 'Abrir formulario' ? 'Reportar incidente' : reply
-              )
-            ),
-          ]
-        : ['Reportar incidente', 'Mis reportes', 'Ayuda'];
+    : guided
+      ? guidedPrompt(guided).actions
+      : composingReport
+        ? ['Cancelar']
+        : replies.length
+          ? [
+              ...new Set(
+                replies.map((reply) =>
+                  reply === 'Abrir formulario' ? 'Reportar incidente' : reply
+                )
+              ),
+            ]
+          : ['Reportar incidente', 'Mis reportes', 'Ayuda'];
   function submit(text: string) {
     const value = text.trim();
     if (!value || typing) return;
@@ -122,6 +130,89 @@ function ChatView({
           'Ayuda',
         ]);
       return;
+    }
+    if (
+      guided &&
+      /^(men[uú]( principal)?|mis reportes|ver mis reportes|ayuda)$/i.test(
+        value
+      )
+    ) {
+      setGuided(null);
+      setComposingReport(false);
+      setReference('');
+    } else if (guided) {
+      if (/^atr[aá]s$/i.test(value) && guided.step !== 'category') {
+        const previous: GuidedReport =
+          guided.step === 'location'
+            ? { step: 'description', category: guided.category }
+            : { step: 'category' };
+        setGuided(previous);
+        setInput(guided.step === 'location' ? guided.description : '');
+        const prompt = guidedPrompt(previous);
+        useChatStore.getState().append(value, 'user');
+        useChatStore.getState().append(prompt.text, 'bot', prompt.actions);
+        Keyboard.dismiss();
+        return;
+      }
+      if (/^cancelar( reporte)?$/i.test(value)) {
+        setGuided(null);
+        setComposingReport(false);
+        setReference('');
+        setInput('');
+        useChatStore.getState().append(value, 'user');
+        useChatStore
+          .getState()
+          .append('Borrador cancelado.', 'bot', [
+            'Reportar incidente',
+            'Mis reportes',
+            'Ayuda',
+          ]);
+        return;
+      }
+      if (/^escribir libremente$/i.test(value)) {
+        setGuided(null);
+        setInput('');
+        useChatStore.getState().append(value, 'user');
+        useChatStore
+          .getState()
+          .append(
+            'Describe el incidente y su ubicación con tus palabras.',
+            'bot',
+            ['Cancelar']
+          );
+        return;
+      }
+      const natural = parseReportDraft(value, randomUUID());
+      // A complete description can interrupt the guided flow at any step.
+      if (!natural || (!natural.location && !natural.useCurrentLocation)) {
+        const result = advanceGuided(guided, value, randomUUID());
+        useChatStore.getState().append(value, 'user');
+        setInput('');
+        if (result.kind === 'retry') {
+          useChatStore
+            .getState()
+            .append(result.message, 'bot', guidedPrompt(guided).actions);
+        } else if (result.kind === 'next') {
+          setGuided(result.flow);
+          const prompt = guidedPrompt(result.flow);
+          useChatStore.getState().append(prompt.text, 'bot', prompt.actions);
+          Keyboard.dismiss();
+        } else {
+          setGuided(null);
+          setComposingReport(false);
+          setDraft(result.draft);
+          useChatStore
+            .getState()
+            .append(
+              'Paso 4 de 4 · Revisa los datos, confirma el pin y añade fotos si lo deseas.',
+              'bot',
+              []
+            );
+          Keyboard.dismiss();
+        }
+        return;
+      }
+      setGuided(null);
     }
     const location = extractLocationReference(value, true);
     const currentLocation = mentionsCurrentLocation(value);
@@ -148,6 +239,29 @@ function ChatView({
     }
     const parsed = parseReportDraft(value, randomUUID(), composingReport);
     if (parsed && !draft) {
+      if (!parsed.location && !parsed.useCurrentLocation && !reference) {
+        const onlyIntent =
+          /^(?:(?:quiero|necesito|deseo)\s+)?(?:reportar|registrar|denunciar)\s+(?:un|una)\s+\S+[.!]?$/i.test(
+            value
+          );
+        const next: GuidedReport =
+          onlyIntent || parsed.description.length < 20
+            ? { step: 'description', category: parsed.category }
+            : {
+                step: 'location',
+                category: parsed.category,
+                description: parsed.description,
+              };
+        setGuided(next);
+        setComposingReport(true);
+        setInput('');
+        useChatStore.getState().append(value, 'user');
+        const prompt = guidedPrompt(next);
+        useChatStore.getState().append(prompt.text, 'bot', prompt.actions);
+        Keyboard.dismiss();
+        return;
+      }
+      setGuided(null);
       const next =
         reference && !parsed.location && !parsed.useCurrentLocation
           ? reference === 'Mi ubicación actual'
@@ -182,13 +296,10 @@ function ChatView({
       )
     ) {
       useChatStore.getState().append(value, 'user');
-      useChatStore
-        .getState()
-        .append(
-          'Cuéntame qué ocurrió y dónde. Prepararé un borrador para que lo revises antes de enviarlo.',
-          'bot',
-          []
-        );
+      const first: GuidedReport = { step: 'category' };
+      const prompt = guidedPrompt(first);
+      useChatStore.getState().append(prompt.text, 'bot', prompt.actions);
+      setGuided(first);
       setComposingReport(true);
       setReference('');
       setInput('');
@@ -207,6 +318,7 @@ function ChatView({
       return;
     }
     if (/^(mis reportes|ver mis reportes)$/i.test(value) && navigation) {
+      setGuided(null);
       setComposingReport(false);
       navigation.navigate('MyReports');
       return;
@@ -225,6 +337,7 @@ function ChatView({
       return;
     }
     if (/^(men[uú]( principal)?|menu)$/i.test(value)) {
+      setGuided(null);
       setComposingReport(false);
       useChatStore
         .getState()
@@ -402,7 +515,9 @@ function ChatView({
           accessibilityLabel="Mensaje"
           placeholder={
             composingReport
-              ? 'Describe qué ocurrió y dónde…'
+              ? guided?.step === 'location'
+                ? 'Escribe la ubicación…'
+                : 'Describe qué ocurrió y dónde…'
               : 'Escribe tu pregunta o describe un incidente…'
           }
           placeholderTextColor={colors.muted}

@@ -9,6 +9,7 @@ export type TextReportDraft = {
   category: ReportInput['category'];
   location: string;
   useCurrentLocation: boolean;
+  openMap?: boolean;
 };
 
 const normalize = (value: string) =>
