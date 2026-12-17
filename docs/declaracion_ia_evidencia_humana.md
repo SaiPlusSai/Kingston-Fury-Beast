@@ -165,3 +165,5 @@ Codex corrigió el registro público local para exigir verificación de correo d
 Codex ajustó el arranque local para aceptar las credenciales de correo del entorno sin guardarlas en el repositorio. La revisión humana queda pendiente.
 
 Codex preparó la integración de Cognito con SES mediante CloudFormation, ajustó los permisos y el flujo de autenticación, y añadió pruebas y una guía de despliegue. El envío real requiere configurar una identidad SES y verificar el entorno AWS. La revisión humana queda pendiente.
+
+Codex añadió una opción de correo predeterminado de Cognito para demostraciones fuera de producción. La revisión humana queda pendiente.

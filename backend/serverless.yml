@@ -157,6 +157,10 @@ resources:
   Conditions:
     IsProduction: !Equals [!Ref DeploymentStage, production]
     ManageCognitoPool: !Equals ["${env:HALO_MANAGE_COGNITO, 'false'}", 'true']
+    HasSesIdentity: !Not [!Equals ["${env:HALO_SES_IDENTITY_ARN, ''}", '']]
+    UseCognitoDefaultEmail: !And
+      - !Not [!Condition IsProduction]
+      - !Equals ["${env:HALO_COGNITO_DEFAULT_EMAIL, 'false'}", 'true']
   Resources:
     HaloUserPool:
       Type: AWS::Cognito::UserPool
@@ -180,10 +184,12 @@ resources:
             RequireUppercase: true
             RequireNumbers: true
             RequireSymbols: true
-        EmailConfiguration:
-          EmailSendingAccount: DEVELOPER
-          SourceArn: ${env:HALO_SES_IDENTITY_ARN, ''}
-          From: ${env:HALO_SES_FROM_ADDRESS, ''}
+        EmailConfiguration: !If
+          - UseCognitoDefaultEmail
+          - EmailSendingAccount: COGNITO_DEFAULT
+          - EmailSendingAccount: DEVELOPER
+            SourceArn: !If [HasSesIdentity, "${env:HALO_SES_IDENTITY_ARN, ''}", !Ref 'AWS::NoValue']
+            From: ${env:HALO_SES_FROM_ADDRESS, ''}
         VerificationMessageTemplate:
           DefaultEmailOption: CONFIRM_WITH_CODE
           EmailSubject: Código de verificación HALO

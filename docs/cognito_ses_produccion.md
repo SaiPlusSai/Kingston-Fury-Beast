@@ -2,6 +2,18 @@
 
 HALO utiliza Cognito User Pools para generar y validar códigos. Cognito entrega los mensajes mediante Amazon SES. El backend conserva los perfiles y permisos en DynamoDB. No se requiere una cuenta Gmail ni una contraseña SMTP.
 
+## Demostración sin dominio
+
+Para un entorno separado de demostración se puede utilizar el remitente predeterminado de Cognito, `no-reply@verificationemail.com`. AWS limita el volumen diario. Esta opción solo se aplica a etapas distintas de `production`.
+
+```powershell
+$env:HALO_MANAGE_COGNITO = 'true'
+$env:HALO_COGNITO_DEFAULT_EMAIL = 'true'
+$env:USE_COGNITO = 'true'
+```
+
+Antes de desplegar, confirma la cuenta, región y etapa. Si ya existe un pool que debe conservarse, configúralo desde Cognito y deja `HALO_MANAGE_COGNITO` desactivado. Crear un pool nuevo no migra usuarios. Un despliegue completo de Serverless puede crear recursos facturables y modificar una etapa existente. La cuenta estudiantil puede restringir servicios o permisos.
+
 ## Preparar AWS
 
 1. En la región de despliegue, crea y verifica en SES una identidad de dominio que controle el equipo. Publica los registros DNS de DKIM indicados por SES. El ejemplo usa `no-reply@tu-dominio.com`.
