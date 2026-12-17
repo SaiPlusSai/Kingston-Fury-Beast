@@ -60,6 +60,7 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (payload) => {
     const result = await authApi.register(payload);
+    if (result.verificationRequired) return result;
     persistSession(result);
     return result.user;
   };

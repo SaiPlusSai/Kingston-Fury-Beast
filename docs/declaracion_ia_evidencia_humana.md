@@ -157,3 +157,5 @@ Codex implementó cursores de DynamoDB por ciudadano, filtros múltiples y tarje
 Codex añadió asignaciones administrativas y comentarios autorizados al historial, junto con la presentación móvil, el mapa y la opción de compartir la referencia. Pasaron las pruebas de permisos y componentes, TypeScript y ESLint. El mapa y los gestos requieren verificación en dispositivo. La revisión humana queda pendiente.
 
 Codex corrigió los 15 errores de ESLint relacionados con la terminación del proceso en el servidor y las pruebas. El lint del backend terminó sin errores y pasó la suite WebSocket. La revisión humana queda pendiente.
+
+Codex extendió la verificación de correo a los registros de producción y Cognito para impedir que otros clientes omitan el código. Adaptó el registro web y añadió una prueba del flujo Cognito simulado. La compilación web pasó. La entrega de correo requiere configuración en el entorno desplegado. La revisión humana queda pendiente.

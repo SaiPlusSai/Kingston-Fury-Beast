@@ -4,6 +4,7 @@ const auth = require('../services/auth.service');
 const users = require('../repositories/user.repository');
 const logs = require('../repositories/activityLog.repository');
 const email = require('../services/email.service');
+const cognito = require('../aws/cognito.service');
 const { awsInfrastructure } = require('../config/aws');
 
 test('local verification rejects invalid codes and activates only after confirmation', async (t) => {
@@ -29,4 +30,24 @@ test('local verification rejects invalid codes and activates only after confirma
   assert.equal(user.isActive, true);
   assert.equal(user.verificationHash, null);
   await assert.rejects(auth.confirmEmail(user.email, code));
+});
+
+test('Cognito registrations require confirmation even for legacy clients', async (t) => {
+  const previous = awsInfrastructure.cognito.useCognito;
+  awsInfrastructure.cognito.useCognito = true;
+  t.after(() => { awsInfrastructure.cognito.useCognito = previous; });
+  let user;
+  t.mock.method(users, 'findByEmail', async () => user || null);
+  t.mock.method(users, 'create', async (value) => { user = value; });
+  t.mock.method(users, 'update', async (_id, values) => { user = { ...user, ...values }; });
+  t.mock.method(logs, 'create', async () => undefined);
+  const signUp = t.mock.method(cognito, 'signUp', async () => ({ UserConfirmed: false }));
+  const confirm = t.mock.method(cognito, 'confirmSignUp', async () => undefined);
+  const result = await auth.register({ email: 'web@example.invalid', name: 'Ciudadano', password: 'Password123!' });
+  assert.equal(result.verificationRequired, true);
+  assert.equal(signUp.mock.calls[0].arguments[0].autoConfirm, false);
+  assert.equal(user.isActive, false);
+  await auth.confirmEmail(user.email, '123456');
+  assert.equal(confirm.mock.callCount(), 1);
+  assert.equal(user.isActive, true);
 });
