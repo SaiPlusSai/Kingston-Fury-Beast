@@ -13,7 +13,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { parseReportDraft, type TextReportDraft } from '../chat/reportDraft';
 import {
-  isInLaPaz,
   matchesPlaceReference,
   searchDraftPlaces,
   type PlaceCandidate,
@@ -26,7 +25,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { categories } from '../types/report';
 import { useHaloTheme } from '../theme';
 import { CategorySelector } from './CategorySelector';
-import { LocationPicker } from './LocationPicker';
+import { ChatLocationMap, isValidMapPoint } from './ChatLocationMap';
 
 type Props = {
   draft: TextReportDraft;
@@ -84,6 +83,7 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
   const [category, setCategory] = useState(draft.category);
   const [address, setAddress] = useState(sourceLocation);
   const [point, setPoint] = useState<Coordinates>();
+  const [referencePoint, setReferencePoint] = useState<Coordinates>();
   const [selectedLabel, setSelectedLabel] = useState('');
   const [places, setPlaces] = useState<PlaceCandidate[]>([]);
   const [editing, setEditing] = useState(false);
@@ -98,6 +98,7 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
     clearTimeout(timer.current);
     const request = ++version.current;
     setPoint(undefined);
+    setReferencePoint(undefined);
     setSelectedLabel('');
     setPlaces([]);
     setNotice('');
@@ -106,13 +107,13 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
       if (current) {
         const gps = await locate();
         if (request !== version.current) return;
-        if (gps && isInLaPaz(gps)) {
-          setPoint(gps);
+        if (gps && isValidMapPoint(gps)) {
+          setReferencePoint(gps);
           setAddress('Mi ubicación actual');
-          setSelectedLabel('Ubicación GPS');
+          setNotice('Coloca y confirma el pin en el minimapa.');
         } else
           setNotice(
-            'No se obtuvo una ubicación en La Paz. Elige un punto en el mapa.'
+            'No se obtuvo tu ubicación. Elige un punto en el minimapa.'
           );
       } else if (value.trim()) {
         const found = await searchDraftPlaces(value);
@@ -122,11 +123,13 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
           matchesPlaceReference(value, place.label)
         );
         if (exact.length === 1) {
-          setPoint({
+          setReferencePoint({
             latitude: exact[0].latitude,
             longitude: exact[0].longitude,
           });
-          setSelectedLabel(exact[0].label);
+          setNotice(
+            'Referencia encontrada. Coloca el pin en el punto del incidente.'
+          );
         } else
           setNotice(
             found.length
@@ -154,13 +157,12 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
 
   async function confirm() {
     if (submitting.current || busy) return;
-    if (
-      !userId ||
-      title.trim().length < 5 ||
-      description.trim().length < 20 ||
-      !point ||
-      !isInLaPaz(point)
-    ) {
+    if (!point || !isValidMapPoint(point)) {
+      setNotice('Coloca y confirma el pin del incidente en el minimapa.');
+      setMapOpen(true);
+      return;
+    }
+    if (!userId || title.trim().length < 5 || description.trim().length < 20) {
       setNotice(
         'Completa el título, la descripción y la ubicación antes de enviar.'
       );
@@ -243,7 +245,7 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
           {busy
             ? 'Buscando ubicación…'
             : selectedLabel
-              ? 'Pin sugerido · ' + selectedLabel
+              ? selectedLabel
               : notice || 'Pin pendiente de confirmar'}
         </Text>
       </View>
@@ -256,6 +258,11 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
         </Text>
       )}
       <View style={styles.actions}>
+        <Action
+          label={point ? 'Ajustar pin en minimapa' : 'Colocar pin en minimapa'}
+          onPress={() => setMapOpen(true)}
+          primary={!point}
+        />
         <Action label="Editar datos y mapa" onPress={() => setEditing(true)} />
         <Action
           label={sending ? 'Enviando…' : 'Confirmar y enviar'}
@@ -270,136 +277,139 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
         />
       </View>
       <Modal
-        visible={editing}
+        visible={editing || mapOpen}
         animationType="slide"
-        onRequestClose={() => setEditing(false)}
+        onRequestClose={() => (mapOpen ? setMapOpen(false) : setEditing(false))}
       >
         <SafeAreaView
           style={[styles.modal, { backgroundColor: colors.background }]}
         >
-          <KeyboardAvoidingView
-            style={styles.modal}
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          >
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, { color: colors.text }]}
-            >
-              Editar reporte
-            </Text>
-            <ScrollView
+          {mapOpen ? (
+            <ChatLocationMap
+              value={point}
+              reference={referencePoint}
+              locate={locate}
+              onClose={() => setMapOpen(false)}
+              onConfirm={(next) => {
+                setPoint(next);
+                setSelectedLabel('Punto confirmado en el minimapa');
+                setNotice('');
+                setMapOpen(false);
+              }}
+            />
+          ) : (
+            <KeyboardAvoidingView
               style={styles.modal}
-              contentContainerStyle={styles.form}
-              keyboardShouldPersistTaps="handled"
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             >
-              <Text style={{ color: colors.secondary }}>
-                Título del problema
+              <Text
+                accessibilityRole="header"
+                style={[styles.title, { color: colors.text }]}
+              >
+                Editar reporte
               </Text>
-              <TextInput
-                accessibilityLabel="Título del reporte"
-                value={title}
-                onChangeText={setTitle}
-                maxLength={100}
-                style={[styles.field, field]}
-              />
-              <Text style={{ color: colors.secondary }}>Descripción</Text>
-              <TextInput
-                accessibilityLabel="Descripción del reporte"
-                value={description}
-                onChangeText={setDescription}
-                maxLength={1000}
-                multiline
-                style={[styles.field, field]}
-              />
-              <CategorySelector
-                value={category}
-                disabled={sending}
-                onChange={setCategory}
-              />
-              <Text style={{ color: colors.secondary }}>
-                Referencia en La Paz
-              </Text>
-              <TextInput
-                accessibilityLabel="Referencia de ubicación"
-                value={address}
-                maxLength={200}
-                placeholder="Ej. Plaza San Francisco, La Paz"
-                placeholderTextColor={colors.muted}
-                onChangeText={(value) => {
-                  version.current += 1;
-                  clearTimeout(timer.current);
-                  setAddress(value);
-                  setPoint(undefined);
-                  setSelectedLabel('');
-                  setPlaces([]);
-                  setBusy(false);
-                  setNotice('');
-                  if (value.trim().length >= 3)
-                    timer.current = setTimeout(
-                      () => void lookup(value, false),
-                      900
-                    );
-                }}
-                style={[styles.field, field]}
-              />
-              <View style={styles.actions}>
-                <Action
-                  label="Buscar ubicación"
-                  onPress={() => void lookup(address, false)}
-                  disabled={busy || !address.trim()}
-                />
-                <Action
-                  label="Usar mi GPS"
-                  onPress={() => void lookup('Mi ubicación actual', true)}
-                  disabled={busy}
-                />
-                <Action
-                  label={mapOpen ? 'Ocultar mapa' : 'Ajustar en mapa'}
-                  onPress={() => setMapOpen(!mapOpen)}
-                />
-              </View>
-              {places.map((place) => (
-                <Action
-                  key={place.latitude + ',' + place.longitude}
-                  label={place.label}
-                  onPress={() => {
-                    setPoint({
-                      latitude: place.latitude,
-                      longitude: place.longitude,
-                    });
-                    setSelectedLabel(place.label);
-                    setNotice('Pin seleccionado.');
-                    setMapOpen(true);
-                  }}
-                />
-              ))}
-              {mapOpen && (
-                <LocationPicker
-                  value={point}
-                  disabled={sending}
-                  onChange={(next) => {
-                    version.current += 1;
-                    setBusy(false);
-                    if (isInLaPaz(next)) {
-                      setPoint(next);
-                      setSelectedLabel('Pin ajustado en el mapa');
-                      setPlaces([]);
-                      setNotice('');
-                    } else setNotice('Elige un punto dentro de La Paz.');
-                  }}
-                />
-              )}
-              {(busy || !!notice) && (
-                <Text
-                  accessibilityLiveRegion="polite"
-                  style={{ color: colors.secondary }}
-                >
-                  {busy ? 'Buscando ubicación…' : notice}
+              <ScrollView
+                style={styles.modal}
+                contentContainerStyle={styles.form}
+                keyboardShouldPersistTaps="handled"
+              >
+                <Text style={{ color: colors.secondary }}>
+                  Título del problema
                 </Text>
-              )}
-            </ScrollView>
-            <Action label="Listo" onPress={() => setEditing(false)} primary />
-          </KeyboardAvoidingView>
+                <TextInput
+                  accessibilityLabel="Título del reporte"
+                  value={title}
+                  onChangeText={setTitle}
+                  maxLength={100}
+                  style={[styles.field, field]}
+                />
+                <Text style={{ color: colors.secondary }}>Descripción</Text>
+                <TextInput
+                  accessibilityLabel="Descripción del reporte"
+                  value={description}
+                  onChangeText={setDescription}
+                  maxLength={1000}
+                  multiline
+                  style={[styles.field, field]}
+                />
+                <CategorySelector
+                  value={category}
+                  disabled={sending}
+                  onChange={setCategory}
+                />
+                <Text style={{ color: colors.secondary }}>
+                  Referencia en La Paz
+                </Text>
+                <TextInput
+                  accessibilityLabel="Referencia de ubicación"
+                  value={address}
+                  maxLength={200}
+                  placeholder="Ej. Plaza San Francisco, La Paz"
+                  placeholderTextColor={colors.muted}
+                  onChangeText={(value) => {
+                    version.current += 1;
+                    clearTimeout(timer.current);
+                    setAddress(value);
+                    setPoint(undefined);
+                    setReferencePoint(undefined);
+                    setSelectedLabel('');
+                    setPlaces([]);
+                    setBusy(false);
+                    setNotice('');
+                    if (value.trim().length >= 3)
+                      timer.current = setTimeout(
+                        () => void lookup(value, false),
+                        900
+                      );
+                  }}
+                  style={[styles.field, field]}
+                />
+                <View style={styles.actions}>
+                  <Action
+                    label="Buscar ubicación"
+                    onPress={() => void lookup(address, false)}
+                    disabled={busy || !address.trim()}
+                  />
+                  <Action
+                    label="Usar mi GPS"
+                    onPress={() => void lookup('Mi ubicación actual', true)}
+                    disabled={busy}
+                  />
+                  <Action
+                    label="Abrir minimapa"
+                    onPress={() => setMapOpen(true)}
+                  />
+                </View>
+                {places.map((place) => (
+                  <Action
+                    key={place.latitude + ',' + place.longitude}
+                    label={place.label}
+                    onPress={() => {
+                      setReferencePoint({
+                        latitude: place.latitude,
+                        longitude: place.longitude,
+                      });
+                      setPoint(undefined);
+                      setSelectedLabel('');
+                      setNotice(
+                        'Referencia seleccionada. Confirma el punto en el minimapa.'
+                      );
+                      setMapOpen(true);
+                    }}
+                  />
+                ))}
+                {(busy || !!notice) && (
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={{ color: colors.secondary }}
+                  >
+                    {busy ? 'Buscando ubicación…' : notice}
+                  </Text>
+                )}
+              </ScrollView>
+              <Action label="Listo" onPress={() => setEditing(false)} primary />
+            </KeyboardAvoidingView>
+          )}
         </SafeAreaView>
       </Modal>
     </View>
