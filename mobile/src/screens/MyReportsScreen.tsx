@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -19,6 +20,7 @@ export function MyReportsScreen({
   navigation,
 }: NativeStackScreenProps<MyReportsStackParamList, 'MyReportsList'>) {
   const { styles, colors, ui } = useHaloStyles(makeStyles);
+  const glassInset = useGlassInset();
 
   const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
@@ -71,6 +73,7 @@ export function MyReportsScreen({
         />
       ) : (
         <FlatList
+          contentContainerStyle={{ paddingBottom: glassInset + 12 }}
           data={reports}
           keyExtractor={(item) => item.reportId}
           onEndReached={loadMore}

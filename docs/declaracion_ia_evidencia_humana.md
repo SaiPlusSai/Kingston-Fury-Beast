@@ -173,3 +173,5 @@ Codex ajustó la paleta oscura móvil y el contraste de etiquetas y controles. A
 Codex corrigió las indicaciones de los campos móviles para mantener su contraste y suavizó el fondo y borde del botón de cerrar sesión en modo oscuro. Se comprobó el botón en Android con Expo Go. La revisión humana queda pendiente.
 
 Codex cambió el botón de cierre de sesión en modo oscuro a rojo moderado con texto blanco y añadió respuesta visual al pulsarlo. La revisión humana queda pendiente.
+
+Codex rediseñó la navegación móvil con una barra flotante translúcida, desenfoque, selección animada y etiquetas accesibles. Incorporó movimiento reducido, ajuste al área segura y espacio para el contenido. Se revisó su apariencia clara y oscura en Android con Expo Go. La revisión humana y la validación en iOS quedan pendientes.

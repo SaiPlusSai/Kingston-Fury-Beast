@@ -1,4 +1,5 @@
 import React from 'react';
+import { useGlassInset } from '../navigation/GlassInsetContext';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import {
@@ -25,6 +26,7 @@ export function HomeScreen({
   navigation,
 }: BottomTabScreenProps<MainTabParamList, 'Home'>) {
   const { styles, colors, ui } = useHaloStyles(makeStyles);
+  const glassInset = useGlassInset();
 
   const name = useAuthStore((state) => state.session?.user.name);
   const { location, retryLocation } = useUserLocation();
@@ -48,7 +50,13 @@ export function HomeScreen({
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[
+        styles.content,
+        glassInset > 0 && { paddingBottom: glassInset + 12 },
+      ]}
+    >
       <View style={styles.header}>
         <View style={styles.heroRing} pointerEvents="none" />
         <Text accessibilityRole="header" style={styles.greeting}>

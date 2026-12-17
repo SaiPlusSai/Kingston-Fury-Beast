@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import {
   FlatList,
@@ -26,6 +27,7 @@ export function ChatScreen({
   online: boolean;
 }) {
   const { styles, colors, ui } = useHaloStyles(makeStyles);
+  const glassInset = useGlassInset();
 
   const [input, setInput] = useState('');
   const { state, typing, send } = useMobileWebSocket(client, online);
@@ -36,7 +38,12 @@ export function ChatScreen({
   const disabled = state !== 'connected' || typing;
 
   return (
-    <View style={styles.screen}>
+    <View
+      style={[
+        styles.screen,
+        glassInset > 0 && { paddingBottom: glassInset + 12 },
+      ]}
+    >
       <View style={[ui.card, styles.assistant]}>
         <View style={styles.avatar}>
           <Image
