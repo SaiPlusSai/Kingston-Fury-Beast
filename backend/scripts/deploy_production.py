@@ -195,7 +195,15 @@ def main():
         if not key.startswith(("AWS_ENDPOINT_URL", "AWS_ACCESS_KEY", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"))
         and key not in {"JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET", "GEMINI_API_KEY", "EMAIL_USER", "EMAIL_PASS", "NODE_ENV"}
     }
-    env.update(HALO_RUNTIME_PARAMETER=PARAMETER, USE_COGNITO="false", SLS_TELEMETRY_DISABLED="1")
+    env.update(HALO_RUNTIME_PARAMETER=PARAMETER, USE_COGNITO="true", SLS_TELEMETRY_DISABLED="1")
+    if not args.validate_only:
+        if env.get("HALO_MANAGE_COGNITO") == "true":
+            uses_default_email = env.get("HALO_COGNITO_DEFAULT_EMAIL") == "true"
+            has_ses_identity = env.get("HALO_SES_IDENTITY_ARN") and env.get("HALO_SES_FROM_ADDRESS")
+            if not uses_default_email and not has_ses_identity:
+                parser.error("Configura el remitente de Cognito o la identidad SES antes de desplegar")
+        elif not (env.get("COGNITO_USER_POOL_ID") and env.get("COGNITO_CLIENT_ID")):
+            parser.error("Configura el pool administrado de Cognito o indica el pool y cliente existentes")
     if args.profile:
         env.update(AWS_PROFILE=args.profile, AWS_REGION=args.region)
     serverless = ["--yes", "serverless@3.40.0"]
