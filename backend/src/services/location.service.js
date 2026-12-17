@@ -14,10 +14,11 @@ class LocationService {
   }
 
   async getMapMarkers(filters = {}) {
+    // DynamoDB scans stop after 1 MB unless every page is consumed.
     let reports = await reportRepository.findWithFilters({
       status: filters.status,
       category: filters.category,
-    });
+    }, { allPages: true });
 
     reports = reports.filter(
       (r) =>

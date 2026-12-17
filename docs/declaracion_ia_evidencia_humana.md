@@ -207,3 +207,5 @@ Codex incorporó un recorrido guiado al chat móvil con selección de categoría
 Codex añadió una pregunta explícita sobre fotos a la revisión del chat móvil y alineó el mapa y la actividad con los marcadores públicos de la web. Se añadieron pruebas de evidencia, sincronización y selección de incidentes. Queda pendiente comprobar ambos recorridos en el dispositivo conectado al mismo entorno de la web.
 
 Codex unificó el selector de ubicación del chat con la creación y el detalle de reportes móviles. Fijó el mapa en modo claro, conservó la confirmación del pin y añadió pruebas de la vista previa de solo lectura. Queda pendiente revisar la apariencia y los gestos en un dispositivo.
+
+Codex corrigió la lectura paginada de los marcadores públicos de DynamoDB. Se añadió una prueba con dos páginas y reportes cancelados. Queda pendiente comprobar el entorno desplegado.

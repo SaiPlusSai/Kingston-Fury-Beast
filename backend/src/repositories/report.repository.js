@@ -69,8 +69,10 @@ class ReportRepository extends BaseRepository {
     return { items, lastKey: key };
   }
 
-  async findWithFilters(filters = {}) {
-    let items = await this.findAll();
+  async findWithFilters(filters = {}, { allPages = false } = {}) {
+    let items = allPages
+      ? await dynamoDbService.scanAll(this.tableName)
+      : await this.findAll();
 
     if (filters.userId) items = items.filter((r) => r.userId === filters.userId);
     if (filters.status) items = items.filter((r) => r.status === filters.status);
