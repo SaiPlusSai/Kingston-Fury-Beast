@@ -1,10 +1,14 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { NavigationContext } from '@react-navigation/native';
+import { HeaderHeightContext } from '@react-navigation/elements';
 import { randomUUID } from 'expo-crypto';
 import {
   FlatList,
   Image,
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -52,12 +56,28 @@ function ChatView({
 }) {
   const { colors } = useHaloTheme();
   const navigation = useContext(NavigationContext);
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const inset = useGlassInset();
   useSectionGuide('chat');
   const [input, setInput] = useState('');
   const [choosing, setChoosing] = useState(false);
   const [composingReport, setComposingReport] = useState(false);
   const [notice, setNotice] = useState('');
+  const [keyboardOpen, setKeyboardOpen] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    const show = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      () => setKeyboardOpen(true)
+    );
+    const hide = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => setKeyboardOpen(false)
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   const { state, typing, send } = connection;
   const messages = useChatStore((s) => s.messages);
   const replies = useChatStore((s) => s.replies);
@@ -167,11 +187,10 @@ function ChatView({
       );
   }
   return (
-    <View
-      style={[
-        styles.screen,
-        { backgroundColor: colors.background, paddingBottom: inset + 10 },
-      ]}
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={headerHeight}
+      style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <Pressable
         accessibilityRole="button"
@@ -200,8 +219,8 @@ function ChatView({
         </Text>
       </Pressable>
       {welcome ? (
-        <View style={styles.welcome}>
-          <AssistantOrb active size={76} />
+        <View style={[styles.welcome, keyboardOpen && styles.welcomeEditing]}>
+          {!keyboardOpen && <AssistantOrb active size={76} />}
           <Text
             accessibilityRole="header"
             style={[styles.welcomeTitle, { color: colors.text }]}
@@ -239,7 +258,7 @@ function ChatView({
           </Text>
         </View>
       )}
-      {!typing && (
+      {!typing && !keyboardOpen && (
         <View style={styles.replies}>
           {actions.map((reply, index) => (
             <ChatAction
@@ -260,6 +279,7 @@ function ChatView({
         style={[
           styles.composer,
           {
+            marginBottom: keyboardOpen ? 8 : inset + 10,
             backgroundColor: colors.surface,
             borderColor: colors.controlBorder,
           },
@@ -274,6 +294,8 @@ function ChatView({
           }
           placeholderTextColor={colors.muted}
           value={input}
+          onFocus={() => setKeyboardOpen(true)}
+          onBlur={() => setKeyboardOpen(false)}
           onChangeText={setInput}
           maxLength={1000}
           multiline
@@ -341,7 +363,7 @@ function ChatView({
           </Pressable>
         </SafeAreaView>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 const styles = StyleSheet.create({
@@ -368,6 +390,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 16,
   },
+  welcomeEditing: { justifyContent: 'flex-start', paddingVertical: 12 },
   welcomeTitle: {
     fontSize: 27,
     fontWeight: '700',
