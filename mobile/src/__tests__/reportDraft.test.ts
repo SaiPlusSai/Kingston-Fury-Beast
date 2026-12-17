@@ -70,3 +70,25 @@ test('separates vehicle details from a colloquial landmark reference', () => {
     location: 'la avenida del poeta a la altura de el teleférico celeste',
   });
 });
+
+test('summarizes a broken traffic light and extracts only its location', () => {
+  const draft = parseReportDraft(
+    'Quiero reportar un semaforo en la plaza san francisco sin funcionamiento',
+    'light'
+  );
+  expect(draft).toMatchObject({
+    category: 'infraestructura',
+    title: 'Semáforo sin funcionamiento en la plaza San Francisco',
+    location: 'la plaza San Francisco',
+    useCurrentLocation: false,
+  });
+  expect(
+    parseReportDraft(
+      'Quiero reportar un semáforo de la plaza San Francisco sin funcionamiento',
+      'light-2'
+    )
+  ).toMatchObject({
+    title: 'Semáforo sin funcionamiento en la plaza San Francisco',
+    location: 'la plaza San Francisco',
+  });
+});

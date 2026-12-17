@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { NavigationContext } from '@react-navigation/native';
 import { HeaderHeightContext } from '@react-navigation/elements';
 import { randomUUID } from 'expo-crypto';
@@ -23,7 +23,7 @@ import { MessageBubble } from '../components/MessageBubble';
 import { chatMascots, mascotIds } from '../components/chatMascots';
 import { useChatConnection } from '../chat/ChatConnectionProvider';
 import { useMobileWebSocket } from '../hooks/useMobileWebSocket';
-import { useChatStore } from '../store/useChatStore';
+import { useChatStore, type ChatMessage } from '../store/useChatStore';
 import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useSectionGuide } from '../guidance/GuideProvider';
 import { useHaloTheme } from '../theme';
@@ -69,6 +69,7 @@ function ChatView({
   const [choosing, setChoosing] = useState(false);
   const [composingReport, setComposingReport] = useState(false);
   const [draft, setDraft] = useState<TextReportDraft | null>(null);
+  const listRef = useRef<FlatList<ChatMessage>>(null);
   const [reference, setReference] = useState('');
   const [notice, setNotice] = useState('');
   const [keyboardOpen, setKeyboardOpen] = useState(() => Keyboard.isVisible());
@@ -98,7 +99,13 @@ function ChatView({
     : composingReport
       ? ['Cancelar']
       : replies.length
-        ? [...new Set(replies.map((reply) => reply === 'Abrir formulario' ? 'Reportar incidente' : reply))]
+        ? [
+            ...new Set(
+              replies.map((reply) =>
+                reply === 'Abrir formulario' ? 'Reportar incidente' : reply
+              )
+            ),
+          ]
         : ['Reportar incidente', 'Mis reportes', 'Ayuda'];
   function submit(text: string) {
     const value = text.trim();
@@ -311,38 +318,46 @@ function ChatView({
         </View>
       ) : (
         <FlatList
+          ref={listRef}
           inverted
+          style={{ flex: 1 }}
+          onContentSizeChange={() => {
+            if (draft)
+              listRef.current?.scrollToOffset({ offset: 0, animated: false });
+          }}
           data={messages}
           keyExtractor={(message) => message.id}
           renderItem={({ item }) => <MessageBubble message={item} />}
           contentContainerStyle={{ paddingVertical: 12 }}
           keyboardShouldPersistTaps="handled"
-        />
-      )}
-      {draft && (
-        <ChatReportReview
-          key={draft.id}
-          draft={draft}
-          onCancel={() => {
-            setDraft(null);
-            useChatStore
-              .getState()
-              .append('Borrador cancelado.', 'bot', [
-                'Reportar incidente',
-                'Mis reportes',
-                'Ayuda',
-              ]);
-          }}
-          onFinish={(message) => {
-            setDraft(null);
-            useChatStore
-              .getState()
-              .append(message, 'bot', [
-                'Reportar incidente',
-                'Mis reportes',
-                'Ayuda',
-              ]);
-          }}
+          ListHeaderComponent={
+            draft ? (
+              <ChatReportReview
+                key={draft.id}
+                draft={draft}
+                onCancel={() => {
+                  setDraft(null);
+                  useChatStore
+                    .getState()
+                    .append('Borrador cancelado.', 'bot', [
+                      'Reportar incidente',
+                      'Mis reportes',
+                      'Ayuda',
+                    ]);
+                }}
+                onFinish={(message) => {
+                  setDraft(null);
+                  useChatStore
+                    .getState()
+                    .append(message, 'bot', [
+                      'Reportar incidente',
+                      'Mis reportes',
+                      'Ayuda',
+                    ]);
+                }}
+              />
+            ) : undefined
+          }
         />
       )}
       {typing && (

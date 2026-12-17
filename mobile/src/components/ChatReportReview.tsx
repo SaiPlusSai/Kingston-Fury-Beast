@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -7,9 +10,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { TextReportDraft } from '../chat/reportDraft';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { parseReportDraft, type TextReportDraft } from '../chat/reportDraft';
 import {
   isInLaPaz,
+  matchesPlaceReference,
   searchDraftPlaces,
   type PlaceCandidate,
 } from '../chat/resolveDraftLocation';
@@ -18,6 +23,7 @@ import { useUserLocation } from '../hooks/useUserLocation';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { useReportSubmission } from '../hooks/useReportSubmission';
 import { useAuthStore } from '../store/useAuthStore';
+import { categories } from '../types/report';
 import { useHaloTheme } from '../theme';
 import { CategorySelector } from './CategorySelector';
 import { LocationPicker } from './LocationPicker';
@@ -28,31 +34,71 @@ type Props = {
   onFinish: (message: string) => void;
 };
 
+function hasAdditionalDetails(description: string, title: string) {
+  const words = (value: string) =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(
+        (word) =>
+          word &&
+          ![
+            'quiero',
+            'reportar',
+            'un',
+            'una',
+            'el',
+            'la',
+            'de',
+            'del',
+            'en',
+          ].includes(word)
+      );
+  const titleWords = new Set(words(title));
+  return words(description).some((word) => !titleWords.has(word));
+}
+
 export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
   const { colors } = useHaloTheme();
   const userId = useAuthStore((s) => s.session?.user.userId);
   const online = useNetworkStatus();
   const { run, sending } = useReportSubmission(userId ?? '');
   const { locate } = useUserLocation({ automatic: false });
-  const [title, setTitle] = useState(draft.title);
-  const [description, setDescription] = useState(draft.description);
+  const inferred = parseReportDraft(draft.description, draft.id, true);
+  const categoryLabel = categories.find(([key]) => key === draft.category)?.[1];
+  const sourceLocation =
+    draft.location ||
+    (!draft.useCurrentLocation ? (inferred?.location ?? '') : '');
+  const [title, setTitle] = useState(
+    draft.title === categoryLabel
+      ? (inferred?.title ?? draft.title)
+      : draft.title
+  );
+  const [description, setDescription] = useState(
+    draft.title === categoryLabel
+      ? (inferred?.description ?? draft.description)
+      : draft.description
+  );
   const [category, setCategory] = useState(draft.category);
-  const [address, setAddress] = useState(draft.location);
+  const [address, setAddress] = useState(sourceLocation);
   const [point, setPoint] = useState<Coordinates>();
+  const [selectedLabel, setSelectedLabel] = useState('');
   const [places, setPlaces] = useState<PlaceCandidate[]>([]);
+  const [editing, setEditing] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const version = useRef(0);
   const submitting = useRef(false);
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined
-  );
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   async function lookup(value: string, current: boolean) {
-    clearTimeout(searchTimer.current);
+    clearTimeout(timer.current);
     const request = ++version.current;
     setPoint(undefined);
+    setSelectedLabel('');
     setPlaces([]);
     setNotice('');
     setBusy(true);
@@ -63,28 +109,29 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
         if (gps && isInLaPaz(gps)) {
           setPoint(gps);
           setAddress('Mi ubicación actual');
-          setMapOpen(true);
-          setNotice('Ubicación GPS. Revisa el pin antes de enviar.');
+          setSelectedLabel('Ubicación GPS');
         } else
           setNotice(
-            'No se obtuvo una ubicación en La Paz. Escribe una referencia o elige el punto en el mapa.'
+            'No se obtuvo una ubicación en La Paz. Elige un punto en el mapa.'
           );
       } else if (value.trim()) {
         const found = await searchDraftPlaces(value);
         if (request !== version.current) return;
         setPlaces(found);
-        if (found[0]) {
+        const exact = found.filter((place) =>
+          matchesPlaceReference(value, place.label)
+        );
+        if (exact.length === 1) {
           setPoint({
-            latitude: found[0].latitude,
-            longitude: found[0].longitude,
+            latitude: exact[0].latitude,
+            longitude: exact[0].longitude,
           });
-          setMapOpen(true);
-          setNotice(
-            'Resultado aproximado. Elige el lugar correcto o ajusta el pin.'
-          );
+          setSelectedLabel(exact[0].label);
         } else
           setNotice(
-            'No encontramos esa referencia en La Paz. Puedes colocar el pin en el mapa.'
+            found.length
+              ? 'La coincidencia es aproximada. Revisa las opciones o ajusta el pin.'
+              : 'No encontramos una coincidencia. Coloca el pin en el mapa.'
           );
       }
     } finally {
@@ -93,18 +140,17 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
   }
 
   useEffect(() => {
-    // Synchronize an externally supplied chat reference with the editable field.
+    // Synchronize a new location supplied in the conversation.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAddress(draft.location);
+    setAddress(sourceLocation);
     setMapOpen(false);
-    void lookup(draft.location, draft.useCurrentLocation);
+    void lookup(sourceLocation, draft.useCurrentLocation);
     return () => {
       version.current += 1;
-      clearTimeout(searchTimer.current);
+      clearTimeout(timer.current);
     };
-    // A new chat reference replaces the previous location lookup.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft.id, draft.location, draft.useCurrentLocation]);
+  }, [draft.id, sourceLocation, draft.useCurrentLocation]);
 
   async function confirm() {
     if (submitting.current || busy) return;
@@ -116,8 +162,9 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
       !isInLaPaz(point)
     ) {
       setNotice(
-        'Completa el título, una descripción de al menos 20 caracteres y un punto en La Paz.'
+        'Completa el título, la descripción y la ubicación antes de enviar.'
       );
+      setEditing(true);
       return;
     }
     submitting.current = true;
@@ -137,7 +184,7 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
         onFinish('Reporte enviado. Código: ' + result.reportId);
       else if (result.status === 'queued')
         onFinish(
-          'Reporte guardado en este dispositivo. Puedes reintentar el envío desde Crear reporte.'
+          'Reporte guardado. Puedes reintentar el envío desde Crear reporte.'
         );
       else setNotice('La sesión cambió. Inicia sesión antes de enviar.');
     } catch {
@@ -154,139 +201,67 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
     backgroundColor: colors.surface,
     borderColor: colors.controlBorder,
   };
+  const selectedCategoryLabel = categories.find(
+    ([key]) => key === category
+  )?.[1];
   return (
     <View
       style={[
         styles.card,
-        { borderColor: colors.border, backgroundColor: colors.background },
+        { borderColor: colors.border, backgroundColor: colors.surface },
       ]}
     >
+      <Text style={[styles.caption, { color: colors.secondary }]}>
+        Borrador de reporte
+      </Text>
       <Text
         accessibilityRole="header"
+        numberOfLines={3}
         style={[styles.title, { color: colors.text }]}
       >
-        Revisar reporte
+        {title}
       </Text>
-      <ScrollView
-        style={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-        nestedScrollEnabled
-      >
-        <Text style={{ color: colors.secondary }}>Título</Text>
-        <TextInput
-          accessibilityLabel="Título del reporte"
-          value={title}
-          onChangeText={setTitle}
-          maxLength={100}
-          style={[styles.field, field]}
-        />
-        <Text style={{ color: colors.secondary }}>Descripción</Text>
-        <TextInput
-          accessibilityLabel="Descripción del reporte"
-          value={description}
-          onChangeText={setDescription}
-          maxLength={1000}
-          multiline
-          style={[styles.field, field]}
-        />
-        <CategorySelector
-          value={category}
-          disabled={sending}
-          onChange={setCategory}
-        />
-        <Text style={{ color: colors.secondary }}>Referencia en La Paz</Text>
-        <TextInput
-          accessibilityLabel="Referencia de ubicación"
-          value={address}
-          maxLength={200}
-          placeholder="Av. del Poeta, cerca del teleférico"
-          placeholderTextColor={colors.muted}
-          onChangeText={(value) => {
-            version.current += 1;
-            clearTimeout(searchTimer.current);
-            setAddress(value);
-            setPoint(undefined);
-            setPlaces([]);
-            setBusy(false);
-            setNotice('');
-            if (value.trim().length >= 3) {
-              searchTimer.current = setTimeout(
-                () => void lookup(value, false),
-                900
-              );
-            }
-          }}
-          style={[styles.field, field]}
-        />
-        <View style={styles.actions}>
-          <Action
-            label="Buscar ubicación"
-            onPress={() => void lookup(address, false)}
-            disabled={busy || !address.trim()}
-          />
-          <Action
-            label="Usar mi GPS"
-            onPress={() => void lookup('Mi ubicación actual', true)}
-            disabled={busy}
-          />
-          <Action
-            label={mapOpen ? 'Ocultar mapa' : 'Ajustar en mapa'}
-            onPress={() => setMapOpen(!mapOpen)}
-          />
-        </View>
-        {places.map((place, index) => (
-          <Action
-            key={index}
-            label={
-              (point?.latitude === place.latitude &&
-              point?.longitude === place.longitude
-                ? '✓ '
-                : '') + place.label
-            }
-            onPress={() => {
-              setPoint({
-                latitude: place.latitude,
-                longitude: place.longitude,
-              });
-              setMapOpen(true);
-            }}
-          />
-        ))}
-        {mapOpen && (
-          <LocationPicker
-            value={point}
-            disabled={sending}
-            onChange={(next) => {
-              version.current += 1;
-              setBusy(false);
-              if (isInLaPaz(next)) {
-                setPoint(next);
-                setPlaces([]);
-                setNotice('Pin ajustado.');
-              } else setNotice('Elige un punto dentro de La Paz.');
-            }}
-          />
-        )}
-        {point && (
-          <Text style={{ color: colors.secondary }}>
-            Pin seleccionado · {point.latitude.toFixed(5)},{' '}
-            {point.longitude.toFixed(5)}
-          </Text>
-        )}
-        {(busy || !!notice) && (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{ color: colors.secondary }}
-          >
-            {busy ? 'Buscando ubicación…' : notice}
-          </Text>
-        )}
-      </ScrollView>
+      <Text style={{ color: colors.secondary }}>
+        Categoría · {selectedCategoryLabel}
+      </Text>
+      {hasAdditionalDetails(description, title) && (
+        <Text numberOfLines={3} style={[styles.body, { color: colors.text }]}>
+          {description}
+        </Text>
+      )}
+      <View style={[styles.location, { borderColor: colors.border }]}>
+        <Text style={{ color: colors.secondary, fontWeight: '600' }}>
+          Ubicación
+        </Text>
+        <Text style={{ color: colors.text }}>
+          {address || 'Sin referencia'}
+        </Text>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: colors.secondary }}
+        >
+          {busy
+            ? 'Buscando ubicación…'
+            : selectedLabel
+              ? 'Pin sugerido · ' + selectedLabel
+              : notice || 'Pin pendiente de confirmar'}
+        </Text>
+      </View>
+      {!!notice && !editing && !!selectedLabel && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: colors.secondary }}
+        >
+          {notice}
+        </Text>
+      )}
       <View style={styles.actions}>
+        <Action label="Editar datos y mapa" onPress={() => setEditing(true)} />
         <Action
           label={sending ? 'Enviando…' : 'Confirmar y enviar'}
           onPress={() => void confirm()}
           disabled={sending || busy}
+          primary
         />
         <Action
           label="Cancelar reporte"
@@ -294,6 +269,139 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
           disabled={sending}
         />
       </View>
+      <Modal
+        visible={editing}
+        animationType="slide"
+        onRequestClose={() => setEditing(false)}
+      >
+        <SafeAreaView
+          style={[styles.modal, { backgroundColor: colors.background }]}
+        >
+          <KeyboardAvoidingView
+            style={styles.modal}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          >
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: colors.text }]}
+            >
+              Editar reporte
+            </Text>
+            <ScrollView
+              style={styles.modal}
+              contentContainerStyle={styles.form}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Text style={{ color: colors.secondary }}>
+                Título del problema
+              </Text>
+              <TextInput
+                accessibilityLabel="Título del reporte"
+                value={title}
+                onChangeText={setTitle}
+                maxLength={100}
+                style={[styles.field, field]}
+              />
+              <Text style={{ color: colors.secondary }}>Descripción</Text>
+              <TextInput
+                accessibilityLabel="Descripción del reporte"
+                value={description}
+                onChangeText={setDescription}
+                maxLength={1000}
+                multiline
+                style={[styles.field, field]}
+              />
+              <CategorySelector
+                value={category}
+                disabled={sending}
+                onChange={setCategory}
+              />
+              <Text style={{ color: colors.secondary }}>
+                Referencia en La Paz
+              </Text>
+              <TextInput
+                accessibilityLabel="Referencia de ubicación"
+                value={address}
+                maxLength={200}
+                placeholder="Ej. Plaza San Francisco, La Paz"
+                placeholderTextColor={colors.muted}
+                onChangeText={(value) => {
+                  version.current += 1;
+                  clearTimeout(timer.current);
+                  setAddress(value);
+                  setPoint(undefined);
+                  setSelectedLabel('');
+                  setPlaces([]);
+                  setBusy(false);
+                  setNotice('');
+                  if (value.trim().length >= 3)
+                    timer.current = setTimeout(
+                      () => void lookup(value, false),
+                      900
+                    );
+                }}
+                style={[styles.field, field]}
+              />
+              <View style={styles.actions}>
+                <Action
+                  label="Buscar ubicación"
+                  onPress={() => void lookup(address, false)}
+                  disabled={busy || !address.trim()}
+                />
+                <Action
+                  label="Usar mi GPS"
+                  onPress={() => void lookup('Mi ubicación actual', true)}
+                  disabled={busy}
+                />
+                <Action
+                  label={mapOpen ? 'Ocultar mapa' : 'Ajustar en mapa'}
+                  onPress={() => setMapOpen(!mapOpen)}
+                />
+              </View>
+              {places.map((place) => (
+                <Action
+                  key={place.latitude + ',' + place.longitude}
+                  label={place.label}
+                  onPress={() => {
+                    setPoint({
+                      latitude: place.latitude,
+                      longitude: place.longitude,
+                    });
+                    setSelectedLabel(place.label);
+                    setNotice('Pin seleccionado.');
+                    setMapOpen(true);
+                  }}
+                />
+              ))}
+              {mapOpen && (
+                <LocationPicker
+                  value={point}
+                  disabled={sending}
+                  onChange={(next) => {
+                    version.current += 1;
+                    setBusy(false);
+                    if (isInLaPaz(next)) {
+                      setPoint(next);
+                      setSelectedLabel('Pin ajustado en el mapa');
+                      setPlaces([]);
+                      setNotice('');
+                    } else setNotice('Elige un punto dentro de La Paz.');
+                  }}
+                />
+              )}
+              {(busy || !!notice) && (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={{ color: colors.secondary }}
+                >
+                  {busy ? 'Buscando ubicación…' : notice}
+                </Text>
+              )}
+            </ScrollView>
+            <Action label="Listo" onPress={() => setEditing(false)} primary />
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
@@ -302,10 +410,12 @@ function Action({
   label,
   onPress,
   disabled = false,
+  primary = false,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  primary?: boolean;
 }) {
   const { colors } = useHaloTheme();
   return (
@@ -315,10 +425,19 @@ function Action({
       onPress={onPress}
       style={[
         styles.action,
-        { borderColor: colors.controlBorder, opacity: disabled ? 0.5 : 1 },
+        {
+          borderColor: colors.controlBorder,
+          backgroundColor: primary ? colors.brandSurface : 'transparent',
+          opacity: disabled ? 0.5 : 1,
+        },
       ]}
     >
-      <Text style={{ color: colors.forestDeep, fontWeight: '600' }}>
+      <Text
+        style={{
+          color: primary ? colors.onForest : colors.forestDeep,
+          fontWeight: '600',
+        }}
+      >
         {label}
       </Text>
     </Pressable>
@@ -327,24 +446,25 @@ function Action({
 
 const styles = StyleSheet.create({
   card: {
-    maxHeight: '57%',
-    flexShrink: 1,
     borderWidth: 1,
-    borderRadius: 16,
-    padding: 12,
-    gap: 8,
+    borderRadius: 18,
+    padding: 14,
+    gap: 7,
     marginBottom: 8,
+    flexShrink: 1,
   },
-  title: { fontSize: 19, fontWeight: '700' },
-  scroll: { flexGrow: 0 },
+  caption: { fontSize: 13, fontWeight: '600' },
+  title: { fontSize: 20, fontWeight: '700' },
+  body: { fontSize: 16, lineHeight: 23 },
+  location: { borderTopWidth: 1, paddingTop: 8, gap: 3 },
+  modal: { flex: 1, padding: 12, gap: 8 },
+  form: { gap: 8, paddingBottom: 16 },
   field: {
     borderWidth: 1,
     borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    padding: 10,
     minHeight: 44,
     fontSize: 16,
-    marginBottom: 8,
   },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   action: {
@@ -353,5 +473,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 10,
+    paddingVertical: 6,
   },
 });

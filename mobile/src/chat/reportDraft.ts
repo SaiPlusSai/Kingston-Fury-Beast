@@ -1,5 +1,6 @@
 import { categories } from '../types/report';
 import type { ReportInput } from '../services/offlineSyncService';
+import { canonicalLaPazReference } from './laPazLandmarks';
 
 export type TextReportDraft = {
   id: string;
@@ -26,7 +27,9 @@ export function extractLocationReference(value: string, standalone = false) {
   const street =
     '(?:(?:la|el|l)\\s+)?(?:av\\.?\\s|avenida\\s|calle\\s|plaza\\s|zona\\s|esquina\\s|ruta\\s)';
   const match =
-    value.match(new RegExp('\\b(?:en|sobre|por)\\s+(' + street + '.*)', 'i')) ??
+    value.match(
+      new RegExp('\\b(?:en|sobre|por|de)\\s+(' + street + '.*)', 'i')
+    ) ??
     (standalone
       ? value.trim().match(new RegExp('^(' + street + '.*)', 'i'))
       : null);
@@ -40,21 +43,77 @@ export function extractLocationReference(value: string, standalone = false) {
   const landmark = narrative?.[1].match(
     /\b(?:a la altura de(?:l)?|cerca de(?:l)?|junto a(?:l)?)\s+.+/i
   )?.[0];
-  return (
-    narrative
+  return canonicalLaPazReference(
+    (narrative
       ? reference.slice(0, narrative.index) + (landmark ? ' ' + landmark : '')
       : reference
-  )
+    )
+      .replace(
+        /\s+(?:sin (?:funcionamiento|funcionar|luz)|que no (?:funciona|funcionan|enciende)|no (?:funciona|funcionan|enciende)|(?:est[aá]|est[aá]n) (?:apagado|dañado|roto|averiado)s?)\b.*$/i,
+        ''
+      )
+      .replace(
+        /[,;]?\s+(?:chocaron|colisionaron|ocurri[oó]|sucedi[oó]|hubo|pas[oó])\b.*$/i,
+        ''
+      )
+      .replace(
+        /\s+entre\s+(?:dos|tres|varios|un|una)\s+(?:autom[oó]viles|veh[ií]culos|autos|coches|motos).*$/i,
+        ''
+      )
+      .trim()
+      .slice(0, 300)
+  );
+}
+
+function summarizeProblem(
+  value: string,
+  address: string,
+  category: ReportInput['category']
+) {
+  const subject = value.match(
+    /\b(sem[aá]foro|bache|luminaria|alcantarilla|poste)\b/i
+  )?.[0];
+  const state = value.match(
+    /\b(sin funcionamiento|sin funcionar|no funciona|no enciende|est[aá] apagado|est[aá] dañado|est[aá] roto)\b/i
+  )?.[0];
+  if (subject && state) {
+    const heading =
+      normalize(subject) === 'semaforo'
+        ? 'Semáforo'
+        : subject[0].toUpperCase() + subject.slice(1);
+    return (
+      heading +
+      ' ' +
+      state.toLowerCase() +
+      (address ? ' en ' + address : '')
+    ).slice(0, 100);
+  }
+  const cleaned = value
     .replace(
-      /[,;]?\s+(?:chocaron|colisionaron|ocurri[oó]|sucedi[oó]|hubo|pas[oó])\b.*$/i,
+      /^(?:(?:quiero|necesito|deseo|voy a)\s+)?(?:reportar|denunciar|registrar)\s+/i,
       ''
     )
+    .replace(/^(?:pas[oó]|hubo|hay|ocurri[oó]|sucedi[oó]|se produjo)\s+/i, '')
+    .replace(/^(?:un|una)\s+/i, '')
     .replace(
       /\s+entre\s+(?:dos|tres|varios|un|una)\s+(?:autom[oó]viles|veh[ií]culos|autos|coches|motos).*$/i,
       ''
     )
-    .trim()
-    .slice(0, 300);
+    .replace(/[.!]+$/, '')
+    .trim();
+  if (!cleaned)
+    return categories.find(([key]) => key === category)?.[1] ?? 'Incidente';
+  return (cleaned[0].toUpperCase() + cleaned.slice(1)).slice(0, 100);
+}
+
+function describeProblem(value: string) {
+  const cleaned = value
+    .replace(
+      /^(?:quiero|necesito|deseo|voy a)\s+(?:reportar|denunciar|registrar)\s+(?:un|una)\s+/i,
+      ''
+    )
+    .trim();
+  return cleaned ? cleaned[0].toUpperCase() + cleaned.slice(1) : value;
 }
 
 // Only prepare a draft for a description of an incident. Questions remain chat messages.
@@ -98,14 +157,12 @@ export function parseReportDraft(
   if (!category) return null;
   const current = mentionsCurrentLocation(value);
   const address = current ? '' : extractLocationReference(value, inReportFlow);
-  const label =
-    categories.find(([key]) => key === category)?.[1] ?? 'Incidente';
   return {
     id,
     category,
-    description: value.slice(0, 1000),
+    description: describeProblem(value).slice(0, 1000),
     location: address.slice(0, 300),
-    title: (label + (address ? ' en ' + address : '')).slice(0, 100),
+    title: summarizeProblem(value, address, category),
     useCurrentLocation: current,
   };
 }
