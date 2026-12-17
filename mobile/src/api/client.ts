@@ -171,6 +171,20 @@ export async function login(email: string, password: string) {
   await useAuthStore.getState().signIn(data.data);
 }
 
+export async function register(input: {
+  name: string;
+  email: string;
+  password: string;
+}) {
+  const { data } = await api.post<ApiResponse<unknown>>(
+    '/auth/register',
+    input
+  );
+  if (!isSession(data.data))
+    throw new Error('La API devolvió una sesión inválida.');
+  await useAuthStore.getState().signIn(data.data);
+}
+
 export async function logout() {
   const currentSession = useAuthStore.getState().session;
   const accessToken = currentSession?.tokens.accessToken;

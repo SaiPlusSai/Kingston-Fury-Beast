@@ -15,8 +15,12 @@ import { login } from '../api/client';
 import { HaloButton } from '../components/HaloButton';
 import { useAuthStore } from '../store/useAuthStore';
 import { colors, ui } from '../theme';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { AuthStackParamList } from '../types/navigation';
 
-export function LoginScreen() {
+export function LoginScreen({
+  navigation,
+}: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
   const notice = useAuthStore((state) => state.message);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -153,6 +157,13 @@ export function LoginScreen() {
                 void signIn();
               }}
             />
+            <Text
+              accessibilityRole="button"
+              style={styles.registerLink}
+              onPress={() => navigation.navigate('Register')}
+            >
+              Crear una cuenta
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -161,6 +172,12 @@ export function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  registerLink: {
+    color: colors.forest,
+    textAlign: 'center',
+    fontWeight: '700',
+    paddingVertical: 8,
+  },
   screen: { flex: 1, backgroundColor: colors.background },
   content: {
     flexGrow: 1,
