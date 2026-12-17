@@ -7,6 +7,17 @@ import {
 } from '@testing-library/react-native';
 import { api } from '../api/client';
 import { ProfileScreen } from '../screens/ProfileScreen';
+import * as Location from 'expo-location';
+
+jest.mock('expo-location', () => ({
+  getForegroundPermissionsAsync: jest.fn(async () => ({
+    status: 'undetermined',
+  })),
+  requestForegroundPermissionsAsync: jest.fn(async () => ({
+    status: 'granted',
+    granted: true,
+  })),
+}));
 
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../api/client', () => ({
@@ -32,6 +43,16 @@ jest.mock('../services/notificationService', () => ({
 jest.mock('../services/themePreference', () => ({
   saveThemePreference: jest.fn(async () => undefined),
 }));
+
+test('requests foreground location permission from the profile', async () => {
+  (api.get as jest.Mock).mockResolvedValue({ data: { data: null } });
+  render(<ProfileScreen />);
+  fireEvent.press(screen.getByLabelText('Configurar ubicación'));
+  await waitFor(() => {
+    expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalled();
+    expect(screen.getByText('Permiso en primer plano: Permitido')).toBeTruthy();
+  });
+});
 
 test('shows report counts and changes the password through the API', async () => {
   const get = api.get as jest.Mock;

@@ -10,7 +10,7 @@ export function VerifyEmailScreen({
   route,
   navigation,
 }: NativeStackScreenProps<AuthStackParamList, 'VerifyEmail'>) {
-  const { ui } = useHaloStyles(() => ({}));
+  const { ui, colors } = useHaloStyles(() => ({}));
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -48,6 +48,7 @@ export function VerifyEmailScreen({
       <TextInput
         accessibilityLabel="Código de verificación"
         placeholder="Código de 6 dígitos"
+        placeholderTextColor={colors.muted}
         keyboardType="number-pad"
         autoComplete="one-time-code"
         maxLength={6}

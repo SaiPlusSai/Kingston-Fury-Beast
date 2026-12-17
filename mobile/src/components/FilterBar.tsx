@@ -84,8 +84,11 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       minHeight: 42,
       justifyContent: 'center',
     },
-    active: { backgroundColor: colors.forest, borderColor: colors.forest },
+    active: {
+      backgroundColor: colors.brandSurface,
+      borderColor: colors.brandSurface,
+    },
     label: { color: colors.secondary, fontSize: 12, fontWeight: '600' },
-    activeLabel: { color: colors.surface },
+    activeLabel: { color: colors.onForest },
   });
 }

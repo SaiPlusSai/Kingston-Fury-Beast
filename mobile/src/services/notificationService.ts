@@ -26,6 +26,7 @@ import {
 } from './notificationRouter';
 import { useAuthStore } from '../store/useAuthStore';
 import { useNotificationStore } from '../store/useNotificationStore';
+import { useReportUpdates } from '../store/useReportUpdates';
 import type { NotificationPermissionState } from '../types/notifications';
 
 export const ANDROID_CHANNELS = {
@@ -426,6 +427,12 @@ export function attachNotificationListeners(): () => void {
   const receivedSubscription = addNotificationReceivedListener(
     (notification) => {
       const content = notification.request?.content;
+      if (
+        content?.data?.event === 'REPORT_STATUS_UPDATED' ||
+        content?.data?.event === 'REPORT_CREATED'
+      ) {
+        useReportUpdates.getState().notify();
+      }
       const title =
         typeof content?.title === 'string' && content.title.trim()
           ? content.title

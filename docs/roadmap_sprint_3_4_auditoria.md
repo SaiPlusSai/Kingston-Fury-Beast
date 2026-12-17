@@ -1,5 +1,7 @@
 # Roadmap maestro móvil de los sprints 3 y 4
 
+Actualización del 17 de diciembre de 2026. Alan confirmó la revisión funcional de sus entregas. MOB-13, QA-02 y DOCS-FINAL figuran completadas en ClickUp. La [evidencia actual](qa_alan_integracion.md) registra las pruebas y sus límites. El equipo utilizó Codex como apoyo técnico. Las tablas del corte anterior se conservan como historial.
+
 **Corte vigente** 15 de diciembre de 2026. Revisión de `sergio` en `c0050a6` y de la referencia local `origin/chris` en `172ca00`. Los encabezados de sprint de los cambios móviles conservan la numeración técnica de OpenSpec. La asignación vigente para la entrega está en las tablas siguientes.
 
 La [auditoría posterior a la incorporación de main](auditoria_post_merge_mob_01_a_05.md) registra el estado actualizado de MOB-01 a MOB-05, el Login recuperado y la evidencia de los contratos del backend. El inventario original de este roadmap conserva la evidencia anterior al merge.
@@ -112,7 +114,7 @@ Los commits de referencia en `origin/chris` son [8113d82](https://github.com/Sai
 
 ## Entrega de MOB-01
 
-**Estado** IMPLEMENTADA, pendiente de revisión humana y prueba de interacción en Android. El desarrollador confirmó ARCH-04 mediante la evidencia EC2 de Christian Kevin Coronel Condori, con alcance de andamiaje Android. Se comprobó la base Expo sin reinicializarla. `npm ci`, tipado estricto, ESLint y exportación Metro de la base pasaron. El bundle de referencia tiene 542 módulos y el archivo Hermes `index-de33038e57a01c8a704df273e9ff97ed.hbc`. La trazabilidad de esa base dentro de este repositorio está en `T-0.2` y `T-MOB-0.1–0.7`. Los identificadores `T-MOB-1.1–1.4` corresponden a la evidencia comunicada; no se encontraron en el OpenSpec local.
+**Estado** Implementada. Alan confirmó la revisión funcional de la navegación. El desarrollador confirmó ARCH-04 mediante la evidencia EC2 de Christian Kevin Coronel Condori, con alcance de andamiaje Android. Se comprobó la base Expo sin reinicializarla. `npm ci`, tipado estricto, ESLint y exportación Metro de la base pasaron. El bundle de referencia tiene 542 módulos y el archivo Hermes `index-de33038e57a01c8a704df273e9ff97ed.hbc`. La trazabilidad de esa base dentro de este repositorio está en `T-0.2` y `T-MOB-0.1–0.7`. Los identificadores `T-MOB-1.1–1.4` corresponden a la evidencia comunicada; no se encontraron en el OpenSpec local.
 
 ### Implementación
 
@@ -138,7 +140,7 @@ SHA-256 del bundle final `b613d955df6943c8211e8e96401117c1022b3d5d04ba93fd575f19
 
 ## Entrega de MOB-02
 
-**Estado** Implementada, pendiente de revisión humana. El desarrollador aprobó MOB-01 y autorizó las tareas `T-MOB-2.4–2.6`.
+**Estado** Implementada. Alan confirmó la revisión funcional de la sesión. El desarrollador aprobó MOB-01 y autorizó las tareas `T-MOB-2.4–2.6`.
 
 - SecureStore guarda el perfil y ambos tokens. La escritura del índice ocurre después de guardar sus fragmentos. Android excluye las preferencias de SecureStore de la copia de seguridad y la transferencia.
 - La app restaura el estado en Zustand. Axios lee la expiración del JWT para anticipar la renovación cinco minutos y reintenta una vez tras un 401. Las solicitudes concurrentes comparten la renovación, incluso cuando llega un 401 atrasado y el nuevo token de acceso es idéntico. El rechazo definitivo elimina la sesión y muestra el aviso en la pila pública.

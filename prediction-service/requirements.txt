@@ -27,4 +27,5 @@ scikit-learn>=1.4,<2
 
 # AWS SDK y Testing
 boto3>=1.34.0
+scikit-learn>=1.5.0
 pytest>=8.0.0

@@ -23,7 +23,7 @@ export function HaloButton({
   const { styles, colors } = useHaloStyles(makeStyles);
 
   const inactive = disabled || busy;
-  const foreground = secondary ? colors.forestDeep : colors.surface;
+  const foreground = secondary ? colors.forestDeep : colors.onForest;
 
   return (
     <Pressable
@@ -58,7 +58,7 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       justifyContent: 'center',
       flexDirection: 'row',
       gap: 8,
-      backgroundColor: colors.forest,
+      backgroundColor: colors.brandSurface,
     },
     secondary: {
       backgroundColor: colors.greenTint,

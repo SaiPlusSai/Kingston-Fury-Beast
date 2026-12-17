@@ -177,6 +177,13 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
   assert.equal(retry.ok, true, await retry.clone().text());
   assert.equal((await retry.json()).data.reportId, report.reportId);
 
+  const map = await api('/location/markers', admin);
+  assert.equal(map.status, 200, await map.clone().text());
+  const marker = (await map.json()).data.find((item) => item.id === report.reportId);
+  assert.ok(marker, 'The administrator map must receive the new report');
+  assert.equal(marker.latitude, body.latitude);
+  assert.equal(marker.longitude, body.longitude);
+
   const nearby = await api(
     '/reports/nearby?latitude=-16.4955&longitude=-68.1336&radiusKm=5&limit=100&page=1',
     owner,
@@ -205,11 +212,26 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
   assert.equal(download.status, 200);
   assert.deepEqual(Buffer.from(await download.arrayBuffer()), png);
 
+  const notification = once(socket, 'message').then(([payload]) => JSON.parse(payload));
   const update = await api(reportPath + '/status', admin, {
     method: 'PATCH',
     body: { status: 'resolved' },
   });
   assert.equal(update.status, 200, await update.clone().text());
+  let notificationTimeout;
+  try {
+    const delivered = await Promise.race([
+      notification,
+      new Promise((_, reject) => {
+        notificationTimeout = setTimeout(() => reject(new Error('WebSocket notification timed out')), 5000);
+      }),
+    ]);
+    assert.equal(delivered.event, 'REPORT_STATUS_UPDATED');
+    assert.equal(delivered.data.reportId, report.reportId);
+    assert.equal(delivered.data.status, 'resolved');
+  } finally {
+    clearTimeout(notificationTimeout);
+  }
   const detail = await api(reportPath + '?includeHistory=true', owner);
   const { data: withHistory } = await detail.json();
   assert.ok(
@@ -275,9 +297,9 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
   t.after(() => reportRepository.remove('reportId', sent.reportId));
   const saved = await reportRepository.findById(sent.reportId, { consistentRead: true });
   assert.equal(saved.description, chatDescription);
-  const map = await api('/reports?status=pending&limit=100', admin);
+  const chatReports = await api('/reports?status=pending&limit=100', admin);
   assert.ok(
-    (await map.json()).data.data.some(
+    (await chatReports.json()).data.data.some(
       (item) => item.reportId === sent.reportId && item.latitude === -16.4955,
     ),
   );

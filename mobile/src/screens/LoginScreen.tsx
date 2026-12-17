@@ -60,28 +60,18 @@ export function LoginScreen({
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.hero}>
-            <View pointerEvents="none" style={styles.ring} />
-            <View pointerEvents="none" style={styles.innerRing} />
             <View style={styles.brand}>
-              <View style={styles.mark}>
-                <Ionicons
-                  name="shield-outline"
-                  color={colors.onForest}
-                  size={23}
-                />
-              </View>
               <Text style={styles.wordmark}>Halo</Text>
             </View>
             <Text accessibilityRole="header" style={styles.heroTitle}>
-              Bienvenido de nuevo a{' '}
-              <Text style={styles.accent}>tu ciudad.</Text>
+              Bienvenido de nuevo
             </Text>
             <Text style={styles.heroBody}>
               Reporta incidentes y mantente al tanto de tu zona.
             </Text>
           </View>
 
-          <View style={[ui.card, styles.form]}>
+          <View style={styles.form}>
             <Text accessibilityRole="header" style={ui.title}>
               Iniciar sesión
             </Text>
@@ -93,7 +83,6 @@ export function LoginScreen({
             <View style={styles.field}>
               <Text style={styles.label}>Correo electrónico</Text>
               <View style={styles.inputRow}>
-                <Ionicons name="mail-outline" color={colors.muted} size={19} />
                 <TextInput
                   autoCapitalize="none"
                   autoComplete="email"
@@ -112,11 +101,6 @@ export function LoginScreen({
             <View style={styles.field}>
               <Text style={styles.label}>Contraseña</Text>
               <View style={styles.inputRow}>
-                <Ionicons
-                  name="lock-closed-outline"
-                  color={colors.muted}
-                  size={19}
-                />
                 <TextInput
                   autoCapitalize="none"
                   autoComplete="current-password"
@@ -152,7 +136,6 @@ export function LoginScreen({
             </View>
             <HaloButton
               title={busy ? 'Ingresando…' : 'Ingresar a Halo'}
-              icon="arrow-forward"
               disabled={!canSubmit}
               busy={busy}
               onPress={() => {
@@ -192,10 +175,7 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       gap: 14,
     },
     hero: {
-      backgroundColor: colors.forestDeep,
-      padding: 23,
-      borderRadius: 24,
-      overflow: 'hidden',
+      paddingVertical: 20,
       gap: 12,
     },
     ring: {
@@ -223,26 +203,26 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       width: 42,
       height: 42,
       borderRadius: 13,
-      backgroundColor: colors.forest,
+      backgroundColor: colors.brandSurface,
       alignItems: 'center',
       justifyContent: 'center',
     },
     wordmark: {
-      color: colors.surface,
+      color: colors.forestDeep,
       fontSize: 22,
       fontWeight: '800',
       letterSpacing: -0.5,
     },
     heroTitle: {
-      color: colors.surface,
+      color: colors.text,
       fontSize: 32,
       lineHeight: 37,
       fontWeight: '800',
       letterSpacing: -1,
     },
     accent: { color: colors.accent },
-    heroBody: { color: colors.onForest, fontSize: 14, lineHeight: 21 },
-    form: { padding: 20, gap: 17 },
+    heroBody: { color: colors.secondary, fontSize: 16, lineHeight: 23 },
+    form: { gap: 17 },
     field: { gap: 6 },
     label: { color: colors.text, fontSize: 14, fontWeight: '700' },
     inputRow: {
