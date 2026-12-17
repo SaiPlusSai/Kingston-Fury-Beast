@@ -1,6 +1,14 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Image,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import type { ChatMessage } from '../store/useChatStore';
 import { chatMascots } from './chatMascots';
 
@@ -20,17 +28,55 @@ function readableReply(text: string): string {
 
 export function MessageBubble({ message }: { message: ChatMessage }) {
   const { styles } = useHaloStyles(makeStyles);
+  const progress = React.useMemo(() => new Animated.Value(0), []);
+  useEffect(() => {
+    let mounted = true;
+    let animation: Animated.CompositeAnimation | undefined;
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduced) => {
+        if (!mounted) return;
+        if (reduced) {
+          progress.setValue(1);
+          return;
+        }
+        animation = Animated.timing(progress, {
+          toValue: 1,
+          duration: 240,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        });
+        animation.start();
+      })
+      .catch(() => {
+        if (mounted) progress.setValue(1);
+      });
+    return () => {
+      mounted = false;
+      animation?.stop();
+    };
+  }, [progress]);
 
   const character = message.mascot ? chatMascots[message.mascot] : undefined;
   const name =
     character?.name ??
     { user: 'Tú', bot: 'Asistente', system: 'Sistema' }[message.sender];
   return (
-    <View
+    <Animated.View
       style={[
         styles.bubble,
         message.sender === 'bot' && styles.assistant,
         message.sender === 'user' && styles.own,
+        {
+          opacity: progress,
+          transform: [
+            {
+              translateY: progress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [6, 0],
+              }),
+            },
+          ],
+        },
       ]}
     >
       <View style={styles.author}>
@@ -46,7 +92,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
       <Text selectable style={styles.text}>
         {message.sender === 'bot' ? readableReply(message.text) : message.text}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 

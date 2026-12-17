@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
+import { NavigationContext } from '@react-navigation/native';
+import { randomUUID } from 'expo-crypto';
 import {
   FlatList,
   Image,
@@ -21,6 +23,8 @@ import { useChatStore } from '../store/useChatStore';
 import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useSectionGuide } from '../guidance/GuideProvider';
 import { useHaloTheme } from '../theme';
+import { parseReportDraft } from '../chat/reportDraft';
+import { ChatAction } from '../components/ChatAction';
 
 export function ChatScreen(props: { client?: Client; online?: boolean }) {
   const connection = useChatConnection();
@@ -47,10 +51,13 @@ function ChatView({
   connection: ReturnType<typeof useMobileWebSocket>;
 }) {
   const { colors } = useHaloTheme();
+  const navigation = useContext(NavigationContext);
   const inset = useGlassInset();
   useSectionGuide('chat');
   const [input, setInput] = useState('');
   const [choosing, setChoosing] = useState(false);
+  const [composingReport, setComposingReport] = useState(false);
+  const [notice, setNotice] = useState('');
   const { state, typing, send } = connection;
   const messages = useChatStore((s) => s.messages);
   const replies = useChatStore((s) => s.replies);
@@ -58,8 +65,106 @@ function ChatView({
   const select = useChatStore((s) => s.selectMascot);
   const disabled = state !== 'connected' || typing;
   const welcome = messages.length === 1 && messages[0].sender === 'bot';
+  const actions = composingReport
+    ? ['Abrir formulario', 'Cancelar']
+    : replies.length
+      ? replies
+      : ['Reportar incidente', 'Mis reportes', 'Ayuda'];
   function submit(text: string) {
-    if (!disabled && text.trim() && send(text)) setInput('');
+    const value = text.trim();
+    if (!value || typing) return;
+    setNotice('');
+    const draft = parseReportDraft(value, randomUUID());
+    if (draft && navigation) {
+      useChatStore.getState().append(value, 'user');
+      useChatStore
+        .getState()
+        .append(
+          'Preparé un borrador. Revisa los datos y confirma la ubicación antes de enviarlo.',
+          'bot',
+          []
+        );
+      setInput('');
+      setComposingReport(false);
+      navigation.navigate('CreateReport', { draft });
+      return;
+    }
+    if (
+      /^(reportar|reportar incidente|reportar un incidente|reportar otro caso|quiero reportar|crear reporte|quiero crear un reporte)$/i.test(
+        value
+      )
+    ) {
+      useChatStore.getState().append(value, 'user');
+      useChatStore
+        .getState()
+        .append(
+          'Cuéntame qué ocurrió y dónde. Prepararé un borrador para que lo revises antes de enviarlo.',
+          'bot',
+          ['Abrir formulario']
+        );
+      setComposingReport(true);
+      setInput('');
+      return;
+    }
+    if (/^(mis reportes|ver mis reportes)$/i.test(value) && navigation) {
+      setComposingReport(false);
+      navigation.navigate('MyReports');
+      return;
+    }
+    if (value === 'Abrir formulario' && navigation) {
+      setComposingReport(false);
+      setInput('');
+      navigation.navigate('CreateReport');
+      return;
+    }
+    if (composingReport && /^cancelar$/i.test(value)) {
+      setComposingReport(false);
+      useChatStore
+        .getState()
+        .append('Borrador cancelado.', 'bot', [
+          'Reportar incidente',
+          'Mis reportes',
+          'Ayuda',
+        ]);
+      setInput('');
+      return;
+    }
+    if (/^(men[uú]( principal)?|menu)$/i.test(value)) {
+      setComposingReport(false);
+      useChatStore
+        .getState()
+        .append('¿En qué puedo ayudarte?', 'bot', [
+          'Reportar incidente',
+          'Mis reportes',
+          'Números de emergencia',
+          'Ayuda',
+        ]);
+      setInput('');
+      return;
+    }
+    if (
+      /^(ayuda|n[uú]meros de emergencia|ver emergencias|preguntas frecuentes)$/i.test(
+        value
+      )
+    )
+      setComposingReport(false);
+    else if (composingReport) {
+      useChatStore.getState().append(value, 'user');
+      useChatStore
+        .getState()
+        .append(
+          'Indica qué incidente ocurrió y una referencia de ubicación, o abre el formulario.',
+          'bot',
+          ['Abrir formulario']
+        );
+      setInput('');
+      return;
+    }
+    if (!disabled && send(value)) setInput('');
+    else
+      setNotice(
+        'Sin conexión al asistente. Puedes preparar un reporte desde aquí.'
+      );
   }
   return (
     <View
@@ -96,7 +201,7 @@ function ChatView({
       </Pressable>
       {welcome ? (
         <View style={styles.welcome}>
-          <AssistantOrb active={typing} size={92} />
+          <AssistantOrb active size={76} />
           <Text
             accessibilityRole="header"
             style={[styles.welcomeTitle, { color: colors.text }]}
@@ -134,22 +239,22 @@ function ChatView({
           </Text>
         </View>
       )}
-      {!!replies.length && !typing && (
+      {!typing && (
         <View style={styles.replies}>
-          {replies.slice(0, welcome ? 3 : 2).map((reply) => (
-            <Pressable
+          {actions.map((reply, index) => (
+            <ChatAction
               key={reply}
-              accessibilityRole="button"
-              disabled={disabled}
+              label={reply}
+              index={index}
               onPress={() => submit(reply)}
-              style={[styles.reply, { borderColor: colors.border }]}
-            >
-              <Text style={{ color: colors.forestDeep, fontSize: 15 }}>
-                {reply}
-              </Text>
-            </Pressable>
+            />
           ))}
         </View>
+      )}
+      {!!notice && (
+        <Text accessibilityRole="alert" style={{ color: colors.secondary }}>
+          {notice}
+        </Text>
       )}
       <View
         style={[
@@ -162,7 +267,11 @@ function ChatView({
       >
         <TextInput
           accessibilityLabel="Mensaje"
-          placeholder="Escribe tu pregunta…"
+          placeholder={
+            composingReport
+              ? 'Describe qué ocurrió y dónde…'
+              : 'Escribe tu pregunta o describe un incidente…'
+          }
           placeholderTextColor={colors.muted}
           value={input}
           onChangeText={setInput}
@@ -173,12 +282,12 @@ function ChatView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Enviar mensaje"
-          disabled={disabled || !input.trim()}
+          disabled={typing || !input.trim()}
           onPress={() => submit(input)}
           style={[
             styles.send,
             { backgroundColor: colors.brandSurface },
-            (disabled || !input.trim()) && { opacity: 0.5 },
+            (typing || !input.trim()) && { opacity: 0.5 },
           ]}
         >
           <Ionicons name="arrow-up" size={22} color={colors.onForest} />
@@ -265,7 +374,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
     textAlign: 'center',
   },
-  replies: { gap: 2, marginBottom: 8 },
+  replies: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
   reply: {
     minHeight: 44,
     justifyContent: 'center',

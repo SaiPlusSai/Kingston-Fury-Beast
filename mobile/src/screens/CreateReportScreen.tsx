@@ -1,10 +1,19 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSectionGuide } from '../guidance/GuideProvider';
 import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import type { TextReportDraft } from '../chat/reportDraft';
+import { resolveDraftLocation } from '../chat/resolveDraftLocation';
 import { useUserLocation } from '../hooks/useUserLocation';
 import { EvidenceAttachments } from '../components/EvidenceAttachments';
 import { HaloButton } from '../components/HaloButton';
@@ -31,6 +40,7 @@ export function CreateReportScreen({ route }: ScreenProps) {
       key={userId}
       userId={userId}
       coordinates={route.params?.coordinates}
+      draft={route.params?.draft}
     />
   ) : null;
 }
@@ -38,9 +48,11 @@ export function CreateReportScreen({ route }: ScreenProps) {
 function ReportForm({
   userId,
   coordinates,
+  draft,
 }: {
   userId: string;
   coordinates?: Pick<ReportInput, 'latitude' | 'longitude'>;
+  draft?: TextReportDraft;
 }) {
   const { styles, colors, ui } = useHaloStyles(makeStyles);
   const glassInset = useGlassInset();
@@ -54,14 +66,129 @@ function ReportForm({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<ReportInput['category']>();
+  const [locationText, setLocationText] = useState('');
+  const [locationNotice, setLocationNotice] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const locationVersion = useRef(0);
+  const lastDraft = useRef<string | undefined>(undefined);
+  const dirty = useRef(false);
   const [lat, setLat] = useState<string>();
   const [lon, setLon] = useState<string>();
   const [previousCoordinates, setPreviousCoordinates] = useState(coordinates);
   const [photos, setPhotos] = useState<Evidence[]>([]);
+  const photosRef = useRef(photos);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [attempted, setAttempted] = useState(false);
   const running = useRef(false);
+  useEffect(() => {
+    photosRef.current = photos;
+    dirty.current = !!(
+      title ||
+      description ||
+      category ||
+      lat ||
+      lon ||
+      locationText ||
+      photos.length ||
+      coordinates
+    );
+  }, [
+    title,
+    description,
+    category,
+    lat,
+    lon,
+    locationText,
+    photos,
+    coordinates,
+  ]);
+  const searchLocation = useCallback(async (address: string) => {
+    const version = ++locationVersion.current;
+    setSearching(true);
+    setLat('');
+    setLon('');
+    setLocationNotice('');
+    const point = await resolveDraftLocation(address);
+    if (version !== locationVersion.current) return;
+    setSearching(false);
+    if (point) {
+      setLat(String(point.latitude));
+      setLon(String(point.longitude));
+      setLocationNotice(
+        'Ubicación aproximada. Revisa el pin y ajústalo si hace falta.'
+      );
+    } else {
+      setLocationNotice(
+        'No se encontró la dirección. Coloca el pin en el mapa o usa tu ubicación.'
+      );
+    }
+  }, []);
+  const locate = gps.locate;
+  const applyDraft = useCallback(
+    (next: TextReportDraft) => {
+      const version = ++locationVersion.current;
+      setTitle(next.title);
+      setReviewing(true);
+      setDescription(next.description);
+      setCategory(next.category);
+      void Promise.all(
+        photosRef.current.map((photo) => removePhoto(photo.uri))
+      );
+      setPhotos([]);
+      setLocationText(next.location);
+      setLat('');
+      setLon('');
+      setSearching(false);
+      setLocationNotice('');
+      setAttempted(false);
+      setError('');
+      if (next.useCurrentLocation) {
+        setSearching(true);
+        void locate().then((point) => {
+          if (version !== locationVersion.current) return;
+          setSearching(false);
+          if (point) {
+            setLat(String(point.latitude));
+            setLon(String(point.longitude));
+            setLocationNotice(
+              'Ubicación actual seleccionada. Confirma el pin.'
+            );
+          } else
+            setLocationNotice(
+              'No se pudo obtener tu ubicación. Selecciona un punto en el mapa.'
+            );
+        });
+      } else if (next.location) void searchLocation(next.location);
+    },
+    [locate, searchLocation]
+  );
+  useEffect(() => {
+    if (!draft || lastDraft.current === draft.id) return;
+    lastDraft.current = draft.id;
+    if (dirty.current) {
+      Alert.alert(
+        'Reemplazar borrador',
+        'Ya tienes un reporte sin enviar. ¿Quieres reemplazar sus datos?',
+        [
+          { text: 'Conservar', style: 'cancel' },
+          {
+            text: 'Reemplazar',
+            style: 'destructive',
+            onPress: () => applyDraft(draft),
+          },
+        ]
+      );
+    } else applyDraft(draft);
+  }, [draft, applyDraft]);
+  useEffect(
+    () => () => {
+      locationVersion.current += 1;
+      lastDraft.current = undefined;
+    },
+    []
+  );
   if (previousCoordinates !== coordinates) {
     setPreviousCoordinates(coordinates);
     setLat(undefined);
@@ -123,15 +250,19 @@ function ReportForm({
           category,
           latitude,
           longitude,
+          ...(locationText.trim() ? { location: locationText.trim() } : {}),
         },
         photos,
         online
       );
       setTitle('');
+      setReviewing(false);
       setDescription('');
       setCategory(undefined);
       setLat('');
       setLon('');
+      setLocationText('');
+      setLocationNotice('');
       setAttempted(false);
       setPhotos([]);
       void Promise.all(photos.map((photo) => removePhoto(photo.uri)));
@@ -214,10 +345,52 @@ function ReportForm({
         <Text accessibilityRole="header" style={ui.section}>
           2. Ubicación
         </Text>
+        {reviewing && (
+          <Text style={styles.text}>
+            Revisa los datos sugeridos antes de confirmar el reporte.
+          </Text>
+        )}
+        <Text style={styles.section}>Dirección o referencia</Text>
+        <TextInput
+          accessibilityLabel="Dirección o referencia"
+          placeholder="Calle, avenida o punto de referencia"
+          placeholderTextColor={colors.muted}
+          value={locationText}
+          maxLength={300}
+          editable={!busy}
+          style={styles.input}
+          onChangeText={(value) => {
+            locationVersion.current += 1;
+            setSearching(false);
+            setLocationText(value);
+            setLocationNotice('');
+            setLat('');
+            setLon('');
+          }}
+        />
+        {!!locationText.trim() && (
+          <HaloButton
+            title={
+              searching ? 'Buscando ubicación…' : 'Buscar dirección en el mapa'
+            }
+            secondary
+            disabled={searching || busy}
+            onPress={() => {
+              void searchLocation(locationText);
+            }}
+          />
+        )}
+        {!!locationNotice && (
+          <Text accessibilityLiveRegion="polite" style={styles.text}>
+            {locationNotice}
+          </Text>
+        )}
         <LocationPicker
           disabled={busy}
           value={validCoordinates ? { latitude, longitude } : undefined}
           onChange={(position) => {
+            locationVersion.current += 1;
+            setSearching(false);
             setLat(String(position.latitude));
             setLon(String(position.longitude));
           }}
@@ -229,8 +402,14 @@ function ReportForm({
           disabled={gps.loading || busy}
           onPress={() => {
             void perform(async () => {
+              locationVersion.current += 1;
+              setSearching(false);
               const position = await gps.locate();
               if (!position) return;
+              setLocationText('');
+              setLocationNotice(
+                'Ubicación actual seleccionada. Confirma el pin.'
+              );
               setLat(String(position.latitude));
               setLon(String(position.longitude));
             });
@@ -300,7 +479,9 @@ function ReportForm({
           busy
             ? 'Procesando…'
             : online
-              ? 'Enviar reporte'
+              ? reviewing
+                ? 'Confirmar y enviar'
+                : 'Enviar reporte'
               : 'Guardar para enviar'
         }
         disabled={busy || sending}

@@ -8,7 +8,12 @@ export type ChatMessage = {
   sender: 'user' | 'bot' | 'system';
   mascot?: MascotId;
 };
-const initialReplies = ['Reportar incidente', 'Mis reportes', 'Ayuda'];
+const initialReplies = [
+  'Reportar incidente',
+  'Mis reportes',
+  'Números de emergencia',
+  'Ayuda',
+];
 const defaultMascot: MascotId = 'kuntur';
 
 function welcome(mascot: MascotId, id = 'welcome'): ChatMessage {
@@ -54,7 +59,7 @@ export const useChatStore = create<ChatState>((set) => ({
         },
         ...state.messages,
       ],
-      replies: replies ?? state.replies,
+      replies: replies ?? (sender === 'user' ? [] : state.replies),
     })),
   reset: () =>
     set({
