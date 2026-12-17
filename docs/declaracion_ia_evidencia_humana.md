@@ -159,3 +159,5 @@ Codex añadió asignaciones administrativas y comentarios autorizados al histori
 Codex corrigió los 15 errores de ESLint relacionados con la terminación del proceso en el servidor y las pruebas. El lint del backend terminó sin errores y pasó la suite WebSocket. La revisión humana queda pendiente.
 
 Codex extendió la verificación de correo a los registros de producción y Cognito para impedir que otros clientes omitan el código. Adaptó el registro web y añadió una prueba del flujo Cognito simulado. La compilación web pasó. La entrega de correo requiere configuración en el entorno desplegado. La revisión humana queda pendiente.
+
+Codex corrigió el registro público local para exigir verificación de correo desde el servidor y añadió una prueba del contrato web. La revisión humana queda pendiente.
