@@ -1,6 +1,5 @@
 const {
   SignUpCommand,
-  InitiateAuthCommand,
   ForgotPasswordCommand,
   ConfirmForgotPasswordCommand,
   ChangePasswordCommand,

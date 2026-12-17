@@ -1,12 +1,10 @@
 const { v5: uuidv5 } = require('uuid');
 const reportRepository = require('../repositories/report.repository');
-const notificationRepository = require('../repositories/notification.repository');
 const activityLogRepository = require('../repositories/activityLog.repository');
 const userRepository = require('../repositories/user.repository');
 const { createReportEntity } = require('../models/report.model');
-const { createNotificationEntity } = require('../models/notification.model');
 const { createActivityLogEntity } = require('../models/activityLog.model');
-const { generateReportId, generateNotificationId, generateActivityId, normalizeCityCode } = require('../helpers/idHelper');
+const { generateReportId, generateActivityId, normalizeCityCode } = require('../helpers/idHelper');
 const { nowISO } = require('../helpers/dateHelper');
 const { NotFoundError, ForbiddenError, BadRequestError } = require('../errors/AppError');
 const { REPORT_STATUS } = require('../constants/reportStatus');

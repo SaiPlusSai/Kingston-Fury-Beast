@@ -155,3 +155,5 @@ Codex añadió la verificación de correo al registro móvil, la zona de residen
 Codex implementó cursores de DynamoDB por ciudadano, filtros múltiples y tarjetas reutilizables. Pasaron las pruebas de cursor en LocalStack, del hook y de los filtros, además de TypeScript y ESLint. El índice de usuario requiere desplegar la actualización de infraestructura. La revisión humana queda pendiente.
 
 Codex añadió asignaciones administrativas y comentarios autorizados al historial, junto con la presentación móvil, el mapa y la opción de compartir la referencia. Pasaron las pruebas de permisos y componentes, TypeScript y ESLint. El mapa y los gestos requieren verificación en dispositivo. La revisión humana queda pendiente.
+
+Codex corrigió los 15 errores de ESLint relacionados con la terminación del proceso en el servidor y las pruebas. El lint del backend terminó sin errores y pasó la suite WebSocket. La revisión humana queda pendiente.
