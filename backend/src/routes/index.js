@@ -9,6 +9,7 @@ const adminRoutes = require('./admin.routes');
 const supportRoutes = require('./support.routes');
 const healthRoutes = require('./health.routes');
 const predictionRoutes = require('./prediction.routes');
+const confidentialReportRoutes = require('./confidentialReport.routes');
 
 const router = express.Router();
 
@@ -22,5 +23,6 @@ router.use('/location', locationRoutes);
 router.use('/admin', adminRoutes);
 router.use('/support', supportRoutes);
 router.use('/predictions', predictionRoutes);
+router.use('/confidential-reports', confidentialReportRoutes);
 
 module.exports = router;
