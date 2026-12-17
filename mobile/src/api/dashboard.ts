@@ -1,6 +1,13 @@
 import { api } from './client';
+import { isAxiosError } from 'axios';
 
 export type Coordinates = { latitude: number; longitude: number };
+export type VoteState = 'own' | 'upvote' | 'downvote' | 'available';
+export type ReportVoteResult = {
+  status?: string;
+  upvotes?: string[];
+  downvotes?: string[];
+};
 
 export type NearbyIncident = Coordinates & {
   reportId: string;
@@ -13,6 +20,7 @@ export type NearbyIncident = Coordinates & {
   description?: string;
   upvotesCount?: number;
   downvotesCount?: number;
+  voteState?: VoteState;
 };
 
 type Page<T> = {
@@ -21,6 +29,18 @@ type Page<T> = {
 };
 
 type Success<T> = { success: true; data: T };
+
+export function mapLoadError(error: unknown) {
+  if (isAxiosError(error)) {
+    if (error.response?.status === 401 || error.response?.status === 403)
+      return 'No se pudo validar tu sesión. Inicia sesión de nuevo.';
+    if (!error.response) return 'No se pudo conectar con la API de reportes.';
+    return 'La API de reportes no está disponible en este momento.';
+  }
+  if (error instanceof Error && error.message.includes('EXPO_PUBLIC_API_URL'))
+    return 'La dirección de la API móvil no está configurada correctamente.';
+  return 'No se pudieron cargar los reportes del mapa.';
+}
 
 export const nearbyRadiusKm = 5;
 export const markerLimit = 100;
@@ -39,6 +59,7 @@ type CityMarker = Partial<Coordinates> & {
   description?: string;
   upvotesCount?: number;
   downvotesCount?: number;
+  voteState?: VoteState;
 };
 
 export function distanceKm(a: Coordinates, b: Coordinates) {
@@ -94,6 +115,7 @@ export async function getCityIncidents(
       description: marker.description,
       upvotesCount: marker.upvotesCount ?? 0,
       downvotesCount: marker.downvotesCount ?? 0,
+      voteState: marker.voteState,
       distanceKm: distanceKm(center, { latitude, longitude }),
     });
   }

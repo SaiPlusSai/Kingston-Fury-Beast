@@ -9,8 +9,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { isAxiosError } from 'axios';
 import { api } from '../../api/client';
-import type { NearbyIncident } from '../../api/dashboard';
+import type { NearbyIncident, ReportVoteResult } from '../../api/dashboard';
 import type { UserLocation } from '../../hooks/useUserLocation';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../../theme';
 import { InteractiveMap } from './InteractiveMap';
@@ -28,8 +29,14 @@ type Props = {
   incidents: NearbyIncident[];
   initialIds?: string[];
   stale?: boolean;
+  error?: string;
   onClose: () => void;
   onRefresh: () => void;
+  onVote: (
+    id: string,
+    type: 'upvote' | 'downvote',
+    result: ReportVoteResult
+  ) => void;
 };
 
 const filters: { id: MapFilter; label: string }[] = [
@@ -45,8 +52,10 @@ export function IncidentMapExplorer({
   incidents,
   initialIds = [],
   stale,
+  error,
   onClose,
   onRefresh,
+  onVote,
 }: Props) {
   const { styles } = useHaloStyles(makeStyles);
   const [category, setCategory] = useState('all');
@@ -82,16 +91,32 @@ export function IncidentMapExplorer({
     setVoting(true);
     setMessage('');
     try {
-      await api.post(
+      const response = await api.post<{ data: ReportVoteResult }>(
         '/reports/' + encodeURIComponent(selected.reportId) + '/vote',
         { voteType }
       );
+      onVote(selected.reportId, voteType, response.data.data);
       setMessage('Voto registrado.');
       onRefresh();
-    } catch {
-      setMessage(
-        'No se pudo registrar el voto. Comprueba tu conexión o si ya votaste.'
-      );
+    } catch (error: unknown) {
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      const reason = isAxiosError(error)
+        ? error.response?.data?.message
+        : undefined;
+      if (status === 403 && reason === 'No puedes votar tu propio reporte') {
+        setMessage('No puedes votar tu propio reporte.');
+      } else if (status === 403 && reason === 'Ya has votado en este reporte') {
+        setMessage('Ya registraste un voto en este reporte.');
+      } else if (status === 401) {
+        setMessage('Tu sesión venció. Inicia sesión de nuevo.');
+      } else if (status === 404) {
+        setMessage('Este reporte ya no está disponible.');
+        onRefresh();
+      } else {
+        setMessage(
+          'No se pudo registrar el voto. Revisa la conexión e inténtalo de nuevo.'
+        );
+      }
     } finally {
       setVoting(false);
     }
@@ -173,6 +198,11 @@ export function IncidentMapExplorer({
             </Pressable>
           )}
         </View>
+        {!!error && (
+          <Text accessibilityLiveRegion="polite" style={styles.body}>
+            {error}
+          </Text>
+        )}
         {filtersOpen && (
           <ScrollView
             style={styles.filterPanel}
@@ -302,26 +332,38 @@ export function IncidentMapExplorer({
             {!!selected.description && (
               <Text style={styles.body}>{selected.description}</Text>
             )}
-            {selected.status !== 'resolved' && (
-              <View style={styles.wrap}>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={voting}
-                  style={styles.button}
-                  onPress={() => void vote('upvote')}
-                >
-                  <Text style={styles.actionText}>Sí, está ahí</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={voting}
-                  style={styles.button}
-                  onPress={() => void vote('downvote')}
-                >
-                  <Text style={styles.actionText}>Es falso</Text>
-                </Pressable>
-              </View>
+            {selected.voteState === 'own' && (
+              <Text style={styles.muted}>
+                Este reporte es tuyo. No puedes votarlo.
+              </Text>
             )}
+            {(selected.voteState === 'upvote' ||
+              selected.voteState === 'downvote') && (
+              <Text style={styles.muted}>
+                Ya registraste un voto en este reporte.
+              </Text>
+            )}
+            {selected.status !== 'resolved' &&
+              (!selected.voteState || selected.voteState === 'available') && (
+                <View style={styles.wrap}>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={voting}
+                    style={styles.button}
+                    onPress={() => void vote('upvote')}
+                  >
+                    <Text style={styles.actionText}>Sí, está ahí</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={voting}
+                    style={styles.button}
+                    onPress={() => void vote('downvote')}
+                  >
+                    <Text style={styles.actionText}>Es falso</Text>
+                  </Pressable>
+                </View>
+              )}
             {!!message && (
               <Text accessibilityLiveRegion="polite" style={styles.body}>
                 {message}
