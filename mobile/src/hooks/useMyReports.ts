@@ -15,11 +15,15 @@ export function useMyReports(statuses: string[], categories: string[]) {
   const request = useRef<AbortController | null>(null);
   const refreshRequested = useRef(false);
   const moreInFlight = useRef(false);
+  const liveRequest = useRef<AbortController | null>(null);
+  const loadedPages = useRef(1);
   const statusFilter = statuses.join(',');
   const categoryFilter = categories.join(',');
 
   useEffect(() => {
     const controller = new AbortController();
+    liveRequest.current?.abort();
+    loadedPages.current = 1;
     request.current?.abort();
     request.current = controller;
     const isRefresh = refreshRequested.current;
@@ -35,7 +39,9 @@ export function useMyReports(statuses: string[], categories: string[]) {
       setRefreshing(isRefresh);
       setLoadingMore(false);
       try {
-        const { data } = await api.get<ApiResponse<CursorPage>>('/reports', {
+        const response: { data: ApiResponse<CursorPage> } = await api.get<
+          ApiResponse<CursorPage>
+        >('/reports', {
           params: {
             cursorMode: true,
             limit: 20,
@@ -45,14 +51,12 @@ export function useMyReports(statuses: string[], categories: string[]) {
           signal: controller.signal,
         });
         if (controller.signal.aborted) return;
-        setReports(data.data.data.filter((item) => item.status !== 'deleted'));
-        setNextKey(data.data.nextKey);
+        setReports(response.data.data.data);
+        setNextKey(response.data.data.nextKey);
       } catch {
         if (!controller.signal.aborted) {
-          setReports([]);
-          setError(
-            'No se pudieron cargar tus reportes. Desliza para reintentar.'
-          );
+          if (!isRefresh) setReports([]);
+          setError('No se pudieron cargar tus reportes. Intenta de nuevo.');
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -62,13 +66,57 @@ export function useMyReports(statuses: string[], categories: string[]) {
       }
     }
     void load();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      request.current?.abort();
+      liveRequest.current?.abort();
+    };
   }, [statusFilter, categoryFilter, revision]);
 
   const refresh = useCallback(() => {
     refreshRequested.current = true;
     setRevision((value) => value + 1);
   }, []);
+
+  const refreshLive = useCallback(() => {
+    if (loading || refreshing || moreInFlight.current || liveRequest.current)
+      return;
+    const controller = new AbortController();
+    liveRequest.current = controller;
+    async function loadVisiblePages() {
+      const fresh: ReportItem[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < loadedPages.current; page += 1) {
+        const response: { data: ApiResponse<CursorPage> } = await api.get<
+          ApiResponse<CursorPage>
+        >('/reports', {
+          params: {
+            cursorMode: true,
+            limit: 20,
+            lastKey: cursor || undefined,
+            statuses: statusFilter || undefined,
+            categories: categoryFilter || undefined,
+          },
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        fresh.push(...response.data.data.data);
+        cursor = response.data.data.nextKey;
+        if (!cursor) break;
+      }
+      if (controller.signal.aborted) return;
+      setReports([
+        ...new Map(fresh.map((item) => [item.reportId, item])).values(),
+      ]);
+      setNextKey(cursor);
+      setError('');
+    }
+    void loadVisiblePages()
+      .catch(() => undefined)
+      .finally(() => {
+        if (liveRequest.current === controller) liveRequest.current = null;
+      });
+  }, [loading, refreshing, statusFilter, categoryFilter]);
 
   const loadMore = useCallback(() => {
     if (
@@ -80,6 +128,7 @@ export function useMyReports(statuses: string[], categories: string[]) {
     )
       return;
     const controller = new AbortController();
+    liveRequest.current?.abort();
     request.current?.abort();
     request.current = controller;
     moreInFlight.current = true;
@@ -98,13 +147,12 @@ export function useMyReports(statuses: string[], categories: string[]) {
       })
       .then(({ data }) => {
         if (controller.signal.aborted) return;
+        loadedPages.current += 1;
         setReports((old) => {
           const ids = new Set(old.map((item) => item.reportId));
           return [
             ...old,
-            ...data.data.data.filter(
-              (item) => item.status !== 'deleted' && !ids.has(item.reportId)
-            ),
+            ...data.data.data.filter((item) => !ids.has(item.reportId)),
           ];
         });
         setNextKey(data.data.nextKey);
@@ -128,6 +176,7 @@ export function useMyReports(statuses: string[], categories: string[]) {
     loadingMore,
     error,
     refresh,
+    refreshLive,
     loadMore,
   };
 }

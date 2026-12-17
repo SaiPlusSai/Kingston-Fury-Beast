@@ -1,5 +1,6 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { Coordinates } from '../api/dashboard';
+import type { TextReportDraft } from '../chat/reportDraft';
 
 export type AuthStackParamList = {
   Login: undefined;
@@ -15,7 +16,8 @@ export type MyReportsStackParamList = {
 export type MainTabParamList = {
   Home: undefined;
   MyReports: NavigatorScreenParams<MyReportsStackParamList> | undefined;
-  CreateReport: { coordinates?: Coordinates } | undefined;
+  CreateReport:
+    { coordinates?: Coordinates; draft?: TextReportDraft } | undefined;
   Chat: undefined;
   Profile: undefined;
 };

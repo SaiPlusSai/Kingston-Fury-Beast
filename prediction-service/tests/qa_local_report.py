@@ -5,10 +5,13 @@ import sys
 from pathlib import Path
 
 import boto3
+import numpy as np
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.pipeline.extract import extract_reports
 from src.pipeline.transform import transform_data
+from src.models.arima_model import train_arima
 
 
 def main():
@@ -27,7 +30,18 @@ def main():
     count = sum(int(frame["y"].sum()) for frame in zones.values())
     if count != 1:
         raise AssertionError(f"Expected one aggregated report, received {count}")
-    print(json.dumps({"reportId": report_id, "dailyCount": count}))
+    zone_id, daily = next((zone, frame) for zone, frame in zones.items() if frame["y"].sum() == 1)
+    report_day = pd.to_datetime(daily.loc[daily["y"] == 1, "ds"].iloc[0])
+    # Supply a deterministic history so the local smoke test can fit a model.
+    history = pd.DataFrame({
+        "ds": pd.date_range(end=report_day - pd.Timedelta(days=1), periods=28).strftime("%Y-%m-%d"),
+        "y": [1 + (day * 7 % 5) for day in range(28)],
+    })
+    series = pd.concat([history, daily.loc[daily["y"] == 1, ["ds", "y"]]], ignore_index=True)
+    result = train_arima(series, zone_id, periods=2, order=(1, 0, 0), output_plots_dir=None)
+    if result is None or len(result["forecast"]) != 2 or not np.isfinite(result["forecast"]["yhat"]).all():
+        raise AssertionError("Expected a finite forecast after including the report")
+    print(json.dumps({"reportId": report_id, "dailyCount": count, "forecastDays": 2}))
 
 
 if __name__ == "__main__":

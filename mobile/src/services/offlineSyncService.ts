@@ -14,6 +14,7 @@ export type ReportInput = Coordinates & {
   title: string;
   description: string;
   category: (typeof categories)[number][0];
+  location?: string;
 };
 
 type SavedPhoto = { size: number; uploaded?: UploadedEvidence };
