@@ -3,6 +3,8 @@
 ## Registro de asistencia del 17 de diciembre de 2026
 
 Codex revisó los criterios de QA-02, MOB-13 y DOCS-FINAL, amplió la prueba de integración para comprobar el marcador y la notificación local, incorporó la configuración de ubicación al perfil y consolidó la evidencia. Las ejecuciones y limitaciones constan en [la evidencia de integración](qa_alan_integracion.md). La revisión y aprobación humana siguen pendientes y deben registrarse por el responsable.
+
+Codex amplió la prueba para ejecutar ARIMA sobre la serie de la zona con historial sintético y declaró `scikit-learn`, dependencia usada por el módulo de evaluación.
 ## HALO v2 (Urban Shield) | Taller de Sistemas Inteligentes (SIS-352)
 
 > **Propósito del Documento:** Blindar el cumplimiento del estándar de excelencia exigido en la rúbrica del Elemento de Competencia 1:

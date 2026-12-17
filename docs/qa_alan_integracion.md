@@ -4,6 +4,8 @@
 
 La prueba de LocalStack pasó con la agregación Python habilitada. Verificó creación idempotente, persistencia, acceso autorizado, el marcador de `/location/markers` consumido por el mapa web y el mensaje `REPORT_STATUS_UPDATED` entregado al transporte WebSocket local. El extractor y la transformación diaria incluyeron el reporte. El transporte se interceptó durante la prueba y la geocodificación se simuló. La entrega remota de push y la representación visual del mapa requieren verificación en el entorno destino.
 
+La prueba también ajustó ARIMA con la serie de la zona que contiene el reporte y 28 días de historial sintético. Comprobó dos días de pronóstico con valores finitos. Para reproducirla, instala `prediction-service/requirements.txt` y configura `HALO_QA_PYTHON` con el intérprete de ese entorno. El historial sintético permite probar la ejecución del modelo y no mide su precisión predictiva.
+
 Pasaron las pruebas de historial y contraseña, la suite WebSocket, el build web y las cuatro pruebas de perfil y apariencia. El lint del backend tuvo 0 errores y 8 advertencias. El benchmark local de 1000 llamadas al heartbeat midió P95 de 0,234 ms, sin red ni AWS. La evaluación histórica de ML y su cobertura se detallan en las secciones siguientes.
 
 Durante esta ejecución, la suite móvil completa falló en una aserción de las tarjetas del dashboard y el chequeo TypeScript encontró errores en cambios locales del rediseño móvil. Se requiere repetir ambos al terminar esos cambios. Las pruebas de perfil usan dobles de permisos y API. La revisión humana continúa pendiente.
