@@ -32,7 +32,7 @@ async function runStateMachineTest() {
     console.log('SUCCESS: Full E2E conversation flow created report successfully.');
   } else {
     console.error('FAILED: Report creation flow did not complete.');
-    process.exit(1);
+    process.exitCode = 1;
   }
 
   console.log('Testing Natural Language Category Classification...');

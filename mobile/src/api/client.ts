@@ -171,6 +171,36 @@ export async function login(email: string, password: string) {
   await useAuthStore.getState().signIn(data.data);
 }
 
+export async function register(input: {
+  name: string;
+  email: string;
+  password: string;
+  residenceZone: string;
+}) {
+  const { data } = await api.post<ApiResponse<unknown>>('/auth/register', {
+    ...input,
+    requireEmailVerification: true,
+  });
+  if (
+    typeof data.data === 'object' &&
+    data.data !== null &&
+    'verificationRequired' in data.data &&
+    data.data.verificationRequired === true
+  )
+    return;
+  if (!isSession(data.data))
+    throw new Error('La API devolvió una sesión inválida.');
+  await useAuthStore.getState().signIn(data.data);
+}
+
+export async function confirmEmail(email: string, code: string) {
+  await api.post('/auth/confirm-email', { email, code });
+}
+
+export async function resendEmailCode(email: string) {
+  await api.post('/auth/resend-code', { email });
+}
+
 export async function logout() {
   const currentSession = useAuthStore.getState().session;
   const accessToken = currentSession?.tokens.accessToken;

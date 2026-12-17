@@ -22,6 +22,16 @@ const updateStatusSchema = Joi.object({
   notes: Joi.string().max(500).optional().allow(null, ''),
 });
 
+const assignmentSchema = Joi.object({ authorityId: Joi.string().max(200).required() });
+const commentSchema = Joi.object({ comment: Joi.string().trim().min(1).max(1000).required() });
+
+const filterList = (allowed) => Joi.string().max(300).custom((value, helpers) => {
+  const entries = value.split(',');
+  if (entries.length > allowed.length || new Set(entries).size !== entries.length ||
+      entries.some((entry) => !allowed.includes(entry))) return helpers.error('any.invalid');
+  return entries;
+}).optional();
+
 const listReportsQuerySchema = Joi.object({
   page: Joi.number().integer().min(1).optional(),
   limit: Joi.number().integer().min(1).max(1000).optional(),
@@ -30,6 +40,10 @@ const listReportsQuerySchema = Joi.object({
   priority: Joi.string().valid(...Object.values(REPORT_PRIORITY)).optional(),
   search: Joi.string().max(100).optional(),
   userId: Joi.string().optional(),
+  cursorMode: Joi.boolean().optional(),
+  lastKey: Joi.string().max(2048).optional(),
+  statuses: filterList(REPORT_STATUS_LIST),
+  categories: filterList(REPORT_CATEGORY_LIST),
 });
 
 const nearbyQuerySchema = Joi.object({
@@ -47,6 +61,8 @@ const reportIdParamSchema = Joi.object({
 });
 
 module.exports = {
+  assignmentSchema,
+  commentSchema,
   createReportSchema,
   updateStatusSchema,
   listReportsQuerySchema,

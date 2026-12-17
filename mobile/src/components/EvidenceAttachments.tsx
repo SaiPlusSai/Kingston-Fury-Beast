@@ -1,5 +1,5 @@
 import React from 'react';
-import { colors, ui } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HaloButton } from './HaloButton';
@@ -21,6 +21,8 @@ export function EvidenceAttachments({
   onAttach,
   onRemove,
 }: Props) {
+  const { styles, colors, ui } = useHaloStyles(makeStyles);
+
   const full = photos.length >= PHOTO_LIMIT;
   const percentage = Math.max(
     0,
@@ -93,18 +95,24 @@ export function EvidenceAttachments({
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: 8 },
-  title: { color: colors.text, fontWeight: '700' },
-  hint: { color: colors.secondary },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  buttons: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  photo: { width: 80, height: 80, borderRadius: 8 },
-  progressTrack: {
-    height: 6,
-    backgroundColor: colors.inset,
-    borderRadius: 3,
-    marginTop: 4,
-  },
-  progressFill: { height: 6, backgroundColor: colors.primary, borderRadius: 3 },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    section: { gap: 8 },
+    title: { color: colors.text, fontWeight: '700' },
+    hint: { color: colors.secondary },
+    heading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+    buttons: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+    photo: { width: 80, height: 80, borderRadius: 8 },
+    progressTrack: {
+      height: 6,
+      backgroundColor: colors.inset,
+      borderRadius: 3,
+      marginTop: 4,
+    },
+    progressFill: {
+      height: 6,
+      backgroundColor: colors.primary,
+      borderRadius: 3,
+    },
+  });
+}

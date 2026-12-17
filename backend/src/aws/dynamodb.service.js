@@ -93,6 +93,24 @@ class DynamoDbService {
     }
   }
 
+  async scanAll(tableName, options = {}) {
+    const items = [];
+    let key;
+    try {
+      do {
+        const result = await this.client.send(new ScanCommand({
+          TableName: tableName, ...options, ...(key ? { ExclusiveStartKey: key } : {}),
+        }));
+        items.push(...(result.Items || []));
+        key = result.LastEvaluatedKey;
+      } while (key && Object.keys(key).length);
+      return items;
+    } catch (error) {
+      logger.error('DynamoDB scan failed', { tableName, error: error.message });
+      throw new AppError('Database query failed', HTTP_STATUS.SERVICE_UNAVAILABLE, 'AWS_SERVICE_ERROR');
+    }
+  }
+
   async query(tableName, options = {}) {
     try {
       const result = await this.client.send(
@@ -102,6 +120,16 @@ class DynamoDbService {
         }),
       );
       return result.Items || [];
+    } catch (error) {
+      logger.error('DynamoDB query failed', { tableName, error: error.message });
+      throw new AppError('Database query failed', HTTP_STATUS.SERVICE_UNAVAILABLE, 'AWS_SERVICE_ERROR');
+    }
+  }
+
+  async queryPage(tableName, options = {}) {
+    try {
+      const result = await this.client.send(new QueryCommand({ TableName: tableName, ...options }));
+      return { items: result.Items || [], lastKey: result.LastEvaluatedKey || null };
     } catch (error) {
       logger.error('DynamoDB query failed', { tableName, error: error.message });
       throw new AppError('Database query failed', HTTP_STATUS.SERVICE_UNAVAILABLE, 'AWS_SERVICE_ERROR');

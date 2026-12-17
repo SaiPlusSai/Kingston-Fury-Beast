@@ -1,7 +1,12 @@
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import * as SecureStore from 'expo-secure-store';
-import { api as appApi, createApiClient, login } from '../src/api/client';
+import {
+  api as appApi,
+  createApiClient,
+  login,
+  register,
+} from '../src/api/client';
 import {
   clearSession,
   readSession,
@@ -46,6 +51,33 @@ beforeEach(async () => {
 });
 
 afterEach(() => mock.restore());
+
+test('registers a citizen and waits for email verification', async () => {
+  const registration = new MockAdapter(appApi);
+  try {
+    const input = {
+      name: 'Ciudadana',
+      email: 'citizen@example.invalid',
+      password: 'Test123!',
+      residenceZone: 'Centro',
+    };
+    registration.onPost('/auth/register').reply(({ data }) => {
+      expect(JSON.parse(data)).toEqual({
+        ...input,
+        requireEmailVerification: true,
+      });
+      return [
+        201,
+        { data: { verificationRequired: true, email: input.email } },
+      ];
+    });
+    await register(input);
+    expect(auth().session).toBeNull();
+    expect(await readSession()).toBeNull();
+  } finally {
+    registration.restore();
+  }
+});
 
 test('restores the login from main using the central client and secure session', async () => {
   const loginMock = new MockAdapter(appApi);

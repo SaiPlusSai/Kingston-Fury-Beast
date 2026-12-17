@@ -3,13 +3,23 @@ const { sendSuccess } = require('../utils/apiResponse');
 const asyncHandler = require('../utils/asyncHandler');
 
 const register = asyncHandler(async (req, res) => {
-  const result = await authService.register(req.body);
+  const result = await authService.register(req.body, { requireVerification: true });
   sendSuccess(res, { message: 'Registration successful', data: result, statusCode: 201 });
 });
 
 const login = asyncHandler(async (req, res) => {
   const result = await authService.login(req.body);
   sendSuccess(res, { message: 'Login successful', data: result });
+});
+
+const confirmEmail = asyncHandler(async (req, res) => {
+  await authService.confirmEmail(req.body.email, req.body.code);
+  sendSuccess(res, { message: 'Email confirmed', data: { verified: true } });
+});
+
+const resendCode = asyncHandler(async (req, res) => {
+  await authService.resendCode(req.body.email);
+  sendSuccess(res, { message: 'Code requested', data: { requested: true } });
 });
 
 const refreshToken = asyncHandler(async (req, res) => {
@@ -52,6 +62,8 @@ const updatePassword = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  confirmEmail,
+  resendCode,
   register,
   login,
   refreshToken,

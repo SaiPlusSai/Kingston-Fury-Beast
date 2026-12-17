@@ -10,6 +10,8 @@ const {
   listReportsQuerySchema,
   nearbyQuerySchema,
   reportIdParamSchema,
+  assignmentSchema,
+  commentSchema,
 } = require('../validators/report.validator');
 
 const router = express.Router();
@@ -41,6 +43,11 @@ router.post(
   validate(reportIdParamSchema, 'params'),
   reportController.voteReport,
 );
+
+router.post('/:id/assignment', authorize(ROLES.ADMIN), validate(reportIdParamSchema, 'params'),
+  validate(assignmentSchema), reportController.assignReport);
+router.post('/:id/comments', validate(reportIdParamSchema, 'params'),
+  validate(commentSchema), reportController.addComment);
 
 router.delete(
   '/:id',

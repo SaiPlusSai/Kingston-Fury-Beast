@@ -7,16 +7,8 @@ import type { Coordinates } from '../hooks/useUserLocation';
 import { open, seal } from './draftEncryption';
 import type { Evidence } from './mediaService';
 import { uploadEvidence, type UploadedEvidence } from './s3Uploader';
-
-export const categories = [
-  ['incendio', 'Incendio'],
-  ['inundacion', 'Inundación'],
-  ['delito', 'Delito / robo'],
-  ['accidente', 'Accidente'],
-  ['bloqueo', 'Bloqueo vial'],
-  ['infraestructura', 'Infraestructura urbana'],
-  ['otros', 'Otros'],
-] as const;
+import { categories } from '../types/report';
+export { categories } from '../types/report';
 
 export type ReportInput = Coordinates & {
   title: string;

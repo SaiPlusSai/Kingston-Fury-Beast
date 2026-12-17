@@ -80,14 +80,14 @@ async function runTests() {
 
   if (passed === total) {
     console.log('SUCCESS: Criterio de aceptacion cumplido (100% de tests aprobados).');
-    process.exit(0);
+    process.exitCode = 0;
   } else {
     console.error('FAILED: Algunas pruebas no pasaron.');
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
 runTests().catch((err) => {
   console.error('Test execution error:', err);
-  process.exit(1);
+  process.exitCode = 1;
 });

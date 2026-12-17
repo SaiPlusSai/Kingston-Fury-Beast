@@ -9,6 +9,30 @@ export type ReportStatus =
 
 export type ReportPriority = 'low' | 'medium' | 'high' | 'critical';
 
+export const categories = [
+  ['incendio', 'Incendio'],
+  ['inundacion', 'Inundación'],
+  ['delito', 'Delito / robo'],
+  ['accidente', 'Accidente'],
+  ['bloqueo', 'Bloqueo vial'],
+  ['infraestructura', 'Infraestructura urbana'],
+  ['otros', 'Otros'],
+] as const;
+
+export type ReportActivity = {
+  id: string;
+  action:
+    | 'REPORT_CREATED'
+    | 'STATUS_UPDATED'
+    | 'AUTHORITY_ASSIGNED'
+    | 'REPORT_COMMENTED';
+  createdAt: string;
+  status?: ReportStatus;
+  authorityName?: string;
+  comment?: string;
+  authorRole?: 'admin' | 'citizen';
+};
+
 export type ReportItem = {
   reportId: string;
   userId: string;
@@ -17,6 +41,7 @@ export type ReportItem = {
   description: string;
   latitude: number;
   longitude: number;
+  distanceKm?: number;
   location?: string | null;
   exactZone?: string | null;
   imageUrl?: string | null;
@@ -28,6 +53,7 @@ export type ReportItem = {
   updatedAt?: string;
   resolvedAt?: string | null;
   reporterName?: string;
+  activityLog?: ReportActivity[];
 };
 
 export type PaginatedReports = {

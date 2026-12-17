@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { colors } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import {
@@ -18,6 +18,8 @@ function region(position: Coordinates) {
 }
 
 export function LocationPicker({ value, disabled, onChange }: Props) {
+  const { styles, colors } = useHaloStyles(makeStyles);
+
   const map = useRef<MapView>(null);
   const latitude = value?.latitude;
   const longitude = value?.longitude;
@@ -61,8 +63,10 @@ export function LocationPicker({ value, disabled, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { gap: 6 },
-  hint: { color: colors.secondary },
-  map: { height: 210, borderRadius: 8 },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    container: { gap: 6 },
+    hint: { color: colors.secondary },
+    map: { height: 210, borderRadius: 8 },
+  });
+}
