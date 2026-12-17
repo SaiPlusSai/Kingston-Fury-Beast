@@ -199,3 +199,5 @@ Codex implementó la revisión de reportes dentro del chat móvil y la búsqueda
 Codex corrigió la extracción de ubicación y el título del borrador, reorganizó la revisión del chat y añadió coincidencias geográficas verificables. Incorporó el centro aproximado de Plaza San Francisco desde Wikidata Q7203642 (CC0) como sugerencia ajustable. Se requiere revisión humana del pin y del flujo antes de integrar los cambios.
 
 Codex añadió un minimapa al chat para colocar y confirmar el punto del incidente. El mapa puede centrarse en el GPS con permiso de la persona y ofrece la referencia como orientación. Se añadieron pruebas de selección manual y GPS. La precisión del GPS y los gestos del mapa requieren comprobación en un dispositivo.
+
+Codex separó el resumen y la referencia geográfica de los borradores móviles y añadió una presentación limpia para reportes antiguos sin modificar sus coordenadas ni sus registros. Se añadieron pruebas de regresión. Queda pendiente la revisión humana del resultado.
