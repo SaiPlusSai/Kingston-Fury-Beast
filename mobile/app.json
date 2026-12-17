@@ -3,7 +3,7 @@
     "name": "HALO Mobile",
     "slug": "halo-mobile",
     "scheme": "com.kingstonfurybeast.halo",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -41,10 +41,12 @@
       ]
     ],
     "ios": {
+      "buildNumber": "2",
       "supportsTablet": true,
       "bundleIdentifier": "com.kingstonfurybeast.halo"
     },
     "android": {
+      "versionCode": 2,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
