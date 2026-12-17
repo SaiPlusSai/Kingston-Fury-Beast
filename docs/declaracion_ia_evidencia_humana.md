@@ -195,3 +195,5 @@ El equipo, con apoyo de Codex, incorporó acciones rápidas y animaciones accesi
 El equipo, con apoyo de Codex, corrigió el ajuste del chat móvil al abrir el teclado. El campo de mensaje se adapta al área disponible y las acciones rápidas se ocultan mientras se escribe. Pasaron TypeScript, ESLint y 66 pruebas móviles. La verificación visual del teclado después del cambio queda pendiente en el dispositivo.
 
 Codex implementó la revisión de reportes dentro del chat móvil y la búsqueda de referencias de La Paz mediante la integración existente de Amazon Location. Añadió selección de candidatos, ajuste del pin, GPS y pruebas automatizadas. La precisión del índice AWS y la experiencia visual en Android requieren verificación humana en el entorno desplegado.
+
+Codex corrigió la extracción de ubicación y el título del borrador, reorganizó la revisión del chat y añadió coincidencias geográficas verificables. Incorporó el centro aproximado de Plaza San Francisco desde Wikidata Q7203642 (CC0) como sugerencia ajustable. Se requiere revisión humana del pin y del flujo antes de integrar los cambios.

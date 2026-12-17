@@ -6,7 +6,10 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import { ChatReportReview } from '../components/ChatReportReview';
-import { searchDraftPlaces } from '../chat/resolveDraftLocation';
+import {
+  matchesPlaceReference,
+  searchDraftPlaces,
+} from '../chat/resolveDraftLocation';
 import { useReportSubmission } from '../hooks/useReportSubmission';
 
 jest.mock('../chat/resolveDraftLocation', () => ({
@@ -49,11 +52,13 @@ test('reviews a suggested place and sends only after confirmation', async () => 
     feedback: '',
     reportId: undefined,
   });
-  jest
-    .mocked(searchDraftPlaces)
-    .mockResolvedValue([
-      { label: 'Av. del Poeta', latitude: -16.51, longitude: -68.12 },
-    ]);
+  jest.mocked(searchDraftPlaces).mockResolvedValue([
+    {
+      label: 'Av. del Poeta cerca del teleférico celeste',
+      latitude: -16.51,
+      longitude: -68.12,
+    },
+  ]);
   const onFinish = jest.fn();
   render(
     <ChatReportReview
@@ -69,7 +74,9 @@ test('reviews a suggested place and sends only after confirmation', async () => 
       onFinish={onFinish}
     />
   );
-  await waitFor(() => expect(screen.getByText('✓ Av. del Poeta')).toBeTruthy());
+  await waitFor(() =>
+    expect(screen.getByText(/Pin sugerido · Av. del Poeta/)).toBeTruthy()
+  );
   expect(run).not.toHaveBeenCalled();
   fireEvent.press(screen.getByRole('button', { name: 'Confirmar y enviar' }));
   await waitFor(() =>
@@ -87,4 +94,62 @@ test('reviews a suggested place and sends only after confirmation', async () => 
     [],
     true
   );
+});
+
+test('does not send or select an unrelated location', async () => {
+  const run = jest.fn();
+  jest.mocked(useReportSubmission).mockReturnValue({
+    run,
+    sending: false,
+    pending: 0,
+    progress: null,
+    feedback: '',
+    reportId: undefined,
+  });
+  jest
+    .mocked(searchDraftPlaces)
+    .mockResolvedValue([
+      { label: 'Av. del Poeta', latitude: -16.51, longitude: -68.12 },
+    ]);
+  render(
+    <ChatReportReview
+      draft={{
+        id: 'light',
+        title: 'Semáforo sin funcionamiento en la plaza San Francisco',
+        category: 'infraestructura',
+        description: 'Semáforo sin funcionamiento en la plaza San Francisco',
+        location: 'la plaza San Francisco',
+        useCurrentLocation: false,
+      }}
+      onCancel={jest.fn()}
+      onFinish={jest.fn()}
+    />
+  );
+  await waitFor(() =>
+    expect(screen.getByText(/La coincidencia es aproximada/)).toBeTruthy()
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Confirmar y enviar' }));
+  expect(screen.getByText('Editar reporte')).toBeTruthy();
+  expect(run).not.toHaveBeenCalled();
+});
+
+test('requires the place name and type to match the reference', () => {
+  expect(
+    matchesPlaceReference(
+      'la plaza San Francisco',
+      'Plaza San Francisco, La Paz'
+    )
+  ).toBe(true);
+  expect(
+    matchesPlaceReference(
+      'la plaza San Francisco',
+      'Calle San Francisco, La Paz'
+    )
+  ).toBe(false);
+  expect(
+    matchesPlaceReference('la plaza San Francisco', 'Avenida del Poeta, La Paz')
+  ).toBe(false);
+  expect(
+    matchesPlaceReference('Av. del Poeta', 'Avenida del Poeta, La Paz')
+  ).toBe(true);
 });

@@ -2,8 +2,53 @@ import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import { api, type ApiResponse } from '../api/client';
 import type { Coordinates } from '../api/dashboard';
+import { laPazLandmarks } from './laPazLandmarks';
 
 export type PlaceCandidate = Coordinates & { label: string };
+
+const placeWords = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .map((word) => (word === 'av' || word === 'avda' ? 'avenida' : word))
+    .filter(
+      (word) =>
+        ![
+          'la',
+          'el',
+          'de',
+          'del',
+          'en',
+          'cerca',
+          'junto',
+          'al',
+          'lado',
+          'altura',
+          'bolivia',
+          'paz',
+        ].includes(word)
+    );
+
+export function matchesPlaceReference(reference: string, label: string) {
+  const words = placeWords(reference);
+  const result = new Set(placeWords(label));
+  const types = new Set([
+    'plaza',
+    'avenida',
+    'calle',
+    'zona',
+    'ruta',
+    'esquina',
+  ]);
+  return (
+    words.some((word) => !types.has(word)) &&
+    words.every((word) => result.has(word))
+  );
+}
 
 export function isInLaPaz(point: Coordinates) {
   return (
@@ -22,6 +67,19 @@ export async function searchDraftPlaces(
 ): Promise<PlaceCandidate[]> {
   const full = address.trim().slice(0, 180);
   if (full.length < 2) return [];
+  const words = placeWords(full).join(' ');
+  const landmark = laPazLandmarks.find((item) =>
+    item.names.some((name) => placeWords(name).join(' ') === words)
+  );
+  if (landmark) {
+    return [
+      {
+        label: landmark.label,
+        latitude: landmark.latitude,
+        longitude: landmark.longitude,
+      },
+    ];
+  }
   const parts = full.split(
     /\s+(?:cerca de(?:l)?|junto a(?:l)?|al lado de(?:l)?|a la altura de(?:l)?)\s+/i
   );
@@ -43,7 +101,10 @@ export async function searchDraftPlaces(
           }
         );
         return (Array.isArray(data.data) ? data.data : []).filter(
-          (place) => typeof place.label === 'string' && isInLaPaz(place)
+          (place) =>
+            typeof place.label === 'string' &&
+            isInLaPaz(place) &&
+            matchesPlaceReference(q, place.label)
         );
       } catch {
         return [];
@@ -69,11 +130,18 @@ export async function searchDraftPlaces(
         timer = setTimeout(() => reject(new Error('timeout')), 10000);
       }),
     ]);
-    return results.filter(isInLaPaz).map((point) => ({
-      latitude: point.latitude,
-      longitude: point.longitude,
-      label: full,
-    }));
+    const verified = await Promise.all(
+      results.filter(isInLaPaz).map(async (point) => {
+        const [place] = await Location.reverseGeocodeAsync(point);
+        const label = [place?.name, place?.street, place?.district, place?.city]
+          .filter(Boolean)
+          .join(', ');
+        return matchesPlaceReference(full, label)
+          ? { latitude: point.latitude, longitude: point.longitude, label }
+          : null;
+      })
+    );
+    return verified.filter((place): place is PlaceCandidate => place !== null);
   } catch {
     return [];
   } finally {
@@ -84,7 +152,10 @@ export async function searchDraftPlaces(
 export async function resolveDraftLocation(
   address: string
 ): Promise<Coordinates | null> {
-  const [place] = await searchDraftPlaces(address);
+  const places = (await searchDraftPlaces(address)).filter((place) =>
+    matchesPlaceReference(address, place.label)
+  );
+  const place = places.length === 1 ? places[0] : undefined;
   return place
     ? { latitude: place.latitude, longitude: place.longitude }
     : null;
