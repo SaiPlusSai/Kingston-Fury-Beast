@@ -3,7 +3,11 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useHaloTheme } from '../theme';
 import { STATUS_LABELS, type ReportItem } from '../types/report';
-import { elapsedTime, formatDistance } from './dashboard/incidentPresentation';
+import {
+  categoryFor,
+  elapsedTime,
+  formatDistance,
+} from './dashboard/incidentPresentation';
 
 export function ReportCard({
   report,
@@ -26,11 +30,22 @@ export function ReportCard({
       ]}
     >
       <View style={styles.copy}>
-        <Text style={[styles.status, { color: colors.forestDeep }]}>
-          {STATUS_LABELS[report.status] || report.status}
-        </Text>
         <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
           {report.title}
+        </Text>
+        <Text
+          style={[
+            styles.status,
+            {
+              color:
+                report.status === 'deleted'
+                  ? colors.secondary
+                  : colors.forestDeep,
+            },
+          ]}
+        >
+          {STATUS_LABELS[report.status] || report.status} ·{' '}
+          {categoryFor(report.category).label}
         </Text>
         <Text style={{ color: colors.secondary, fontSize: 13 }}>
           {elapsedTime(report.createdAt)}

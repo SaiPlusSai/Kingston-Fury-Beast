@@ -84,11 +84,11 @@ export function ReportDetailScreen({
         }
 
         if (item.status === 'deleted') {
+          setReport(item);
           setErrorKind('deleted');
           setErrorMessage(
             'Este reporte fue eliminado y ya no está disponible.'
           );
-          setReport(null);
           return;
         }
 
@@ -157,6 +157,9 @@ export function ReportDetailScreen({
                 : 'Error de conexión'}
         </Text>
         <Text style={styles.muted}>{errorMessage}</Text>
+        {errorKind === 'deleted' && report && (
+          <Text style={styles.muted}>{report.title}</Text>
+        )}
         <View style={styles.errorActions}>
           {errorKind === 'network' && (
             <Pressable

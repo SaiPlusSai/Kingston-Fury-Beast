@@ -5,6 +5,7 @@ import {
   FlatList,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -15,8 +16,8 @@ import { useForegroundRefresh } from '../hooks/useForegroundRefresh';
 import { useSectionGuide } from '../guidance/GuideProvider';
 import { useGlassInset } from '../navigation/GlassInsetContext';
 import type { MyReportsStackParamList } from '../types/navigation';
-import { FilterBar } from '../components/FilterBar';
 import { ReportCard } from '../components/ReportCard';
+import { categories as reportCategories, STATUS_LABELS } from '../types/report';
 import { useHaloTheme } from '../theme';
 
 export function MyReportsScreen({
@@ -27,6 +28,8 @@ export function MyReportsScreen({
   const [statuses, setStatuses] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draftStatuses, setDraftStatuses] = useState<string[]>([]);
+  const [draftCategories, setDraftCategories] = useState<string[]>([]);
   const {
     reports,
     loading,
@@ -40,7 +43,10 @@ export function MyReportsScreen({
   useSectionGuide('reports');
   const count = statuses.length + categories.length;
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['top']}
+      style={[styles.screen, { backgroundColor: colors.background }]}
+    >
       <View style={styles.header}>
         <Text
           accessibilityRole="header"
@@ -49,20 +55,29 @@ export function MyReportsScreen({
           Mis reportes
         </Text>
         <Text style={{ color: colors.secondary, fontSize: 16 }}>
-          Sigue el estado de tus solicitudes.
+          Consulta el estado y el historial de tus reportes.
         </Text>
         <View style={styles.tools}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => setFiltersOpen(true)}
+            onPress={() => {
+              setDraftStatuses(statuses);
+              setDraftCategories(categories);
+              setFiltersOpen(true);
+            }}
             style={styles.action}
           >
             <Text style={{ color: colors.forestDeep, fontWeight: '700' }}>
               {count ? `Filtros (${count})` : 'Filtros'}
             </Text>
           </Pressable>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
-            Actualización automática
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ color: colors.secondary, fontSize: 14 }}
+          >
+            {loading
+              ? 'Cargando…'
+              : `${reports.length} ${reports.length === 1 ? 'reporte mostrado' : 'reportes mostrados'}`}
           </Text>
         </View>
       </View>
@@ -93,9 +108,18 @@ export function MyReportsScreen({
             ) : undefined
           }
           ListEmptyComponent={
-            <Text style={[styles.empty, { color: colors.secondary }]}>
-              No hay reportes para mostrar con estos filtros.
-            </Text>
+            error ? undefined : (
+              <View style={styles.empty}>
+                <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                  {count ? 'Sin resultados' : 'Aún no tienes reportes'}
+                </Text>
+                <Text style={{ color: colors.secondary, fontSize: 16 }}>
+                  {count
+                    ? 'Prueba con otros filtros para ver más reportes.'
+                    : 'Tus reportes aparecerán aquí cuando envíes uno.'}
+                </Text>
+              </View>
+            )
           }
           renderItem={({ item }) => (
             <ReportCard
@@ -121,18 +145,26 @@ export function MyReportsScreen({
           >
             Filtrar reportes
           </Text>
-          <FilterBar
-            selectedStatuses={statuses}
-            selectedCategories={categories}
-            onStatusesChange={setStatuses}
-            onCategoriesChange={setCategories}
-          />
+          <ScrollView>
+            <FilterOptions
+              title="Estado"
+              options={Object.entries(STATUS_LABELS)}
+              selected={draftStatuses}
+              onChange={setDraftStatuses}
+            />
+            <FilterOptions
+              title="Categoría"
+              options={reportCategories}
+              selected={draftCategories}
+              onChange={setDraftCategories}
+            />
+          </ScrollView>
           <Pressable
             accessibilityRole="button"
             style={styles.action}
             onPress={() => {
-              setStatuses([]);
-              setCategories([]);
+              setDraftStatuses([]);
+              setDraftCategories([]);
             }}
           >
             <Text style={{ color: colors.forestDeep }}>Limpiar filtros</Text>
@@ -140,7 +172,11 @@ export function MyReportsScreen({
           <Pressable
             accessibilityRole="button"
             style={[styles.done, { backgroundColor: colors.brandSurface }]}
-            onPress={() => setFiltersOpen(false)}
+            onPress={() => {
+              setStatuses(draftStatuses);
+              setCategories(draftCategories);
+              setFiltersOpen(false);
+            }}
           >
             <Text style={{ color: colors.onForest, fontWeight: '700' }}>
               Ver reportes
@@ -148,13 +184,60 @@ export function MyReportsScreen({
           </Pressable>
         </SafeAreaView>
       </Modal>
+    </SafeAreaView>
+  );
+}
+
+function FilterOptions({
+  title,
+  options,
+  selected,
+  onChange,
+}: {
+  title: string;
+  options: readonly (readonly [string, string])[];
+  selected: string[];
+  onChange: (values: string[]) => void;
+}) {
+  const { colors } = useHaloTheme();
+  return (
+    <View style={{ marginBottom: 20 }}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.emptyTitle, { color: colors.text }]}
+      >
+        {title}
+      </Text>
+      {options.map(([value, label]) => {
+        const checked = selected.includes(value);
+        return (
+          <Pressable
+            key={value}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked }}
+            style={[styles.option, { borderColor: colors.border }]}
+            onPress={() =>
+              onChange(
+                checked
+                  ? selected.filter((item) => item !== value)
+                  : [...selected, value]
+              )
+            }
+          >
+            <Text style={{ color: colors.text, fontSize: 16 }}>{label}</Text>
+            <Text style={{ color: colors.forestDeep, fontWeight: '700' }}>
+              {checked ? '✓' : ''}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingTop: 16, gap: 6, paddingBottom: 8 },
-  title: { fontSize: 30, fontWeight: '700', letterSpacing: -0.7 },
+  header: { paddingHorizontal: 20, paddingTop: 12, gap: 8, paddingBottom: 8 },
+  title: { fontSize: 27, fontWeight: '700', letterSpacing: -0.5 },
   tools: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -162,7 +245,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   action: { minHeight: 44, justifyContent: 'center' },
-  empty: { paddingVertical: 24, fontSize: 16 },
+  empty: { paddingVertical: 28, gap: 8 },
+  emptyTitle: { fontSize: 19, fontWeight: '700' },
+  option: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+  },
   modal: { flex: 1, padding: 20, gap: 16 },
   done: {
     minHeight: 48,
