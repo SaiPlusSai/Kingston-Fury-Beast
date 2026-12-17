@@ -183,3 +183,5 @@ Codex corrigió las indicaciones de los campos móviles para mantener su contras
 Codex cambió el botón de cierre de sesión en modo oscuro a rojo moderado con texto blanco y añadió respuesta visual al pulsarlo.
 
 Codex rediseñó la navegación móvil con una barra flotante translúcida, desenfoque, selección animada y etiquetas accesibles. Incorporó movimiento reducido, ajuste al área segura y espacio para el contenido. Se revisó su apariencia clara y oscura en Android con Expo Go. Alan confirmó la revisión funcional de la navegación.
+
+Codex rediseñó las pantallas móviles de inicio, reportes, creación, chat y perfil, incorporó exploración del mapa a pantalla completa, navegación por arrastre y guías contextuales por usuario. Las vistas visibles se actualizan mediante eventos disponibles y consultas periódicas. Se verificaron TypeScript, ESLint, pruebas móviles, las paletas y la exportación Android. La inspección visual de este rediseño en dispositivos y la revisión humana quedan pendientes.
