@@ -92,7 +92,6 @@ android {
 
     namespace "com.kingstonfurybeast.halo"
     defaultConfig {
-        manifestPlaceholders["haloMapsKey"] = System.getenv("GOOGLE_MAPS_ANDROID_API_KEY") ?: System.getenv("HALO_ANDROID_MAPS_KEY") ?: ""
         applicationId "com.kingstonfurybeast.halo"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
