@@ -14,7 +14,9 @@ const listReports = asyncHandler(async (req, res) => {
 });
 
 const getReport = asyncHandler(async (req, res) => {
-  const report = await reportService.getReportById(req.params.id, req.user);
+  const report = req.query.includeHistory === 'true'
+    ? await reportService.getReportDetail(req.params.id, req.user)
+    : await reportService.getReportById(req.params.id, req.user);
   sendSuccess(res, { message: 'Report retrieved', data: report });
 });
 

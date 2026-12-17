@@ -1,5 +1,6 @@
 const BaseRepository = require('./base.repository');
 const { tableNames } = require('../config/database');
+const dynamoDbService = require('../aws/dynamodb.service');
 
 class ActivityLogRepository extends BaseRepository {
   constructor() {
@@ -8,6 +9,14 @@ class ActivityLogRepository extends BaseRepository {
 
   async create(log) {
     return this.save(log);
+  }
+
+  async findReportEvents(reportId) {
+    return dynamoDbService.scanAll(this.tableName, {
+      FilterExpression: '#type = :type AND entityId = :id',
+      ExpressionAttributeNames: { '#type': 'entityType' },
+      ExpressionAttributeValues: { ':type': 'report', ':id': reportId },
+    });
   }
 
   async findRecent(limit = 20) {

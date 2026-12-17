@@ -139,3 +139,5 @@ Codex ajustó la presentación de las respuestas del chatbot móvil para convert
 Codex asistió en la implementación del formulario móvil de registro y su conexión al endpoint existente, además de preparar la prueba de persistencia de sesión. El backend autoconfirma la cuenta; el flujo OTP y la zona requieren acordar un contrato adicional. La revisión humana queda pendiente.
 
 Codex añadió la carga incremental y los filtros de Mis Reportes usando la paginación existente. Una prueba automatizada verifica la acumulación y la recarga. La paginación por cursor y la selección múltiple requieren revisar el contrato. La revisión humana queda pendiente.
+
+Codex implementó la galería a pantalla completa y la línea de tiempo de creación y cambios de estado. El backend filtra los eventos después de autorizar el reporte. Pasaron las pruebas automatizadas de componentes y autorización. El zoom táctil requiere validación física y el historial de asignaciones y comentarios aún no está disponible. La consulta recorre la tabla de actividad y su rendimiento requiere evaluación con datos de producción. La revisión humana queda pendiente.
