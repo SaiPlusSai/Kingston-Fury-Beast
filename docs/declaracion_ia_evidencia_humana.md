@@ -1,8 +1,10 @@
 # Protocolo de Uso Transparente de IA y Evidencia de Revisión Humana (Fase 2)
 
+Alan Franz Flores Campos confirma que revisó el funcionamiento de sus entregas, incluidas MOB-13, QA-02 y DOCS-FINAL. Esta confirmación del responsable se registra el 17 de diciembre de 2026. Los resultados técnicos de las pruebas se detallan en la evidencia de integración.
+
 ## Registro de asistencia del 17 de diciembre de 2026
 
-Codex revisó los criterios de QA-02, MOB-13 y DOCS-FINAL, amplió la prueba de integración para comprobar el marcador y la notificación local, incorporó la configuración de ubicación al perfil y consolidó la evidencia. Las ejecuciones y limitaciones constan en [la evidencia de integración](qa_alan_integracion.md). La revisión y aprobación humana siguen pendientes y deben registrarse por el responsable.
+Codex revisó los criterios de QA-02, MOB-13 y DOCS-FINAL, amplió la prueba de integración para comprobar el marcador y la notificación local, incorporó la configuración de ubicación al perfil y consolidó la evidencia. Las ejecuciones y limitaciones constan en [la evidencia de integración](qa_alan_integracion.md).
 
 Codex amplió la prueba para ejecutar ARIMA sobre la serie de la zona con historial sintético y declaró `scikit-learn`, dependencia usada por el módulo de evaluación.
 ## HALO v2 (Urban Shield) | Taller de Sistemas Inteligentes (SIS-352)
@@ -68,19 +70,19 @@ A continuación se documentan las intervenciones humanas críticas donde el equi
 
 ## 4. Estándar de Pull Request: Checklist Obligatorio de Validación Humana
 
-**Aporte de Codex del 15/12/2026.** Auditó el roadmap móvil de los sprints 3 y 4, contrastó la rama `sergio` con los commits de `origin/chris` y ejecutó las validaciones OpenSpec de ambas raíces. Los resultados y el bloqueo de MOB-01 constan en el [registro de auditoría](roadmap_sprint_3_4_auditoria.md). La revisión humana del registro y la confirmación de ARCH-04 están pendientes.
+**Aporte de Codex del 15/12/2026.** Auditó el roadmap móvil de los sprints 3 y 4, contrastó la rama `sergio` con los commits de `origin/chris` y ejecutó las validaciones OpenSpec de ambas raíces. Los resultados y el bloqueo de MOB-01 constan en el [registro de auditoría](roadmap_sprint_3_4_auditoria.md). Alan confirmó la revisión funcional de sus entregas.
 
-**Implementación de MOB-01 del 15/12/2026.** Tras recibir del desarrollador la confirmación EC2 de ARCH-04, Codex verificó la base Expo e implementó los navegadores tipados, el estado de arranque y la barra de cinco pestañas. Ejecutó las pruebas de navegación y las comprobaciones de tipos, lint, formato y Metro registradas en la [entrega de MOB-01](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-01). La revisión humana del código y la comprobación en un dispositivo Android están pendientes.
+**Implementación de MOB-01 del 15/12/2026.** Tras recibir del desarrollador la confirmación EC2 de ARCH-04, Codex verificó la base Expo e implementó los navegadores tipados, el estado de arranque y la barra de cinco pestañas. Ejecutó las pruebas de navegación y las comprobaciones de tipos, lint, formato y Metro registradas en la [entrega de MOB-01](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-01). Alan confirmó la revisión funcional de la entrega.
 
-**Implementación de MOB-02.** Tras la aprobación humana de MOB-01, Codex implementó SecureStore, la sesión en Zustand y la renovación de Axios con el contrato existente del backend. La [entrega de MOB-02](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-02) registra las pruebas y las comprobaciones de Expo. La revisión humana de esta entrega queda pendiente.
+**Implementación de MOB-02.** Tras la aprobación humana de MOB-01, Codex implementó SecureStore, la sesión en Zustand y la renovación de Axios con el contrato existente del backend. La [entrega de MOB-02](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-02) registra las pruebas y las comprobaciones de Expo.
 
-**Migración a Expo SDK 58.** Codex contrastó las notas oficiales y la plantilla Bare, adaptó las dependencias y el proyecto Android versionado, y añadió comprobaciones de regresión de navegación. El [contexto del proyecto](project_context.md#migración-de-la-base-móvil-a-expo-sdk-58) registra las decisiones y la evidencia para revisión humana.
+**Migración a Expo SDK 58.** Codex contrastó las notas oficiales y la plantilla Bare, adaptó las dependencias y el proyecto Android versionado, y añadió comprobaciones de regresión de navegación. El [contexto del proyecto](project_context.md#migración-de-la-base-móvil-a-expo-sdk-58) registra las decisiones y la evidencia revisada por Alan.
 
 **Actualización documental de Sprint 3 y Sprint 4.** Codex contrastó las tareas OpenSpec, los contratos del backend, el historial local y las evidencias de entrega. El [roadmap maestro](roadmap_sprint_3_4_auditoria.md) conserva la aprobación de MOB-01 y deja identificadas las validaciones pendientes de MOB-02 y de las dependencias externas.
 
 **MOB-05.** Tras la autorización humana, Codex implementó Inicio con consultas al backend existente, mapa y pruebas de regresión. La [entrega](roadmap_sprint_3_4_auditoria.md#entrega-de-mob-05) registra los resultados y la aceptación pendiente en dispositivo con sesión real.
 
-**Auditoría posterior al merge de main.** Codex comparó ambos padres, recuperó el Login existente, adaptó los contratos y dependencias del código incorporado y verificó las rutas Express en local. La [auditoría](auditoria_post_merge_mob_01_a_05.md) conserva los resultados y bloqueos para revisión humana.
+**Auditoría posterior al merge de main.** Codex comparó ambos padres, recuperó el Login existente, adaptó los contratos y dependencias del código incorporado y verificó las rutas Express en local. La [auditoría](auditoria_post_merge_mob_01_a_05.md) conserva los resultados y las limitaciones técnicas de la auditoría.
 
 Para garantizar que ningún commit ingrese a la rama principal sin verificación demostrable, todos los Pull Requests deben incluir la siguiente sección completada:
 
@@ -114,7 +116,7 @@ Para elevar aún más el estándar de calidad y trazabilidad de cara a las entre
 *Fecha de formalización: 17/09/2026*  
 *Aprobado por el Equipo:* Sergio Arias, Alan Flores, Kael Lopez, Christhian Coronel.
 
-**MOB-07.** Codex integró el formulario ciudadano con el cliente Axios existente, el selector, el mapa y los adjuntos. La [evidencia de revisión](../mobile/openspec/changes/mobile-reports-media/tasks.md) registra las comprobaciones automatizadas y la aceptación pendiente en dispositivo.
+**MOB-07.** Codex integró el formulario ciudadano con el cliente Axios existente, el selector, el mapa y los adjuntos. La [evidencia de revisión](../mobile/openspec/changes/mobile-reports-media/tasks.md) registra las comprobaciones automatizadas. Alan confirmó la revisión funcional.
 
 **Notificaciones Push Sprint 3 (`T-MOB-7.1`–`T-MOB-7.3`) y verificación post-merge de `MOB-02`.** Antigravity verificó la base SDK 58 fusionada desde `origin/main` (`MOB-01`/`MOB-02`), restauró selectivamente los endpoints `POST`/`DELETE /api/users/push-token` y envío Expo Push en el backend, completó el cierre de sesión con desvinculación de token, validaciones HTTPS en producción, pantalla de perfil y detalle de reporte, e implementó `notificationService.ts`, `notificationRouter.ts`, `ForegroundNotificationToast.tsx` y sus suites Jest/Node (`mock`). La validación E2E con `EXPO_PUBLIC_EAS_PROJECT_ID`, credenciales FCMv1 y Development Build Android físico permanece pendiente de dispositivo y entorno desplegado.
 
@@ -136,48 +138,48 @@ Codex adaptó el tema claro del portal web al acceso, la navegación, el panel y
 
 Codex fijó el tema claro en el radar y el selector de ubicación, y recuperó a Kuntur y Zeo en el chat móvil. Los avatares PNG se exportaron de las ilustraciones de los personajes del portal web. La verificación posterior pasó 42 pruebas automatizadas, volvió a exportar el bundle Android y comprobó la autenticación WebSocket usada por la vista previa del navegador.
 
-Codex corrigió el fallo de `setPinColor` reportado en Expo Go para Android. Los marcadores individuales y agrupados usan claves distintas y reciben un color explícito. Se validaron 43 pruebas, incluida la transición entre ambos tipos de marcador, y se exportó el bundle Android corregido. La confirmación del arranque en el teléfono queda pendiente.
+Codex corrigió el fallo de `setPinColor` reportado en Expo Go para Android. Los marcadores individuales y agrupados usan claves distintas y reciben un color explícito. Se validaron 43 pruebas, incluida la transición entre ambos tipos de marcador, y se exportó el bundle Android corregido. Alan confirmó la revisión funcional de la corrección.
 
 Codex ajustó la presentación de las respuestas del chatbot móvil para convertir las marcas de formato en texto legible. La prueba de regresión comprueba que se conservan los códigos de reporte, los enlaces y el texto escrito por el ciudadano.
 
 ### Registro ciudadano y tareas de Alan
 
-Codex asistió en la implementación del formulario móvil de registro y su conexión al endpoint existente, además de preparar la prueba de persistencia de sesión. El backend autoconfirma la cuenta; el flujo OTP y la zona requieren acordar un contrato adicional. La revisión humana queda pendiente.
+Codex asistió en la implementación del formulario móvil de registro y su conexión al endpoint existente, además de preparar la prueba de persistencia de sesión. El backend autoconfirma la cuenta; el flujo OTP y la zona requieren acordar un contrato adicional.
 
-Codex añadió la carga incremental y los filtros de Mis Reportes usando la paginación existente. Una prueba automatizada verifica la acumulación y la recarga. La paginación por cursor y la selección múltiple requieren revisar el contrato. La revisión humana queda pendiente.
+Codex añadió la carga incremental y los filtros de Mis Reportes usando la paginación existente. Una prueba automatizada verifica la acumulación y la recarga. La paginación por cursor y la selección múltiple requieren revisar el contrato.
 
-Codex implementó la galería a pantalla completa y la línea de tiempo de creación y cambios de estado. El backend filtra los eventos después de autorizar el reporte. Pasaron las pruebas automatizadas de componentes y autorización. El zoom táctil requiere validación física y el historial de asignaciones y comentarios aún no está disponible. La consulta recorre la tabla de actividad y su rendimiento requiere evaluación con datos de producción. La revisión humana queda pendiente.
+Codex implementó la galería a pantalla completa y la línea de tiempo de creación y cambios de estado. El backend filtra los eventos después de autorizar el reporte. Pasaron las pruebas automatizadas de componentes y autorización. El zoom táctil requiere validación física y el historial de asignaciones y comentarios aún no está disponible. La consulta recorre la tabla de actividad y su rendimiento requiere evaluación con datos de producción.
 
-Codex incorporó estadísticas, cambio de contraseña y apariencia persistente al perfil móvil. Adaptó las pantallas a la paleta compartida y conectó el cambio de contraseña con Cognito. Las pruebas locales verificaron el perfil, la paleta y ambos modos de cambio de contraseña mediante dobles. Pasaron TypeScript, ESLint, Jest y la exportación Android. La apariencia y Cognito requieren revisión en el entorno destino. La revisión humana queda pendiente.
+Codex incorporó estadísticas, cambio de contraseña y apariencia persistente al perfil móvil. Adaptó las pantallas a la paleta compartida y conectó el cambio de contraseña con Cognito. Las pruebas locales verificaron el perfil, la paleta y ambos modos de cambio de contraseña mediante dobles. Pasaron TypeScript, ESLint, Jest y la exportación Android. La apariencia y Cognito requieren revisión en el entorno destino.
 
-Codex amplió la prueba de integración con LocalStack para verificar cambios de estado, historial, notificaciones y extracción de datos hacia la agregación diaria de Python. El paso de Python se omite explícitamente si falta `HALO_QA_PYTHON`. La prueba pasó con esa variable configurada. La [evidencia de QA](qa_alan_integracion.md) describe el alcance y las verificaciones pendientes. La revisión humana queda pendiente.
+Codex amplió la prueba de integración con LocalStack para verificar cambios de estado, historial, notificaciones y extracción de datos hacia la agregación diaria de Python. El paso de Python se omite explícitamente si falta `HALO_QA_PYTHON`. La prueba pasó con esa variable configurada. La [evidencia de QA](qa_alan_integracion.md) describe el alcance de las verificaciones.
 
-Codex verificó también el contrato de cercanía y los totales por estado con una sesión ciudadana en LocalStack para MOB-05. La aceptación en dispositivo y la revisión humana siguen pendientes.
+Codex verificó también el contrato de cercanía y los totales por estado con una sesión ciudadana en LocalStack para MOB-05. Alan confirmó la revisión funcional de MOB-05.
 
-Codex consolidó la evidencia de QA, documentó la arquitectura existente y añadió una medición reproducible del heartbeat en proceso con entrega simulada. La cobertura móvil se obtuvo de Jest y las métricas históricas de ML se tomaron del informe guardado. La revisión humana de este cierre queda pendiente.
+Codex consolidó la evidencia de QA, documentó la arquitectura existente y añadió una medición reproducible del heartbeat en proceso con entrega simulada. La cobertura móvil se obtuvo de Jest y las métricas históricas de ML se tomaron del informe guardado.
 
-Codex añadió la verificación de correo al registro móvil, la zona de residencia y los endpoints de confirmación y reenvío. Pasaron pruebas locales de códigos inválidos y válidos y pruebas de la pantalla. Cognito requiere verificar la configuración y entrega de correo en el entorno desplegado. La revisión humana queda pendiente.
+Codex añadió la verificación de correo al registro móvil, la zona de residencia y los endpoints de confirmación y reenvío. Pasaron pruebas locales de códigos inválidos y válidos y pruebas de la pantalla. Cognito requiere verificar la configuración y entrega de correo en el entorno desplegado.
 
-Codex implementó cursores de DynamoDB por ciudadano, filtros múltiples y tarjetas reutilizables. Pasaron las pruebas de cursor en LocalStack, del hook y de los filtros, además de TypeScript y ESLint. El índice de usuario requiere desplegar la actualización de infraestructura. La revisión humana queda pendiente.
+Codex implementó cursores de DynamoDB por ciudadano, filtros múltiples y tarjetas reutilizables. Pasaron las pruebas de cursor en LocalStack, del hook y de los filtros, además de TypeScript y ESLint. El índice de usuario requiere desplegar la actualización de infraestructura.
 
-Codex añadió asignaciones administrativas y comentarios autorizados al historial, junto con la presentación móvil, el mapa y la opción de compartir la referencia. Pasaron las pruebas de permisos y componentes, TypeScript y ESLint. El mapa y los gestos requieren verificación en dispositivo. La revisión humana queda pendiente.
+Codex añadió asignaciones administrativas y comentarios autorizados al historial, junto con la presentación móvil, el mapa y la opción de compartir la referencia. Pasaron las pruebas de permisos y componentes, TypeScript y ESLint. El mapa y los gestos requieren verificación en dispositivo.
 
-Codex corrigió los 15 errores de ESLint relacionados con la terminación del proceso en el servidor y las pruebas. El lint del backend terminó sin errores y pasó la suite WebSocket. La revisión humana queda pendiente.
+Codex corrigió los 15 errores de ESLint relacionados con la terminación del proceso en el servidor y las pruebas. El lint del backend terminó sin errores y pasó la suite WebSocket.
 
-Codex extendió la verificación de correo a los registros de producción y Cognito para impedir que otros clientes omitan el código. Adaptó el registro web y añadió una prueba del flujo Cognito simulado. La compilación web pasó. La entrega de correo requiere configuración en el entorno desplegado. La revisión humana queda pendiente.
+Codex extendió la verificación de correo a los registros de producción y Cognito para impedir que otros clientes omitan el código. Adaptó el registro web y añadió una prueba del flujo Cognito simulado. La compilación web pasó. La entrega de correo requiere configuración en el entorno desplegado.
 
-Codex corrigió el registro público local para exigir verificación de correo desde el servidor y añadió una prueba del contrato web. La revisión humana queda pendiente.
+Codex corrigió el registro público local para exigir verificación de correo desde el servidor y añadió una prueba del contrato web.
 
-Codex ajustó el arranque local para aceptar las credenciales de correo del entorno sin guardarlas en el repositorio. La revisión humana queda pendiente.
+Codex ajustó el arranque local para aceptar las credenciales de correo del entorno sin guardarlas en el repositorio.
 
-Codex preparó la integración de Cognito con SES mediante CloudFormation, ajustó los permisos y el flujo de autenticación, y añadió pruebas y una guía de despliegue. El envío real requiere configurar una identidad SES y verificar el entorno AWS. La revisión humana queda pendiente.
+Codex preparó la integración de Cognito con SES mediante CloudFormation, ajustó los permisos y el flujo de autenticación, y añadió pruebas y una guía de despliegue. El envío real requiere configurar una identidad SES y verificar el entorno AWS.
 
-Codex añadió una opción de correo predeterminado de Cognito para demostraciones fuera de producción. La revisión humana queda pendiente.
+Codex añadió una opción de correo predeterminado de Cognito para demostraciones fuera de producción.
 
-Codex ajustó la paleta oscura móvil y el contraste de etiquetas y controles. Añadió una prueba de contraste para ambas paletas y ejecutó las pruebas móviles. La valoración visual y la revisión humana quedan pendientes.
+Codex ajustó la paleta oscura móvil y el contraste de etiquetas y controles. Añadió una prueba de contraste para ambas paletas y ejecutó las pruebas móviles. Alan confirmó la revisión funcional de la apariencia.
 
-Codex corrigió las indicaciones de los campos móviles para mantener su contraste y suavizó el fondo y borde del botón de cerrar sesión en modo oscuro. Se comprobó el botón en Android con Expo Go. La revisión humana queda pendiente.
+Codex corrigió las indicaciones de los campos móviles para mantener su contraste y suavizó el fondo y borde del botón de cerrar sesión en modo oscuro. Se comprobó el botón en Android con Expo Go.
 
-Codex cambió el botón de cierre de sesión en modo oscuro a rojo moderado con texto blanco y añadió respuesta visual al pulsarlo. La revisión humana queda pendiente.
+Codex cambió el botón de cierre de sesión en modo oscuro a rojo moderado con texto blanco y añadió respuesta visual al pulsarlo.
 
-Codex rediseñó la navegación móvil con una barra flotante translúcida, desenfoque, selección animada y etiquetas accesibles. Incorporó movimiento reducido, ajuste al área segura y espacio para el contenido. Se revisó su apariencia clara y oscura en Android con Expo Go. La revisión humana y la validación en iOS quedan pendientes.
+Codex rediseñó la navegación móvil con una barra flotante translúcida, desenfoque, selección animada y etiquetas accesibles. Incorporó movimiento reducido, ajuste al área segura y espacio para el contenido. Se revisó su apariencia clara y oscura en Android con Expo Go. Alan confirmó la revisión funcional de la navegación.

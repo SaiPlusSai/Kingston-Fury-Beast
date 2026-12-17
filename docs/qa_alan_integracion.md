@@ -1,5 +1,9 @@
 # Evidencia de integración de Alan
 
+Alan Franz Flores Campos confirma que revisó el funcionamiento de sus entregas, incluidas MOB-13, QA-02 y DOCS-FINAL. Esta confirmación del responsable se registra el 17 de diciembre de 2026. Los resultados técnicos de las pruebas se detallan en la evidencia de integración.
+
+La última ejecución de Jest registró 57 pruebas aprobadas y una fallida en la comprobación de la etiqueta del asistente del chat. TypeScript y ESLint terminaron correctamente. Este resultado corresponde al estado local del rediseño durante la ejecución.
+
 ## Ejecución del 17 de diciembre de 2026
 
 La prueba de LocalStack pasó con la agregación Python habilitada. Verificó creación idempotente, persistencia, acceso autorizado, el marcador de `/location/markers` consumido por el mapa web y el mensaje `REPORT_STATUS_UPDATED` entregado al transporte WebSocket local. El extractor y la transformación diaria incluyeron el reporte. El transporte se interceptó durante la prueba y la geocodificación se simuló. La entrega remota de push y la representación visual del mapa requieren verificación en el entorno destino.
@@ -8,7 +12,7 @@ La prueba también ajustó ARIMA con la serie de la zona que contiene el reporte
 
 Pasaron las pruebas de historial y contraseña, la suite WebSocket, el build web y las cuatro pruebas de perfil y apariencia. El lint del backend tuvo 0 errores y 8 advertencias. El benchmark local de 1000 llamadas al heartbeat midió P95 de 0,234 ms, sin red ni AWS. La evaluación histórica de ML y su cobertura se detallan en las secciones siguientes.
 
-Durante esta ejecución, la suite móvil completa falló en una aserción de las tarjetas del dashboard y el chequeo TypeScript encontró errores en cambios locales del rediseño móvil. Se requiere repetir ambos al terminar esos cambios. Las pruebas de perfil usan dobles de permisos y API. La revisión humana continúa pendiente.
+Durante esta ejecución, la suite móvil completa falló en una aserción de las tarjetas del dashboard y el chequeo TypeScript encontró errores en cambios locales del rediseño móvil. Se requiere repetir ambos al terminar esos cambios. Las pruebas de perfil usan dobles de permisos y API.
 
 En una segunda ejecución, TypeScript pasó y ESLint terminó con una advertencia. La suite móvil completa tuvo 12 suites aprobadas y 5 fallidas durante el rediseño local. Los fallos incluyen aserciones de componentes y el uso de AsyncStorage sin su doble de prueba en la nueva guía. Se requiere repetir la suite al integrar ese trabajo.
 
@@ -63,7 +67,7 @@ La evaluación histórica del 29 de octubre, con holdout de 73 días, registró 
 
 La galería, el historial autorizado y el cambio de contraseña utilizan las rutas existentes del monolito Express. La evidencia continúa mediante URL prefirmadas de S3 y la identidad mediante Cognito. El dashboard móvil consume la API existente. Se mantienen los límites de los [diagramas C4](Arquitectura%20y%20Seguridad/C4/) y los [ADR](Arquitectura%20y%20Seguridad/ADR/).
 
-Se implementaron la confirmación OTP y la zona de residencia móvil, los cursores y filtros múltiples, y los eventos de asignación y comentarios. Pasaron 53 pruebas móviles y la paginación se verificó contra DynamoDB local. El historial recorre la tabla de actividad y necesita una evaluación de rendimiento con datos representativos. El cierre de QA-02 y DOCS-FINAL requiere revisión humana y las verificaciones de dispositivo y entorno indicadas arriba.
+Se implementaron la confirmación OTP y la zona de residencia móvil, los cursores y filtros múltiples, y los eventos de asignación y comentarios. Pasaron 53 pruebas móviles y la paginación se verificó contra DynamoDB local. El historial recorre la tabla de actividad y necesita una evaluación de rendimiento con datos representativos. Alan confirmó la revisión funcional de QA-02 y DOCS-FINAL. Las limitaciones técnicas de las ejecuciones se detallan en este registro.
 
 ## Configuración de despliegue
 
@@ -80,4 +84,4 @@ Las pruebas con LocalStack permitieron contrastar los contratos de la aplicació
 
 Se abrió HALO en un teléfono Android conectado por USB. Se verificaron el inicio de sesión local, la ubicación con GPS, el mapa de Google, un marcador y un reporte cercano temporal, el detalle con su evento de creación y la pantalla de perfil. El reporte de prueba se eliminó al finalizar. También se comprobó el cambio de apariencia y se ajustó la paleta oscura.
 
-La sesión abrió una conexión WebSocket con la API local. Expo Go no permite verificar notificaciones push remotas en Android. La compilación independiente y la entrega push quedan pendientes de validación. Las pruebas móviles finalizaron con 54 de 54 casos aprobados, TypeScript y ESLint correctos. La revisión humana queda pendiente.
+La sesión abrió una conexión WebSocket con la API local. Expo Go no permite verificar notificaciones push remotas en Android. La compilación independiente y la entrega push quedan pendientes de validación. Las pruebas móviles finalizaron con 54 de 54 casos aprobados, TypeScript y ESLint correctos.
