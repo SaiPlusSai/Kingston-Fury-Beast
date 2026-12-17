@@ -1,10 +1,10 @@
 # Correo de verificación en producción
 
-HALO utiliza Cognito User Pools para generar y validar códigos. Cognito entrega los mensajes mediante Amazon SES. El backend conserva los perfiles y permisos en DynamoDB. No se requiere una cuenta Gmail ni una contraseña SMTP.
+HALO utiliza Cognito User Pools para generar y validar códigos. El pool puede usar Amazon SES o el remitente predeterminado de Cognito. El backend conserva los perfiles y permisos en DynamoDB.
 
-## Demostración sin dominio
+## Entornos de bajo volumen sin dominio
 
-Para un entorno separado de demostración se puede utilizar el remitente predeterminado de Cognito, `no-reply@verificationemail.com`. AWS limita el volumen diario. Esta opción solo se aplica a etapas distintas de `production`.
+Para una demostración o un despliegue de producción de bajo volumen se puede utilizar `no-reply@verificationemail.com`, el remitente predeterminado de Cognito. Esta opción se habilita explícitamente y tiene una cuota de 50 mensajes diarios por cuenta AWS.
 
 ```powershell
 $env:HALO_MANAGE_COGNITO = 'true'
@@ -13,6 +13,8 @@ $env:USE_COGNITO = 'true'
 ```
 
 Antes de desplegar, confirma la cuenta, región y etapa. Si ya existe un pool que debe conservarse, configúralo desde Cognito y deja `HALO_MANAGE_COGNITO` desactivado. Crear un pool nuevo no migra usuarios. Un despliegue completo de Serverless puede crear recursos facturables y modificar una etapa existente. La cuenta estudiantil puede restringir servicios o permisos.
+
+Con el pool administrado en producción, HALO migra las cuentas locales activas durante su primer inicio de sesión. La función de migración valida la contraseña existente y conserva el perfil y el rol en DynamoDB. La migración no certifica el correo de la cuenta antigua. Esa cuenta requiere una verificación posterior para poder recuperar su contraseña por correo.
 
 ## Preparar AWS
 
@@ -55,5 +57,6 @@ Comprueba el registro con una dirección nueva, la llegada del código, el recha
 ## Referencias
 
 - [Configuración de correo de Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-email.html)
+- [Importación de contraseñas existentes a Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-using-import-tool.html)
 - [Acceso de producción de SES](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html)
 - [Configuración de identidades SES](https://docs.aws.amazon.com/ses/latest/dg/getting-started-sending.html)
