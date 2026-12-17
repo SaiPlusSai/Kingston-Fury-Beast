@@ -4,12 +4,15 @@ import {
   countCityToday,
   countUnreadAlerts,
   getCityIncidents,
+  mapLoadError,
   type Coordinates,
   type NearbyIncident,
+  type ReportVoteResult,
 } from '../api/dashboard';
 
 export type DashboardResult<T> =
-  { state: 'loading' | 'error' } | { state: 'ready'; data: T; stale?: boolean };
+  | { state: 'loading' | 'error'; message?: string }
+  | { state: 'ready'; data: T; stale?: boolean };
 
 export function useDashboard(center: Coordinates) {
   const [attempt, setAttempt] = useState(0);
@@ -35,16 +38,30 @@ export function useDashboard(center: Coordinates) {
       try {
         const incidents = await getCityIncidents(coordinates, signal);
         if (signal.aborted) return;
-        setNearby({
-          state: 'ready',
-          data: { incidents },
+        setNearby((previous) => {
+          const known = new Map(
+            previous.state === 'ready'
+              ? previous.data.incidents.map(
+                  (item) => [item.reportId, item.voteState] as const
+                )
+              : []
+          );
+          return {
+            state: 'ready',
+            data: {
+              incidents: incidents.map((item) => ({
+                ...item,
+                voteState: item.voteState ?? known.get(item.reportId),
+              })),
+            },
+          };
         });
-      } catch {
+      } catch (error: unknown) {
         if (!signal.aborted) {
           setNearby((previous) =>
             previous.state === 'ready'
               ? { ...previous, stale: true }
-              : { state: 'error' }
+              : { state: 'error', message: mapLoadError(error) }
           );
         }
       }
@@ -68,6 +85,38 @@ export function useDashboard(center: Coordinates) {
     today,
     active,
     alerts,
+    applyVote: useCallback(
+      (
+        id: string,
+        voteType: 'upvote' | 'downvote',
+        result: ReportVoteResult
+      ) => {
+        setNearby((previous) => {
+          if (previous.state !== 'ready') return previous;
+          return {
+            ...previous,
+            data: {
+              incidents: previous.data.incidents.map((item) =>
+                item.reportId !== id
+                  ? item
+                  : {
+                      ...item,
+                      status: result.status ?? item.status,
+                      upvotesCount: Array.isArray(result.upvotes)
+                        ? result.upvotes.length
+                        : item.upvotesCount,
+                      downvotesCount: Array.isArray(result.downvotes)
+                        ? result.downvotes.length
+                        : item.downvotesCount,
+                      voteState: voteType,
+                    }
+              ),
+            },
+          };
+        });
+      },
+      []
+    ),
     reload: useCallback(() => {
       setAttempt((value) => value + 1);
     }, []),

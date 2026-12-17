@@ -109,6 +109,25 @@ export function HomeScreen({
           onSelect={(item) => openMap([item.reportId])}
           onGroupSelect={(items) => openMap(items.map((item) => item.reportId))}
         />
+        {city.state === 'error' && (
+          <View style={styles.section}>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ color: colors.danger }}
+            >
+              {city.message || 'No se pudieron cargar los reportes del mapa.'}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.action}
+              onPress={dashboard.reloadCity}
+            >
+              <Text style={{ color: colors.forestDeep, fontWeight: '700' }}>
+                Reintentar carga
+              </Text>
+            </Pressable>
+          </View>
+        )}
         {location.state === 'loading' && (
           <ActivityIndicator color={colors.primary} />
         )}
@@ -183,8 +202,10 @@ export function HomeScreen({
           incidents={incidents}
           initialIds={initialIds}
           stale={city.state === 'ready' && city.stale}
+          error={city.state === 'error' ? city.message : undefined}
           onClose={() => setExpanded(false)}
           onRefresh={dashboard.reloadCity}
+          onVote={dashboard.applyVote}
         />
       )}
     </ScrollView>
