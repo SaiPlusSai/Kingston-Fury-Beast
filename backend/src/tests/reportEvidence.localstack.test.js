@@ -2,10 +2,14 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { test } = require('node:test');
 const { once } = require('node:events');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const path = require('node:path');
 
 const endpoint = 'http://127.0.0.1:4566';
 const usersTable = 'HaloVerificationUsers-' + randomUUID();
 Object.assign(process.env, {
+  HALO_LOCAL: '1',
   NODE_ENV: 'production',
   HALO_STAGE: 'production',
   AWS_REGION: 'us-east-1',
@@ -31,6 +35,7 @@ const app = require('../app');
 const reportRepository = require('../repositories/report.repository');
 const userRepository = require('../repositories/user.repository');
 const s3Service = require('../aws/s3.service');
+const locationService = require('../aws/location.service');
 const { signAccessToken } = require('../utils/jwt');
 const { getDynamoDbClient, getDynamoDbDocClient } = require('../aws/clients');
 const {
@@ -43,6 +48,7 @@ const { handler: connectChat } = require('../websocket/connect');
 const chatStatus = require('../websocket/handlers/statusHandler');
 
 test('LocalStack evidence upload, idempotent creation and report access', async (t) => {
+  t.mock.method(locationService, 'reverseGeocode', async () => null);
   const server = app.listen(0, '127.0.0.1');
   t.after(() => server.close());
   await once(server, 'listening');
@@ -69,7 +75,7 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
   t.after(() => dynamo.send(new DeleteTableCommand({ TableName: usersTable })));
   await waitUntilTableExists(
     { client: dynamo, maxWaitTime: 15, minDelay: 1, maxDelay: 2 },
-    { TableName: usersTable }
+    { TableName: usersTable },
   );
 
   async function createUser(role) {
@@ -167,6 +173,44 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
   const download = await fetch(readable.imageUrls[0]);
   assert.equal(download.status, 200);
   assert.deepEqual(Buffer.from(await download.arrayBuffer()), png);
+
+  const update = await api(reportPath + '/status', admin, {
+    method: 'PATCH',
+    body: { status: 'resolved' },
+  });
+  assert.equal(update.status, 200, await update.clone().text());
+  const detail = await api(reportPath + '?includeHistory=true', owner);
+  const { data: withHistory } = await detail.json();
+  assert.ok(
+    withHistory.activityLog.some(
+      (event) => event.action === 'STATUS_UPDATED' && event.status === 'resolved',
+    ),
+  );
+  const dashboard = await api('/reports?status=resolved&limit=100', admin);
+  assert.ok((await dashboard.json()).data.data.some((item) => item.reportId === report.reportId));
+  const notifications = await api('/notifications?unreadOnly=true', owner);
+  assert.ok(
+    (await notifications.json()).data.some(
+      (item) => item.metadata?.reportId === report.reportId && item.type === 'update',
+    ),
+  );
+
+  await t.test(
+    'the report reaches daily aggregation',
+    { skip: !process.env.HALO_QA_PYTHON },
+    async () => {
+      const helper = path.resolve(
+        __dirname,
+        '../../../prediction-service/tests/qa_local_report.py',
+      );
+      const { stdout } = await promisify(execFile)(
+        process.env.HALO_QA_PYTHON,
+        [helper, 'UrbanShield-Reports', report.reportId],
+        { timeout: 60000 },
+      );
+      assert.ok(stdout.includes('"dailyCount": 1'), stdout);
+    },
+  );
 
   const message = '¿Cuál es el estado del reporte #' + report.reportId + '?';
   const allowed = await chatStatus({ ...owner, message });
