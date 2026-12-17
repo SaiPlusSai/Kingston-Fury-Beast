@@ -1,5 +1,9 @@
 # Contexto y Estado del Proyecto HALO (Registro de Cambios)
 
+## Avance de Alan
+
+Se implementaron el registro móvil, la carga incremental de reportes, la galería y el historial de creación y estado, además de ajustes del perfil y la apariencia. Las pruebas locales verificaron el contrato del dashboard y el flujo de reportes hasta la agregación diaria. Las métricas, decisiones de arquitectura y pendientes de aceptación constan en la [evidencia de integración](qa_alan_integracion.md). QA-02 y DOCS-FINAL mantienen pendiente la revisión humana.
+
 > **️ IMPORTANTE:** Este documento es el registro vivo del proyecto HALO. **Todos los desarrolladores y agentes IA** deben:
 > 1. **Consultarlo** antes de iniciar cualquier tarea para entender el estado actual.
 > 2. **Actualizarlo** después de cada implementación significativa.

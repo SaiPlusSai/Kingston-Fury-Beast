@@ -10,6 +10,8 @@
 [![Seguridad](https://img.shields.io/badge/Seguridad-Security%20by%20Design-red)](docs/Arquitectura%20y%20Seguridad/Seguridad/Analisis-Security-by-Design.md)
 [![IA Verificada](https://img.shields.io/badge/IA%20Fase%202-Human--in--the--Loop-green)](docs/declaracion_ia_evidencia_humana.md)
 
+La [evidencia de integración de Alan](docs/qa_alan_integracion.md) reúne las pruebas locales, métricas y verificaciones pendientes.
+
 ---
 
 
