@@ -162,6 +162,22 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
   assert.equal(retry.ok, true, await retry.clone().text());
   assert.equal((await retry.json()).data.reportId, report.reportId);
 
+  const nearby = await api(
+    '/reports/nearby?latitude=-16.4955&longitude=-68.1336&radiusKm=5&limit=100&page=1',
+    owner,
+  );
+  assert.equal(nearby.status, 200);
+  const { data: nearbyPage } = await nearby.json();
+  const nearbyReport = nearbyPage.data.find((item) => item.reportId === report.reportId);
+  assert.ok(nearbyReport);
+  assert.equal(nearbyReport.distanceKm, 0);
+  assert.ok(nearbyPage.pagination.total >= 1);
+  for (const status of ['pending', 'in_progress', 'dispatched']) {
+    const page = await api('/reports?status=' + status + '&limit=1', owner);
+    assert.equal(page.status, 200);
+    assert.equal(typeof (await page.json()).data.pagination.total, 'number');
+  }
+
   const reportPath = '/reports/' + report.reportId;
   assert.equal((await api(reportPath)).status, 401);
   assert.equal((await api(reportPath, citizen)).status, 403);

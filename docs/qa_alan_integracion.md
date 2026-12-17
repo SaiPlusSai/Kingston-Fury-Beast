@@ -4,6 +4,8 @@
 
 La prueba `backend/src/tests/reportEvidence.localstack.test.js` usa una instancia aislada de LocalStack. Verifica la carga y descarga de evidencia en S3, la creación idempotente, los permisos de lectura y borrado, la actualización de estado, el historial, la consulta administrativa y la notificación persistida. También comprueba el acceso autorizado al estado desde el chatbot. La geocodificación se simula para evitar llamadas externas.
 
+Para MOB-05 se verificaron con una sesión ciudadana los campos de cercanía, la distancia y los totales por estado que consume el dashboard móvil.
+
 Con `HALO_QA_PYTHON` configurada, la prueba ejecuta el extractor y la transformación diaria reales sobre la tabla local y verifica que el reporte creado aparece en la agregación. Sin la variable, ese paso figura como omitido.
 
 ## Reproducción
