@@ -27,6 +27,11 @@ La aplicación SHALL preparar un borrador editable cuando reconozca una descripc
 - **WHEN** el geocodificador no encuentra la dirección indicada
 - **THEN** la aplicación conserva la referencia y permite seleccionar un punto en el mapa
 
+#### Scenario: Descripción que no se puede clasificar con certeza
+
+- **WHEN** el usuario inicia un reporte desde el chat y describe un incidente que las reglas locales no pueden clasificar
+- **THEN** la aplicación conserva la descripción en un borrador editable, deja la categoría y ubicación por confirmar y no repite la misma instrucción
+
 ### Requirement: Entrada visible con teclado
 
 La aplicación SHALL mantener el campo de mensaje y su acción de envío visibles al abrir el teclado.

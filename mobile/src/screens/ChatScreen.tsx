@@ -94,7 +94,10 @@ function ChatView({
       : ['Reportar incidente', 'Mis reportes', 'Ayuda'];
   async function sendLocation() {
     const point = await location.locate();
-    if (point) send(`GPS: [${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}]`);
+    if (point)
+      send(
+        `GPS: [${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}]`
+      );
     else setNotice(location.error ?? 'No se pudo obtener tu ubicación.');
   }
   function submit(text: string) {
@@ -181,13 +184,28 @@ function ChatView({
       setComposingReport(false);
     else if (composingReport) {
       useChatStore.getState().append(value, 'user');
-      useChatStore
-        .getState()
-        .append(
-          'Indica qué incidente ocurrió y una referencia de ubicación, o abre el formulario.',
-          'bot',
-          ['Abrir formulario']
+      if (navigation) {
+        const draft = {
+          id: randomUUID(),
+          title: value.slice(0, 100),
+          description: value.slice(0, 1000),
+          category: undefined,
+          location: '',
+          useCurrentLocation: false,
+        };
+        useChatStore
+          .getState()
+          .append(
+            'No pude clasificar con seguridad el incidente o su ubicación. Abrí un borrador con tu descripción; selecciona la categoría y confirma la ubicación antes de enviarlo.',
+            'bot'
+          );
+        navigation.navigate('CreateReport', { draft });
+      } else {
+        setNotice(
+          'No se pudo abrir el formulario. Usa la pestaña Crear reporte para continuar.'
         );
+      }
+      setComposingReport(false);
       setInput('');
       return;
     }

@@ -5,7 +5,7 @@ export type TextReportDraft = {
   id: string;
   title: string;
   description: string;
-  category: ReportInput['category'];
+  category?: ReportInput['category'];
   location: string;
   useCurrentLocation: boolean;
 };
@@ -32,7 +32,7 @@ export function parseReportDraft(
   )
     return null;
   if (
-    !/\b(paso|hubo|hay|ocurrio|sucedio|reportar|reporto|veo|acaba de|se produjo)\b/.test(
+    !/\b(paso|hubo|hay|ocurrio|sucedio|reportar|reporto|veo|acaba de|se produjo|robaron|asaltaron|hurtaron|atropellaron|se llevaron|me quitaron)\b/.test(
       plain
     ) &&
     !/^(accidente|choque|incendio|bache|inundacion|bloqueo|robo)\s+(en|cerca|por)\b/.test(
@@ -46,7 +46,10 @@ export function parseReportDraft(
     ['inundacion', /\b(inundacion|inundado|inundada)\b/],
     ['bloqueo', /\b(bloqueo|via cortada)\b/],
     ['infraestructura', /\b(bache|luminaria|semaforo|alcantarilla|poste)\b/],
-    ['delito', /\b(robo|asalto|hurto)\b/],
+    [
+      'delito',
+      /\b(robo|robaron|robado|robada|asalto|asaltaron|hurto|hurtaron|atraco|atracaron)\b/,
+    ],
   ];
   const category = rules.find(([, pattern]) => pattern.test(plain))?.[0];
   if (!category) return null;
@@ -58,7 +61,7 @@ export function parseReportDraft(
     ? ''
     : (
         value.match(
-          /\b(?:en|sobre|por)\s+((?:(?:la|el)\s+)?(?:av\.?\s|avenida\s|calle\s|plaza\s|zona\s|esquina\s|ruta\s).*)/i
+          /\b(?:en|sobre|por|cerca de|frente a|a la altura de)\s+((?:(?:la|el)\s+)?(?:av\.?\s|avenida\s|calle\s|plaza\s|zona\s|esquina\s|ruta\s).*)/i
         )?.[1] ?? ''
       )
         .replace(

@@ -210,3 +210,5 @@ Codex preparó la propuesta, especificación, diseño y tareas OpenSpec para `pu
 Codex asistió en la actualización de HALO Mobile a la versión 1.0.1, con `versionCode` Android 2 y `buildNumber` iOS 2. Pasaron 75 pruebas Jest, TypeScript, ESLint y la exportación Android. La prueba física y la revisión humana quedan pendientes.
 
 Codex añadió una prueba de regresión para el ajuste existente de Gemini: fallback entre modelos únicos y combinación de partes de respuesta visibles. Pasaron la prueba focal (1/1), las pruebas WebSocket y ESLint sin errores; la revisión humana queda pendiente.
+
+Codex corrigió el flujo móvil de borradores desde el chat: el análisis encontró que una descripción no reconocida repetía la misma instrucción y no conservaba el texto en un formulario. La corrección abre un borrador parcial con categoría y ubicación pendientes, y amplía el reconocimiento de robos descritos en primera persona. Pasaron 77 pruebas móviles, TypeScript, ESLint, la exportación Android y OpenSpec móvil (11/11). La aceptación en dispositivo y la revisión humana quedan pendientes.

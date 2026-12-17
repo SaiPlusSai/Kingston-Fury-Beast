@@ -75,6 +75,44 @@ test('quick actions prepare a report from text without sending it', () => {
   useChatStore.getState().reset();
 });
 
+test('opens an editable partial draft instead of repeating the same prompt', () => {
+  const navigate = jest.fn();
+  const navigation = {
+    navigate,
+    isFocused: () => true,
+    addListener: () => () => undefined,
+  } as unknown as NonNullable<React.ContextType<typeof NavigationContext>>;
+  const client = { token: () => '', refresh: async () => '' };
+  const description =
+    'Un árbol cayó sobre un vehículo frente al mercado central.';
+  const { unmount } = render(
+    <NavigationContext.Provider value={navigation}>
+      <ChatScreen client={client} online={false} />
+    </NavigationContext.Provider>
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Reportar incidente' }));
+  fireEvent.changeText(screen.getByLabelText('Mensaje'), description);
+  fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
+
+  expect(navigate).toHaveBeenCalledWith(
+    'CreateReport',
+    expect.objectContaining({
+      draft: expect.objectContaining({
+        title: description,
+        description,
+        category: undefined,
+        location: '',
+        useCurrentLocation: false,
+      }),
+    })
+  );
+  expect(
+    screen.queryByText(/Indica qué incidente ocurrió y una referencia/)
+  ).toBeNull();
+  unmount();
+  useChatStore.getState().reset();
+});
+
 test('makes assistant formatting readable without changing what the citizen typed', () => {
   const text =
     '### Estado\n****\n* **Reporte #REP-ABC**\n- _En revisión_\n[Detalle](https://example.com)';
@@ -175,17 +213,13 @@ test('authenticates, sends GPS when requested, and retains history after reconne
     act(() => second.open());
     expect(screen.getByText('Opciones disponibles')).toBeTruthy();
     expect(screen.getByText('Asistente conectado')).toBeTruthy();
-    jest
-      .mocked(Location.requestForegroundPermissionsAsync)
-      .mockResolvedValue({
-        granted: true,
-      } as Location.LocationPermissionResponse);
+    jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({
+      granted: true,
+    } as Location.LocationPermissionResponse);
     jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
-    jest
-      .mocked(Location.getCurrentPositionAsync)
-      .mockResolvedValue({
-        coords: { latitude: -16.5, longitude: -68.13 },
-      } as Location.LocationObject);
+    jest.mocked(Location.getCurrentPositionAsync).mockResolvedValue({
+      coords: { latitude: -16.5, longitude: -68.13 },
+    } as Location.LocationObject);
     act(() =>
       second.receive({
         type: 'message',
