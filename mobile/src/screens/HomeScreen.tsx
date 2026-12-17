@@ -19,11 +19,13 @@ import { useDashboard } from '../hooks/useDashboard';
 import { useUserLocation } from '../hooks/useUserLocation';
 import { useAuthStore } from '../store/useAuthStore';
 import type { MainTabParamList } from '../types/navigation';
-import { colors, ui } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 
 export function HomeScreen({
   navigation,
 }: BottomTabScreenProps<MainTabParamList, 'Home'>) {
+  const { styles, colors, ui } = useHaloStyles(makeStyles);
+
   const name = useAuthStore((state) => state.session?.user.name);
   const { location, retryLocation } = useUserLocation();
   const dashboard = useDashboard(location.center, location.state !== 'loading');
@@ -172,83 +174,85 @@ export function HomeScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: {
-    padding: 16,
-    paddingBottom: 30,
-    gap: 20,
-    alignSelf: 'center',
-    width: '100%',
-    maxWidth: 780,
-  },
-  header: {
-    backgroundColor: colors.forest,
-    padding: 20,
-    borderRadius: 22,
-    gap: 7,
-    overflow: 'hidden',
-  },
-  heroRing: {
-    position: 'absolute',
-    width: 168,
-    height: 168,
-    borderRadius: 84,
-    borderWidth: 24,
-    borderColor: '#FFFFFF12',
-    top: -66,
-    right: -28,
-  },
-  greeting: {
-    color: colors.surface,
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-  },
-  headerText: { color: colors.onForest, fontSize: 14, lineHeight: 21 },
-  heroAction: { alignSelf: 'flex-start', marginTop: 6 },
-  section: { gap: 10 },
-  mapCard: { padding: 12, gap: 10 },
-  mapTitle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    flexShrink: 1,
-  },
-  radius: {
-    color: colors.forestDeep,
-    backgroundColor: colors.greenTint,
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  sectionHeading: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 5,
-  },
-  meta: { color: colors.secondary, fontSize: 13, lineHeight: 19 },
-  refresh: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    minHeight: 44,
-  },
-  action: {
-    color: colors.forest,
-    fontSize: 14,
-    fontWeight: '700',
-    paddingVertical: 12,
-  },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  notice: {
-    backgroundColor: colors.greenTint,
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    borderRadius: 12,
-  },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: {
+      padding: 16,
+      paddingBottom: 30,
+      gap: 20,
+      alignSelf: 'center',
+      width: '100%',
+      maxWidth: 780,
+    },
+    header: {
+      backgroundColor: colors.forest,
+      padding: 20,
+      borderRadius: 22,
+      gap: 7,
+      overflow: 'hidden',
+    },
+    heroRing: {
+      position: 'absolute',
+      width: 168,
+      height: 168,
+      borderRadius: 84,
+      borderWidth: 24,
+      borderColor: '#FFFFFF12',
+      top: -66,
+      right: -28,
+    },
+    greeting: {
+      color: colors.surface,
+      fontSize: 28,
+      fontWeight: '800',
+      letterSpacing: -0.6,
+    },
+    headerText: { color: colors.onForest, fontSize: 14, lineHeight: 21 },
+    heroAction: { alignSelf: 'flex-start', marginTop: 6 },
+    section: { gap: 10 },
+    mapCard: { padding: 12, gap: 10 },
+    mapTitle: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      flexShrink: 1,
+    },
+    radius: {
+      color: colors.forestDeep,
+      backgroundColor: colors.greenTint,
+      borderRadius: 12,
+      paddingHorizontal: 8,
+      paddingVertical: 5,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    sectionHeading: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 5,
+    },
+    meta: { color: colors.secondary, fontSize: 13, lineHeight: 19 },
+    refresh: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      minHeight: 44,
+    },
+    action: {
+      color: colors.forest,
+      fontSize: 14,
+      fontWeight: '700',
+      paddingVertical: 12,
+    },
+    inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    notice: {
+      backgroundColor: colors.greenTint,
+      paddingHorizontal: 12,
+      paddingTop: 12,
+      borderRadius: 12,
+    },
+  });
+}

@@ -14,7 +14,9 @@ const listReports = asyncHandler(async (req, res) => {
 });
 
 const getReport = asyncHandler(async (req, res) => {
-  const report = await reportService.getReportById(req.params.id, req.user);
+  const report = req.query.includeHistory === 'true'
+    ? await reportService.getReportDetail(req.params.id, req.user)
+    : await reportService.getReportById(req.params.id, req.user);
   sendSuccess(res, { message: 'Report retrieved', data: report });
 });
 
@@ -74,7 +76,19 @@ const getAnalytics = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Analytics retrieved', data: result });
 });
 
+const assignReport = asyncHandler(async (req, res) => {
+  const result = await reportService.assignReport(req.params.id, req.body.authorityId, req.user);
+  sendSuccess(res, { message: 'Report assigned', data: result });
+});
+
+const addComment = asyncHandler(async (req, res) => {
+  const result = await reportService.addComment(req.params.id, req.body.comment, req.user);
+  sendSuccess(res, { message: 'Comment added', data: result, statusCode: 201 });
+});
+
 module.exports = {
+  assignReport,
+  addComment,
   createReport,
   listReports,
   getReport,

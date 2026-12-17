@@ -26,7 +26,7 @@ const startServer = (port, attemptsLeft = MAX_PORT_RETRIES) => {
       port,
       message: error.message,
     });
-    process.exit(1);
+    process.exitCode = 1;
   });
 
   return server;
@@ -51,7 +51,7 @@ const gracefulShutdown = (signal) => {
   logger.info(`${signal} received, shutting down gracefully`);
   server.close(() => {
     logger.info('HTTP server closed');
-    process.exit(0);
+    process.exitCode = 0;
   });
 };
 

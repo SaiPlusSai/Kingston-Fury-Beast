@@ -1,17 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { colors, ui } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import { isAxiosError } from 'axios';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
-  Image,
   Pressable,
+  Share,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { api, type ApiResponse } from '../api/client';
+import { PhotoGallery } from '../components/PhotoGallery';
+import { ActivityTimeline } from '../components/ActivityTimeline';
+import { ReportLocationMap } from '../components/ReportLocationMap';
 import type { MyReportsStackParamList } from '../types/navigation';
 import {
   PRIORITY_LABELS,
@@ -25,17 +29,43 @@ export function ReportDetailScreen({
   navigation,
   route,
 }: NativeStackScreenProps<MyReportsStackParamList, 'ReportDetail'>) {
+  const { styles, colors } = useHaloStyles(makeStyles);
+
   const { reportId } = route.params;
   const [report, setReport] = useState<ReportItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorKind, setErrorKind] = useState<DetailErrorKind | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [retryCount, setRetryCount] = useState(0);
+  const [comment, setComment] = useState('');
+  const [commentMessage, setCommentMessage] = useState('');
+  const [sending, setSending] = useState(false);
+
+  async function sendComment() {
+    if (!comment.trim() || sending) return;
+    setSending(true);
+    setCommentMessage('');
+    try {
+      await api.post(`/reports/${encodeURIComponent(reportId)}/comments`, {
+        comment: comment.trim(),
+      });
+      setComment('');
+      setCommentMessage('Comentario enviado.');
+      setRetryCount((value) => value + 1);
+    } catch {
+      setCommentMessage('No se pudo enviar el comentario.');
+    } finally {
+      setSending(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
     void api
-      .get<ApiResponse<ReportItem>>(`/reports/${encodeURIComponent(reportId)}`)
+      .get<ApiResponse<ReportItem>>(
+        `/reports/${encodeURIComponent(reportId)}`,
+        { params: { includeHistory: true } }
+      )
       .then(({ data }) => {
         if (!active) return;
         const item = data.data;
@@ -183,6 +213,10 @@ export function ReportDetailScreen({
         <Text style={styles.muted}>
           {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}
         </Text>
+        <ReportLocationMap
+          latitude={report.latitude}
+          longitude={report.longitude}
+        />
       </View>
 
       {!!report.adminNotes && (
@@ -195,159 +229,195 @@ export function ReportDetailScreen({
       {photos.length > 0 && (
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Evidencia fotográfica</Text>
-          <ScrollView horizontal contentContainerStyle={styles.gallery}>
-            {photos.map((uri, index) => (
-              <Image
-                key={`${uri}-${index}`}
-                source={{ uri }}
-                accessibilityLabel={`Evidencia ${index + 1}`}
-                style={styles.photo}
-              />
-            ))}
-          </ScrollView>
+          <PhotoGallery photos={photos} />
         </View>
       )}
 
       <View style={styles.card}>
         <Text style={styles.sectionLabel}>Seguimiento</Text>
-        <Text style={styles.body}>
-          • Creado: {new Date(report.createdAt).toLocaleString()}
-        </Text>
-        {!!report.updatedAt && (
-          <Text style={styles.body}>
-            • Última actualización:{' '}
-            {new Date(report.updatedAt).toLocaleString()}
+        {report.activityLog ? (
+          <ActivityTimeline events={report.activityLog} />
+        ) : (
+          <>
+            <Text style={styles.body}>
+              • Creado: {new Date(report.createdAt).toLocaleString()}
+            </Text>
+            {!!report.updatedAt && (
+              <Text style={styles.body}>
+                • Última actualización:{' '}
+                {new Date(report.updatedAt).toLocaleString()}
+              </Text>
+            )}
+            {!!report.resolvedAt && (
+              <Text style={styles.body}>
+                • Resuelto: {new Date(report.resolvedAt).toLocaleString()}
+              </Text>
+            )}
+          </>
+        )}
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.sectionLabel}>Añadir comentario</Text>
+        <TextInput
+          accessibilityLabel="Comentario"
+          multiline
+          maxLength={1000}
+          value={comment}
+          onChangeText={setComment}
+          style={styles.body}
+        />
+        <Pressable
+          accessibilityRole="button"
+          disabled={sending || !comment.trim()}
+          style={styles.secondaryBtn}
+          onPress={() => {
+            void sendComment();
+          }}
+        >
+          <Text style={styles.secondaryBtnText}>Enviar comentario</Text>
+        </Pressable>
+        {!!commentMessage && (
+          <Text accessibilityRole="alert" style={styles.muted}>
+            {commentMessage}
           </Text>
         )}
-        {!!report.resolvedAt && (
-          <Text style={styles.body}>
-            • Resuelto: {new Date(report.resolvedAt).toLocaleString()}
-          </Text>
-        )}
+        <Pressable
+          accessibilityRole="button"
+          style={styles.secondaryBtn}
+          onPress={() => {
+            void Share.share({
+              message: 'Referencia del reporte HALO: ' + reportId,
+            }).catch(() => undefined);
+          }}
+        >
+          <Text style={styles.secondaryBtnText}>Compartir referencia</Text>
+        </Pressable>
       </View>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: colors.background },
-  container: {
-    padding: 16,
-    paddingBottom: 28,
-    gap: 14,
-    width: '100%',
-    maxWidth: 690,
-    alignSelf: 'center',
-  },
-  center: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    gap: 12,
-  },
-  badges: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  idBadge: {
-    color: colors.secondary,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  statusBadge: {
-    color: colors.forestDeep,
-    backgroundColor: colors.greenTint,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  priorityBadge: {
-    color: colors.amber,
-    backgroundColor: colors.amberTint,
-    borderColor: colors.accent,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  title: ui.title,
-  category: {
-    color: colors.forest,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  card: {
-    ...ui.card,
-    padding: 16,
-    gap: 8,
-  },
-  sectionLabel: {
-    color: colors.forestDeep,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  body: {
-    color: colors.text,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  muted: {
-    color: colors.muted,
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  gallery: {
-    gap: 10,
-    paddingTop: 4,
-  },
-  photo: {
-    width: 140,
-    height: 140,
-    borderRadius: 10,
-  },
-  errorTitle: {
-    color: colors.danger,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  errorActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 10,
-    marginTop: 8,
-  },
-  primaryBtn: {
-    backgroundColor: colors.forest,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  primaryBtnText: {
-    color: colors.surface,
-    fontWeight: '700',
-  },
-  secondaryBtn: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  secondaryBtnText: {
-    color: colors.forestDeep,
-    fontWeight: '600',
-  },
-});
+function makeStyles(colors: ThemeColors, ui: ThemeUI) {
+  return StyleSheet.create({
+    scroll: { flex: 1, backgroundColor: colors.background },
+    container: {
+      padding: 16,
+      paddingBottom: 28,
+      gap: 14,
+      width: '100%',
+      maxWidth: 690,
+      alignSelf: 'center',
+    },
+    center: {
+      flex: 1,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+      gap: 12,
+    },
+    badges: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    idBadge: {
+      color: colors.secondary,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 8,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    statusBadge: {
+      color: colors.forestDeep,
+      backgroundColor: colors.greenTint,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 8,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    priorityBadge: {
+      color: colors.amber,
+      backgroundColor: colors.amberTint,
+      borderColor: colors.accent,
+      borderWidth: 1,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 8,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    title: ui.title,
+    category: {
+      color: colors.forest,
+      fontSize: 14,
+      fontWeight: '600',
+    },
+    card: {
+      ...ui.card,
+      padding: 16,
+      gap: 8,
+    },
+    sectionLabel: {
+      color: colors.forestDeep,
+      fontSize: 15,
+      fontWeight: '700',
+    },
+    body: {
+      color: colors.text,
+      fontSize: 15,
+      lineHeight: 22,
+    },
+    muted: {
+      color: colors.muted,
+      fontSize: 13,
+      textAlign: 'center',
+    },
+    gallery: {
+      gap: 10,
+      paddingTop: 4,
+    },
+    photo: {
+      width: 140,
+      height: 140,
+      borderRadius: 10,
+    },
+    errorTitle: {
+      color: colors.danger,
+      fontSize: 20,
+      fontWeight: '800',
+    },
+    errorActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: 10,
+      marginTop: 8,
+    },
+    primaryBtn: {
+      backgroundColor: colors.forest,
+      paddingHorizontal: 18,
+      paddingVertical: 10,
+      borderRadius: 10,
+    },
+    primaryBtnText: {
+      color: colors.surface,
+      fontWeight: '700',
+    },
+    secondaryBtn: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+      paddingHorizontal: 18,
+      paddingVertical: 10,
+      borderRadius: 10,
+    },
+    secondaryBtnText: {
+      color: colors.forestDeep,
+      fontWeight: '600',
+    },
+  });
+}

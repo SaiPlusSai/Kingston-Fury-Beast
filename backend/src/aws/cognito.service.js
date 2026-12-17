@@ -1,8 +1,8 @@
 const {
   SignUpCommand,
-  InitiateAuthCommand,
   ForgotPasswordCommand,
   ConfirmForgotPasswordCommand,
+  ChangePasswordCommand,
   GlobalSignOutCommand,
   AdminGetUserCommand,
 } = require('@aws-sdk/client-cognito-identity-provider');
@@ -13,8 +13,7 @@ const { HTTP_STATUS } = require('../constants/httpStatus');
 const logger = require('../utils/logger');
 
 /**
- * Servicio preparado para integración futura con Amazon Cognito.
- * Activar con USE_COGNITO=true en variables de entorno.
+ * Integración con Amazon Cognito para autenticación y confirmación de correo.
  */
 class CognitoService {
   constructor() {
@@ -33,8 +32,9 @@ class CognitoService {
     }
   }
 
-  async signUp({ email, password, name, role }) {
+  async signUp({ email, password, name, autoConfirm = false }) {
     this.ensureConfigured();
+    if (autoConfirm) throw new AppError('Email confirmation is required', HTTP_STATUS.BAD_REQUEST);
     try {
       const result = await this.client.send(
         new SignUpCommand({
@@ -44,30 +44,8 @@ class CognitoService {
           UserAttributes: [
             { Name: 'email', Value: email },
             { Name: 'name', Value: name },
-            { Name: 'custom:role', Value: role },
           ],
         }),
-      );
-
-      // Auto-confirmar al usuario usando comandos de Admin para que puedan hacer login sin código de confirmación
-      const { AdminConfirmSignUpCommand, AdminUpdateUserAttributesCommand } = require('@aws-sdk/client-cognito-identity-provider');
-      
-      await this.client.send(
-        new AdminConfirmSignUpCommand({
-          UserPoolId: this.userPoolId,
-          Username: email,
-        })
-      );
-
-      // Auto-verificar el correo para que funcione el Forgot Password
-      await this.client.send(
-        new AdminUpdateUserAttributesCommand({
-          UserPoolId: this.userPoolId,
-          Username: email,
-          UserAttributes: [
-            { Name: 'email_verified', Value: 'true' }
-          ]
-        })
       );
 
       return result;
@@ -75,6 +53,24 @@ class CognitoService {
       logger.error('Cognito signUp failed', { error: error.message });
       throw new AppError(error.message, HTTP_STATUS.BAD_REQUEST, 'AWS_SERVICE_ERROR');
     }
+  }
+
+  async confirmSignUp(email, code) {
+    this.ensureConfigured();
+    const { ConfirmSignUpCommand } = require('@aws-sdk/client-cognito-identity-provider');
+    try {
+      await this.client.send(new ConfirmSignUpCommand({
+        ClientId: this.clientId, Username: email, ConfirmationCode: code,
+      }));
+    } catch {
+      throw new AppError('Código inválido o vencido', HTTP_STATUS.BAD_REQUEST);
+    }
+  }
+
+  async resendSignUpCode(email) {
+    this.ensureConfigured();
+    const { ResendConfirmationCodeCommand } = require('@aws-sdk/client-cognito-identity-provider');
+    await this.client.send(new ResendConfirmationCodeCommand({ ClientId: this.clientId, Username: email }));
   }
 
   async signIn({ email, password }) {
@@ -85,7 +81,7 @@ class CognitoService {
         new AdminInitiateAuthCommand({
           UserPoolId: this.userPoolId,
           ClientId: this.clientId,
-          AuthFlow: 'ADMIN_NO_SRP_AUTH',
+          AuthFlow: 'ADMIN_USER_PASSWORD_AUTH',
           AuthParameters: {
             USERNAME: email,
             PASSWORD: password,
@@ -104,6 +100,18 @@ class CognitoService {
     return this.client.send(
       new ForgotPasswordCommand({ ClientId: this.clientId, Username: email }),
     );
+  }
+
+  async changePassword({ email, currentPassword, newPassword }) {
+    const session = await this.signIn({ email, password: currentPassword });
+    if (!session?.AccessToken) {
+      throw new AppError('Password change requires an authenticated Cognito session', HTTP_STATUS.UNAUTHORIZED);
+    }
+    await this.client.send(new ChangePasswordCommand({
+      AccessToken: session.AccessToken,
+      PreviousPassword: currentPassword,
+      ProposedPassword: newPassword,
+    }));
   }
 
   async confirmForgotPassword({ email, code, newPassword }) {

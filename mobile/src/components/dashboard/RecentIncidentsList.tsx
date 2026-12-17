@@ -1,5 +1,5 @@
 import React from 'react';
-import { colors, ui } from '../../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 import type { NearbyIncident } from '../../api/dashboard';
@@ -15,6 +15,8 @@ export function RecentIncidentsList({
 }: {
   incidents: NearbyIncident[];
 }) {
+  const { styles, colors, ui } = useHaloStyles(makeStyles);
+
   if (!incidents.length)
     return (
       <View style={[ui.card, styles.emptyCard]}>
@@ -49,26 +51,28 @@ export function RecentIncidentsList({
   );
 }
 
-const styles = StyleSheet.create({
-  list: {
-    paddingHorizontal: 13,
-  },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingVertical: 13,
-    gap: 10,
-  },
-  dot: { width: 9, height: 9, marginTop: 5, borderRadius: 5 },
-  text: { flex: 1, gap: 2 },
-  category: { color: colors.secondary, fontSize: 12, fontWeight: '600' },
-  title: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  details: { color: colors.secondary, fontSize: 13 },
-  emptyCard: {
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-  },
-  empty: { flex: 1, color: colors.secondary, lineHeight: 20 },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    list: {
+      paddingHorizontal: 13,
+    },
+    item: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      paddingVertical: 13,
+      gap: 10,
+    },
+    dot: { width: 9, height: 9, marginTop: 5, borderRadius: 5 },
+    text: { flex: 1, gap: 2 },
+    category: { color: colors.secondary, fontSize: 12, fontWeight: '600' },
+    title: { color: colors.text, fontSize: 15, fontWeight: '700' },
+    details: { color: colors.secondary, fontSize: 13 },
+    emptyCard: {
+      padding: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+    },
+    empty: { flex: 1, color: colors.secondary, lineHeight: 20 },
+  });
+}

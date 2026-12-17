@@ -10,6 +10,14 @@ export const register = async (payload) => {
   return data.data;
 };
 
+export const confirmEmail = async (email, code) => {
+  await api.post('/auth/confirm-email', { email, code });
+};
+
+export const resendCode = async (email) => {
+  await api.post('/auth/resend-code', { email });
+};
+
 export const logout = async (refreshToken) => {
   const { data } = await api.post('/auth/logout', { refreshToken });
   return data.data;

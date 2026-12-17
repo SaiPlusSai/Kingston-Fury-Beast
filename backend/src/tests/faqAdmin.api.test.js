@@ -190,14 +190,14 @@ async function runFaqAdminApiTests() {
   console.log('=======================================================\n');
 
   if (passed !== total) {
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
 if (require.main === module) {
   runFaqAdminApiTests().catch((err) => {
     console.error('Error fatal durante la ejecucion de pruebas API:', err);
-    process.exit(1);
+    process.exitCode = 1;
   });
 }
 

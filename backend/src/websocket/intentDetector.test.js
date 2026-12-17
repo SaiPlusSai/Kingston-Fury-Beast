@@ -48,8 +48,8 @@ console.log(`\nResults: ${passed}/${TEST_CASES.length} passed (${accuracy.toFixe
 
 if (accuracy >= 85) {
   console.log('SUCCESS: Acceptance criteria met (>= 85%).');
-  process.exit(0);
+  process.exitCode = 0;
 } else {
   console.error('FAILED: Accuracy below threshold.');
-  process.exit(1);
+  process.exitCode = 1;
 }

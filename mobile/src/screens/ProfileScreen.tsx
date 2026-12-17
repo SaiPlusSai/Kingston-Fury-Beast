@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { colors, ui } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import {
@@ -18,6 +18,9 @@ import { registerPushTokenForCurrentUser } from '../services/notificationService
 import { useAuthStore } from '../store/useAuthStore';
 import { useNotificationStore } from '../store/useNotificationStore';
 import type { MainTabParamList } from '../types/navigation';
+import type { PaginatedReports } from '../types/report';
+import { saveThemePreference } from '../services/themePreference';
+import type { ThemeMode } from '../store/useThemeStore';
 
 const permissionLabels = {
   undetermined: 'Sin solicitar',
@@ -37,6 +40,8 @@ const pushLabels = {
 export function ProfileScreen(
   _props: BottomTabScreenProps<MainTabParamList, 'Profile'>
 ) {
+  const { styles, colors, ui, mode } = useHaloStyles(makeStyles);
+
   const user = useAuthStore((state) => state.session?.user);
   const updateUser = useAuthStore((state) => state.updateUser);
 
@@ -53,6 +58,22 @@ export function ProfileScreen(
   const [saving, setSaving] = useState(false);
   const [closing, setClosing] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [stats, setStats] = useState<{
+    total: number;
+    resolved: number;
+  } | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  async function changeTheme(next: ThemeMode) {
+    try {
+      await saveThemePreference(next);
+    } catch {
+      setFeedback('No se pudo guardar la apariencia.');
+    }
+  }
   const name = nameDraft ?? user?.name ?? '';
   const phone = phoneDraft ?? user?.phone ?? '';
 
@@ -71,6 +92,64 @@ export function ProfileScreen(
       active = false;
     };
   }, [updateUser]);
+
+  useEffect(() => {
+    if (!user?.userId) return;
+    const controller = new AbortController();
+    void Promise.all([
+      api.get<ApiResponse<PaginatedReports>>('/reports', {
+        params: { limit: 1 },
+        signal: controller.signal,
+      }),
+      api.get<ApiResponse<PaginatedReports>>('/reports', {
+        params: { limit: 1, status: 'resolved' },
+        signal: controller.signal,
+      }),
+    ])
+      .then(([all, resolved]) => {
+        if (!controller.signal.aborted)
+          setStats({
+            total: all.data.data.pagination.total,
+            resolved: resolved.data.data.pagination.total,
+          });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStats(null);
+      });
+    return () => controller.abort();
+  }, [user?.userId]);
+
+  async function handleChangePassword() {
+    if (
+      changingPassword ||
+      !currentPassword ||
+      newPassword.length < 8 ||
+      newPassword !== confirmPassword
+    )
+      return;
+    setChangingPassword(true);
+    setFeedback('');
+    try {
+      const response = await api.put(
+        '/auth/password',
+        { currentPassword, newPassword },
+        {
+          validateStatus: (status) => status < 500,
+        }
+      );
+      if (response.status >= 400) throw new Error('Password rejected');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setFeedback('Contraseña actualizada.');
+    } catch {
+      setFeedback(
+        'No se pudo cambiar la contraseña. Revisa la contraseña actual y los requisitos.'
+      );
+    } finally {
+      setChangingPassword(false);
+    }
+  }
 
   async function handleSaveProfile() {
     if (saving || name.trim().length < 2) return;
@@ -137,6 +216,69 @@ export function ProfileScreen(
             {user?.name ?? 'Mi perfil'}
           </Text>
         </View>
+      </View>
+
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={ui.section}>
+          Mis estadísticas
+        </Text>
+        <Text style={styles.meta}>
+          {stats
+            ? `Reportes enviados: ${stats.total} · Resueltos: ${stats.resolved}`
+            : 'Estadísticas no disponibles.'}
+        </Text>
+      </View>
+
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={ui.section}>
+          Cambiar contraseña
+        </Text>
+        <TextInput
+          accessibilityLabel="Contraseña actual"
+          placeholder="Contraseña actual"
+          secureTextEntry
+          autoComplete="current-password"
+          value={currentPassword}
+          onChangeText={setCurrentPassword}
+          style={styles.input}
+        />
+        <TextInput
+          accessibilityLabel="Nueva contraseña"
+          placeholder="Nueva contraseña"
+          secureTextEntry
+          autoComplete="new-password"
+          value={newPassword}
+          onChangeText={setNewPassword}
+          maxLength={128}
+          style={styles.input}
+        />
+        <TextInput
+          accessibilityLabel="Confirmar contraseña"
+          placeholder="Confirmar contraseña"
+          secureTextEntry
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          maxLength={128}
+          style={styles.input}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Actualizar contraseña"
+          disabled={
+            changingPassword ||
+            !currentPassword ||
+            newPassword.length < 8 ||
+            newPassword !== confirmPassword
+          }
+          onPress={() => {
+            void handleChangePassword();
+          }}
+          style={styles.primaryBtn}
+        >
+          <Text style={styles.primaryBtnText}>
+            {changingPassword ? 'Actualizando…' : 'Actualizar contraseña'}
+          </Text>
+        </Pressable>
       </View>
 
       <View style={styles.card}>
@@ -224,6 +366,30 @@ export function ProfileScreen(
         </View>
       </View>
 
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={ui.section}>
+          Apariencia
+        </Text>
+        <View style={styles.row}>
+          {(['light', 'dark'] as const).map((option) => (
+            <Pressable
+              key={option}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mode === option }}
+              onPress={() => {
+                void changeTheme(option);
+              }}
+              style={styles.secondaryBtn}
+            >
+              <Text style={styles.secondaryBtnText}>
+                {option === 'light' ? 'Claro' : 'Oscuro'}
+                {mode === option ? ' ✓' : ''}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
       {!!feedback && (
         <Text accessibilityLiveRegion="polite" style={styles.feedback}>
           {feedback}
@@ -247,91 +413,93 @@ export function ProfileScreen(
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: colors.background },
-  container: {
-    padding: 16,
-    paddingBottom: 28,
-    gap: 14,
-    width: '100%',
-    maxWidth: 660,
-    alignSelf: 'center',
-  },
-  identity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 13,
-    padding: 17,
-    borderRadius: 20,
-    backgroundColor: colors.forest,
-  },
-  identityCopy: { flex: 1 },
-  identityLabel: { color: colors.onForest, fontSize: 13 },
-  identityName: {
-    color: colors.surface,
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-  },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 17,
-    backgroundColor: colors.forestDeep,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  card: {
-    ...ui.card,
-    padding: 16,
-    gap: 10,
-  },
-  label: { color: colors.muted, fontSize: 12, fontWeight: '600' },
-  readonly: {
-    color: colors.secondary,
-    fontSize: 14,
-    paddingVertical: 6,
-  },
-  input: ui.input,
-  meta: { color: colors.forest, fontSize: 13, fontWeight: '600' },
-  detail: { color: colors.muted, fontSize: 12, lineHeight: 18 },
-  row: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  primaryBtn: {
-    backgroundColor: colors.forest,
-    borderRadius: 10,
-    paddingVertical: 11,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  primaryBtnText: { color: colors.surface, fontWeight: '700' },
-  secondaryBtn: {
-    flex: 1,
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  secondaryBtnText: {
-    color: colors.forestDeep,
-    fontWeight: '600',
-    fontSize: 13,
-  },
-  feedback: {
-    color: colors.forest,
-    fontSize: 13,
-    textAlign: 'center',
-    fontWeight: '600',
-  },
-  logoutBtn: {
-    backgroundColor: colors.dangerTint,
-    borderColor: colors.danger,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  logoutBtnText: { color: colors.danger, fontWeight: '700' },
-  disabled: { opacity: 0.55 },
-});
+function makeStyles(colors: ThemeColors, ui: ThemeUI) {
+  return StyleSheet.create({
+    scroll: { flex: 1, backgroundColor: colors.background },
+    container: {
+      padding: 16,
+      paddingBottom: 28,
+      gap: 14,
+      width: '100%',
+      maxWidth: 660,
+      alignSelf: 'center',
+    },
+    identity: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 13,
+      padding: 17,
+      borderRadius: 20,
+      backgroundColor: colors.forest,
+    },
+    identityCopy: { flex: 1 },
+    identityLabel: { color: colors.onForest, fontSize: 13 },
+    identityName: {
+      color: colors.surface,
+      fontSize: 24,
+      fontWeight: '800',
+      letterSpacing: -0.4,
+    },
+    avatar: {
+      width: 52,
+      height: 52,
+      borderRadius: 17,
+      backgroundColor: colors.forestDeep,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    card: {
+      ...ui.card,
+      padding: 16,
+      gap: 10,
+    },
+    label: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+    readonly: {
+      color: colors.secondary,
+      fontSize: 14,
+      paddingVertical: 6,
+    },
+    input: ui.input,
+    meta: { color: colors.forest, fontSize: 13, fontWeight: '600' },
+    detail: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+    row: { flexDirection: 'row', gap: 10, marginTop: 4 },
+    primaryBtn: {
+      backgroundColor: colors.forest,
+      borderRadius: 10,
+      paddingVertical: 11,
+      alignItems: 'center',
+      marginTop: 4,
+    },
+    primaryBtnText: { color: colors.surface, fontWeight: '700' },
+    secondaryBtn: {
+      flex: 1,
+      backgroundColor: colors.background,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: 10,
+      paddingVertical: 10,
+      alignItems: 'center',
+    },
+    secondaryBtnText: {
+      color: colors.forestDeep,
+      fontWeight: '600',
+      fontSize: 13,
+    },
+    feedback: {
+      color: colors.forest,
+      fontSize: 13,
+      textAlign: 'center',
+      fontWeight: '600',
+    },
+    logoutBtn: {
+      backgroundColor: colors.dangerTint,
+      borderColor: colors.danger,
+      borderWidth: 1,
+      borderRadius: 10,
+      paddingVertical: 12,
+      alignItems: 'center',
+    },
+    logoutBtnText: { color: colors.danger, fontWeight: '700' },
+    disabled: { opacity: 0.55 },
+  });
+}

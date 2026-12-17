@@ -50,6 +50,10 @@ const RegisterPage = () => {
       const user = await register({
         name: form.name, email: form.email, password: form.password, phone: form.phone || undefined,
       });
+      if (user.verificationRequired) {
+        navigate('/verify-email', { state: { email: form.email }, replace: true });
+        return;
+      }
       navigate(user.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
     } catch (err) {
       setError(getApiErrorMessage(err));

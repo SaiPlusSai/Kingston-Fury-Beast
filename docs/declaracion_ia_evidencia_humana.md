@@ -133,3 +133,37 @@ Codex fijó el tema claro en el radar y el selector de ubicación, y recuperó a
 Codex corrigió el fallo de `setPinColor` reportado en Expo Go para Android. Los marcadores individuales y agrupados usan claves distintas y reciben un color explícito. Se validaron 43 pruebas, incluida la transición entre ambos tipos de marcador, y se exportó el bundle Android corregido. La confirmación del arranque en el teléfono queda pendiente.
 
 Codex ajustó la presentación de las respuestas del chatbot móvil para convertir las marcas de formato en texto legible. La prueba de regresión comprueba que se conservan los códigos de reporte, los enlaces y el texto escrito por el ciudadano.
+
+### Registro ciudadano y tareas de Alan
+
+Codex asistió en la implementación del formulario móvil de registro y su conexión al endpoint existente, además de preparar la prueba de persistencia de sesión. El backend autoconfirma la cuenta; el flujo OTP y la zona requieren acordar un contrato adicional. La revisión humana queda pendiente.
+
+Codex añadió la carga incremental y los filtros de Mis Reportes usando la paginación existente. Una prueba automatizada verifica la acumulación y la recarga. La paginación por cursor y la selección múltiple requieren revisar el contrato. La revisión humana queda pendiente.
+
+Codex implementó la galería a pantalla completa y la línea de tiempo de creación y cambios de estado. El backend filtra los eventos después de autorizar el reporte. Pasaron las pruebas automatizadas de componentes y autorización. El zoom táctil requiere validación física y el historial de asignaciones y comentarios aún no está disponible. La consulta recorre la tabla de actividad y su rendimiento requiere evaluación con datos de producción. La revisión humana queda pendiente.
+
+Codex incorporó estadísticas, cambio de contraseña y apariencia persistente al perfil móvil. Adaptó las pantallas a la paleta compartida y conectó el cambio de contraseña con Cognito. Las pruebas locales verificaron el perfil, la paleta y ambos modos de cambio de contraseña mediante dobles. Pasaron TypeScript, ESLint, Jest y la exportación Android. La apariencia y Cognito requieren revisión en el entorno destino. La revisión humana queda pendiente.
+
+Codex amplió la prueba de integración con LocalStack para verificar cambios de estado, historial, notificaciones y extracción de datos hacia la agregación diaria de Python. El paso de Python se omite explícitamente si falta `HALO_QA_PYTHON`. La prueba pasó con esa variable configurada. La [evidencia de QA](qa_alan_integracion.md) describe el alcance y las verificaciones pendientes. La revisión humana queda pendiente.
+
+Codex verificó también el contrato de cercanía y los totales por estado con una sesión ciudadana en LocalStack para MOB-05. La aceptación en dispositivo y la revisión humana siguen pendientes.
+
+Codex consolidó la evidencia de QA, documentó la arquitectura existente y añadió una medición reproducible del heartbeat en proceso con entrega simulada. La cobertura móvil se obtuvo de Jest y las métricas históricas de ML se tomaron del informe guardado. La revisión humana de este cierre queda pendiente.
+
+Codex añadió la verificación de correo al registro móvil, la zona de residencia y los endpoints de confirmación y reenvío. Pasaron pruebas locales de códigos inválidos y válidos y pruebas de la pantalla. Cognito requiere verificar la configuración y entrega de correo en el entorno desplegado. La revisión humana queda pendiente.
+
+Codex implementó cursores de DynamoDB por ciudadano, filtros múltiples y tarjetas reutilizables. Pasaron las pruebas de cursor en LocalStack, del hook y de los filtros, además de TypeScript y ESLint. El índice de usuario requiere desplegar la actualización de infraestructura. La revisión humana queda pendiente.
+
+Codex añadió asignaciones administrativas y comentarios autorizados al historial, junto con la presentación móvil, el mapa y la opción de compartir la referencia. Pasaron las pruebas de permisos y componentes, TypeScript y ESLint. El mapa y los gestos requieren verificación en dispositivo. La revisión humana queda pendiente.
+
+Codex corrigió los 15 errores de ESLint relacionados con la terminación del proceso en el servidor y las pruebas. El lint del backend terminó sin errores y pasó la suite WebSocket. La revisión humana queda pendiente.
+
+Codex extendió la verificación de correo a los registros de producción y Cognito para impedir que otros clientes omitan el código. Adaptó el registro web y añadió una prueba del flujo Cognito simulado. La compilación web pasó. La entrega de correo requiere configuración en el entorno desplegado. La revisión humana queda pendiente.
+
+Codex corrigió el registro público local para exigir verificación de correo desde el servidor y añadió una prueba del contrato web. La revisión humana queda pendiente.
+
+Codex ajustó el arranque local para aceptar las credenciales de correo del entorno sin guardarlas en el repositorio. La revisión humana queda pendiente.
+
+Codex preparó la integración de Cognito con SES mediante CloudFormation, ajustó los permisos y el flujo de autenticación, y añadió pruebas y una guía de despliegue. El envío real requiere configurar una identidad SES y verificar el entorno AWS. La revisión humana queda pendiente.
+
+Codex añadió una opción de correo predeterminado de Cognito para demostraciones fuera de producción. La revisión humana queda pendiente.

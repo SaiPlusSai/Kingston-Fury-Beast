@@ -270,3 +270,8 @@ T-6.1 a T-6.5 (Fase final, requiere todas las fases anteriores)
 
 El [roadmap maestro](../../../docs/roadmap_sprint_3_4_auditoria.md) enlaza las tareas de la raíz OpenSpec móvil, sus dependencias y las evidencias por HU. ARCH-04 está completada, MOB-01 aprobada y MOB-02 implementada con revisión final pendiente. Expo SDK 58 se registra como mantenimiento transversal. La entrega de cada HU requiere pruebas, actualización documental y revisión antes de autorizar otra.
 
+## Correo de producción
+
+- [x] Preparar Cognito y SES en CloudFormation, pruebas locales y guía de configuración.
+- [ ] Verificar identidad SES, desplegar en la cuenta autorizada y comprobar la entrega real del código.
+

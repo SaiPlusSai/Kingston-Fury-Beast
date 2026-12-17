@@ -36,11 +36,14 @@ La migración a Expo SDK 58 utiliza `npm test` para verificar de nuevo el alcanc
 
 La [auditoría posterior al merge](../../../../docs/auditoria_post_merge_mob_01_a_05.md) registra el formulario de Login recuperado desde `main` y conectado a Axios y Zustand. Quedan abiertas la validación en dispositivo, el tiempo de arranque, el registro y la confirmación OTP. El router de autenticación existente no expone una ruta de confirmación OTP y el servicio Cognito autoconfirma al registrar.
 
+El registro móvil solicita verificación de correo y guarda la zona de residencia. El backend admite confirmación y reenvío mediante Cognito o correo local de desarrollo. El registro web conserva su contrato existente.
+
 - [ ] **T-MOB-2.7:** Implementar `SplashScreen.tsx` con animación de bienvenida y verificación de sesión en segundo plano (máximo 3 segundos).
   - **Verificación:** Prueba de componente con React Native Testing Library confirma el flujo de redirección según el resultado del token.
 
 - [ ] **T-MOB-2.8:** Implementar `LoginScreen.tsx` con formulario validado, llamada a `POST /api/auth/login` y manejo de errores amigables.
   - **Verificación:** Prueba de componente verifica que el botón de envío permanece deshabilitado hasta cumplir las reglas de validación.
 
-- [ ] **T-MOB-2.9:** Implementar `RegisterScreen.tsx` y `VerifyEmailScreen.tsx` con validaciones de campos (correo, contraseña segura, nombre, zona) y envío a `POST /api/auth/register`.
+- [x] **T-MOB-2.9:** Implementar `RegisterScreen.tsx` y `VerifyEmailScreen.tsx` con validaciones de campos (correo, contraseña segura, nombre, zona) y envío a `POST /api/auth/register`.
   - **Verificación:** `npm run lint` y `npx tsc --noEmit` ejecutan con 0 errores; prueba de RNTL valida el paso de verificación de código OTP.
+  - **Evidencia:** Pruebas locales de confirmación, código inválido, reenvío y pantalla móvil. La entrega real de Cognito requiere un pool con verificación de correo habilitada.
