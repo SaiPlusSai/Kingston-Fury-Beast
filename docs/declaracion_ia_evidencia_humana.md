@@ -167,3 +167,5 @@ Codex ajustó el arranque local para aceptar las credenciales de correo del ento
 Codex preparó la integración de Cognito con SES mediante CloudFormation, ajustó los permisos y el flujo de autenticación, y añadió pruebas y una guía de despliegue. El envío real requiere configurar una identidad SES y verificar el entorno AWS. La revisión humana queda pendiente.
 
 Codex añadió una opción de correo predeterminado de Cognito para demostraciones fuera de producción. La revisión humana queda pendiente.
+
+Codex habilitó la selección explícita del remitente predeterminado de Cognito para producción de bajo volumen y añadió una función de migración de usuarios locales al iniciar sesión. Las pruebas locales cubrieron el uso de la contraseña existente, el rechazo de credenciales incorrectas y cuentas inactivas, y la confirmación de registros nuevos. En producción, una cuenta temporal recibió el código, confirmó el correo e inició sesión. Otra cuenta temporal migró al iniciar sesión y conservó su identificador de HALO. La migración preserva los perfiles de DynamoDB y deja pendiente la verificación de las direcciones antiguas. La revisión humana queda pendiente.

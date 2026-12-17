@@ -149,6 +149,18 @@ functions:
           route: '$default'
       - websocket:
           route: sendMessage
+
+  migrateCognitoUser:
+    handler: src/aws/cognitoMigration.handler
+    condition: MigrateLegacyCognitoUsers
+    versionFunction: false
+    role: !GetAtt CognitoMigrationRole.Arn
+    timeout: 5
+    environment:
+      DYNAMODB_TABLE_USERS: !Ref UsersTable
+      COGNITO_USER_POOL_ID: ''
+      COGNITO_CLIENT_ID: ''
+
 resources:
   Parameters:
     DeploymentStage:
@@ -158,10 +170,42 @@ resources:
     IsProduction: !Equals [!Ref DeploymentStage, production]
     ManageCognitoPool: !Equals ["${env:HALO_MANAGE_COGNITO, 'false'}", 'true']
     HasSesIdentity: !Not [!Equals ["${env:HALO_SES_IDENTITY_ARN, ''}", '']]
-    UseCognitoDefaultEmail: !And
-      - !Not [!Condition IsProduction]
-      - !Equals ["${env:HALO_COGNITO_DEFAULT_EMAIL, 'false'}", 'true']
+    UseCognitoDefaultEmail: !Equals ["${env:HALO_COGNITO_DEFAULT_EMAIL, 'false'}", 'true']
+    MigrateLegacyCognitoUsers: !And
+      - !Condition IsProduction
+      - !Condition ManageCognitoPool
   Resources:
+    CognitoMigrationRole:
+      Type: AWS::IAM::Role
+      Condition: MigrateLegacyCognitoUsers
+      Properties:
+        AssumeRolePolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Principal:
+                Service: lambda.amazonaws.com
+              Action: sts:AssumeRole
+        Policies:
+          - PolicyName: ReadLegacyUsersAndWriteLogs
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: dynamodb:Query
+                  Resource: !Sub '${UsersTable.Arn}/index/GSI_Email'
+                - Effect: Allow
+                  Action: [logs:CreateLogStream, logs:PutLogEvents]
+                  Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${self:service}-${sls:stage}-migrateCognitoUser:*'
+    CognitoMigrationPermission:
+      Type: AWS::Lambda::Permission
+      Condition: MigrateLegacyCognitoUsers
+      Properties:
+        Action: lambda:InvokeFunction
+        FunctionName: !GetAtt MigrateCognitoUserLambdaFunction.Arn
+        Principal: cognito-idp.amazonaws.com
+        SourceArn: !GetAtt HaloUserPool.Arn
+        SourceAccount: !Ref AWS::AccountId
     HaloUserPool:
       Type: AWS::Cognito::UserPool
       Condition: ManageCognitoPool
@@ -171,6 +215,10 @@ resources:
         UserPoolName: halo-${sls:stage}-users
         UsernameAttributes: [email]
         AutoVerifiedAttributes: [email]
+        LambdaConfig: !If
+          - MigrateLegacyCognitoUsers
+          - UserMigration: !GetAtt MigrateCognitoUserLambdaFunction.Arn
+          - !Ref AWS::NoValue
         AdminCreateUserConfig:
           AllowAdminCreateUserOnly: false
         AccountRecoverySetting:
