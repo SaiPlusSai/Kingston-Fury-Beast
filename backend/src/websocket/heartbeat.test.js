@@ -82,14 +82,14 @@ async function runHeartbeatTests() {
 
   if (passed === total) {
     console.log('SUCCESS: Criterio de aceptacion de keepalive cumplido (100% aprobado).');
-    process.exit(0);
+    process.exitCode = 0;
   } else {
     console.error('FAILED: Algunas pruebas de heartbeat fallaron.');
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
 runHeartbeatTests().catch((err) => {
   console.error('Heartbeat test error:', err);
-  process.exit(1);
+  process.exitCode = 1;
 });

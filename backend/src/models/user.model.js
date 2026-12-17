@@ -1,14 +1,9 @@
 const toPublicUser = (user) => {
   if (!user) return null;
-  const {
-    password,
-    refreshToken,
-    passwordResetToken,
-    pushTokens,
-    verificationHash,
-    verificationExpiresAt,
-    ...publicUser
-  } = user;
+  const publicUser = { ...user };
+  for (const field of ['password', 'refreshToken', 'passwordResetToken', 'pushTokens',
+    'verificationHash', 'verificationExpiresAt']) delete publicUser[field];
+  const { pushTokens } = user;
   
   if (publicUser.trustScore === undefined) {
     publicUser.trustScore = 50;
