@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import { isAxiosError } from 'axios';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -30,6 +31,7 @@ export function ReportDetailScreen({
   route,
 }: NativeStackScreenProps<MyReportsStackParamList, 'ReportDetail'>) {
   const { styles, colors } = useHaloStyles(makeStyles);
+  const glassInset = useGlassInset();
 
   const { reportId } = route.params;
   const [report, setReport] = useState<ReportItem | null>(null);
@@ -182,7 +184,10 @@ export function ReportDetailScreen({
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        glassInset > 0 && { paddingBottom: glassInset + 12 },
+      ]}
       testID="report-detail-content"
     >
       <View style={styles.badges}>

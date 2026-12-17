@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -41,6 +42,7 @@ function ReportForm({
   coordinates?: Pick<ReportInput, 'latitude' | 'longitude'>;
 }) {
   const { styles, colors, ui } = useHaloStyles(makeStyles);
+  const glassInset = useGlassInset();
 
   const online = useNetworkStatus();
   const { pending, progress, feedback, reportId, sending, run } =
@@ -143,7 +145,10 @@ function ReportForm({
     <ScrollView
       style={styles.screen}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        glassInset > 0 && { paddingBottom: glassInset + 12 },
+      ]}
     >
       <Text accessibilityRole="header" style={ui.title}>
         Nuevo reporte

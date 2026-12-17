@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -41,6 +42,7 @@ export function ProfileScreen(
   _props: BottomTabScreenProps<MainTabParamList, 'Profile'>
 ) {
   const { styles, colors, ui, mode } = useHaloStyles(makeStyles);
+  const glassInset = useGlassInset();
 
   const user = useAuthStore((state) => state.session?.user);
   const updateUser = useAuthStore((state) => state.updateUser);
@@ -203,7 +205,10 @@ export function ProfileScreen(
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        glassInset > 0 && { paddingBottom: glassInset + 12 },
+      ]}
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.identity}>
@@ -413,7 +418,12 @@ export function ProfileScreen(
           closing && styles.disabled,
         ]}
       >
-        <Text style={[styles.logoutBtnText, mode === 'dark' && styles.logoutBtnTextDark]}>
+        <Text
+          style={[
+            styles.logoutBtnText,
+            mode === 'dark' && styles.logoutBtnTextDark,
+          ]}
+        >
           {closing ? 'Cerrando sesión…' : 'Cerrar sesión'}
         </Text>
       </Pressable>

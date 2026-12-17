@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
 import { Linking, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ForegroundNotificationToast } from './src/components/ForegroundNotificationToast';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import {
@@ -81,11 +82,13 @@ export default function App() {
     isStarting || loading ? 'loading' : session ? 'signedIn' : 'signedOut';
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-      <RootNavigator sessionStatus={sessionStatus} />
-      <ForegroundNotificationToast />
-    </View>
+    <SafeAreaProvider>
+      <View style={[styles.root, { backgroundColor: colors.background }]}>
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+        <RootNavigator sessionStatus={sessionStatus} />
+        <ForegroundNotificationToast />
+      </View>
+    </SafeAreaProvider>
   );
 }
 
