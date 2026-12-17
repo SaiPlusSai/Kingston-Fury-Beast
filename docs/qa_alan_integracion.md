@@ -10,6 +10,8 @@ Pasaron las pruebas de historial y contraseña, la suite WebSocket, el build web
 
 Durante esta ejecución, la suite móvil completa falló en una aserción de las tarjetas del dashboard y el chequeo TypeScript encontró errores en cambios locales del rediseño móvil. Se requiere repetir ambos al terminar esos cambios. Las pruebas de perfil usan dobles de permisos y API. La revisión humana continúa pendiente.
 
+En una segunda ejecución, TypeScript pasó y ESLint terminó con una advertencia. La suite móvil completa tuvo 12 suites aprobadas y 5 fallidas durante el rediseño local. Los fallos incluyen aserciones de componentes y el uso de AsyncStorage sin su doble de prueba en la nueva guía. Se requiere repetir la suite al integrar ese trabajo.
+
 ## Verificación local
 
 La prueba `backend/src/tests/reportEvidence.localstack.test.js` usa una instancia aislada de LocalStack. Verifica la carga y descarga de evidencia en S3, la creación idempotente, los permisos de lectura y borrado, la actualización de estado, el historial, la consulta administrativa y la notificación persistida. También comprueba el acceso autorizado al estado desde el chatbot. La geocodificación se simula para evitar llamadas externas.
