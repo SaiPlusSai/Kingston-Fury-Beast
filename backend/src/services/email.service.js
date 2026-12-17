@@ -12,6 +12,20 @@ class EmailService {
     });
   }
 
+  async sendVerificationCode(toEmail, code) {
+    if (!env.email.user || !env.email.pass) {
+      if (env.isProduction) throw new Error('Email delivery is not configured');
+      console.info('Código de verificación local para ' + toEmail + ': ' + code);
+      return;
+    }
+    await this.transporter.sendMail({
+      from: env.email.user,
+      to: toEmail,
+      subject: 'Código de verificación HALO',
+      text: 'Tu código de verificación es ' + code + '. Vence en 10 minutos.',
+    });
+  }
+
   async sendPasswordResetEmail(toEmail, resetUrl) {
     const mailOptions = {
       from: `"UrbanShield Soporte" <${env.email.user}>`,

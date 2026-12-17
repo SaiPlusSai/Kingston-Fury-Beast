@@ -1,6 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { PendingScreen } from '../screens/PendingScreen';
+import { VerifyEmailScreen } from '../screens/VerifyEmailScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
 import type { AuthStackParamList } from '../types/navigation';
@@ -22,7 +22,7 @@ export function AuthStack() {
       />
       <Stack.Screen
         name="VerifyEmail"
-        component={PendingScreen}
+        component={VerifyEmailScreen}
         options={{ title: 'Verificar correo' }}
       />
     </Stack.Navigator>
