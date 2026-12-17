@@ -17,7 +17,7 @@ import type { AuthStackParamList } from '../types/navigation';
 export function RegisterScreen({
   navigation,
 }: NativeStackScreenProps<AuthStackParamList, 'Register'>) {
-  const { styles, ui } = useHaloStyles(makeStyles);
+  const { styles, ui, colors } = useHaloStyles(makeStyles);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -82,6 +82,7 @@ export function RegisterScreen({
           <TextInput
             accessibilityLabel="Nombre"
             placeholder="Nombre"
+            placeholderTextColor={colors.muted}
             value={name}
             onChangeText={setName}
             maxLength={100}
@@ -91,6 +92,7 @@ export function RegisterScreen({
           <TextInput
             accessibilityLabel="Correo electrónico"
             placeholder="Correo electrónico"
+            placeholderTextColor={colors.muted}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -104,6 +106,7 @@ export function RegisterScreen({
           <TextInput
             accessibilityLabel="Zona de residencia"
             placeholder="Zona de residencia"
+            placeholderTextColor={colors.muted}
             value={zone}
             onChangeText={setZone}
             maxLength={100}
@@ -113,6 +116,7 @@ export function RegisterScreen({
           <TextInput
             accessibilityLabel="Contraseña"
             placeholder="Contraseña"
+            placeholderTextColor={colors.muted}
             value={password}
             onChangeText={setPassword}
             secureTextEntry

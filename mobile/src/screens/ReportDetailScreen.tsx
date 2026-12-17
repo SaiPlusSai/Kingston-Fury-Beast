@@ -398,13 +398,13 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       marginTop: 8,
     },
     primaryBtn: {
-      backgroundColor: colors.forest,
+      backgroundColor: colors.brandSurface,
       paddingHorizontal: 18,
       paddingVertical: 10,
       borderRadius: 10,
     },
     primaryBtnText: {
-      color: colors.surface,
+      color: colors.onForest,
       fontWeight: '700',
     },
     secondaryBtn: {

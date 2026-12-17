@@ -84,7 +84,7 @@ export function MainTabs() {
                 <Ionicons
                   name="shield-outline"
                   size={17}
-                  color={colors.surface}
+                  color={colors.onForest}
                 />
               </View>
               <Text style={styles.wordmark}>Halo</Text>
@@ -97,7 +97,7 @@ export function MainTabs() {
           tabBarLabel: route.name === 'MyReports' ? 'Reportes' : title,
           tabBarStyle: styles.tabBar,
           tabBarLabelStyle: styles.tabLabel,
-          tabBarActiveTintColor: colors.surface,
+          tabBarActiveTintColor: colors.onForest,
           tabBarInactiveTintColor: colors.onForest,
           tabBarIcon: ({ color, focused }) => (
             <View
@@ -109,9 +109,7 @@ export function MainTabs() {
             >
               <Ionicons
                 name={focused ? activeIcon : inactiveIcon}
-                color={
-                  route.name === 'CreateReport' ? colors.forestDeep : color
-                }
+                color={route.name === 'CreateReport' ? '#224840' : color}
                 size={21}
               />
             </View>
@@ -139,7 +137,7 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       height: 31,
       width: 31,
       borderRadius: 9,
-      backgroundColor: colors.forest,
+      backgroundColor: colors.brandSurface,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -158,7 +156,7 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       paddingLeft: 9,
     },
     tabBar: {
-      backgroundColor: colors.forest,
+      backgroundColor: colors.brandSurface,
       borderTopWidth: 0,
       minHeight: 62,
     },
@@ -170,7 +168,7 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    activeIcon: { backgroundColor: colors.forestDeep },
+    activeIcon: { backgroundColor: colors.brandSurfaceDeep },
     reportIcon: { backgroundColor: colors.accent },
   });
 }

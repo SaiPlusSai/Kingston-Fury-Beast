@@ -236,6 +236,7 @@ export function ProfileScreen(
         <TextInput
           accessibilityLabel="Contraseña actual"
           placeholder="Contraseña actual"
+          placeholderTextColor={colors.muted}
           secureTextEntry
           autoComplete="current-password"
           value={currentPassword}
@@ -245,6 +246,7 @@ export function ProfileScreen(
         <TextInput
           accessibilityLabel="Nueva contraseña"
           placeholder="Nueva contraseña"
+          placeholderTextColor={colors.muted}
           secureTextEntry
           autoComplete="new-password"
           value={newPassword}
@@ -255,6 +257,7 @@ export function ProfileScreen(
         <TextInput
           accessibilityLabel="Confirmar contraseña"
           placeholder="Confirmar contraseña"
+          placeholderTextColor={colors.muted}
           secureTextEntry
           value={confirmPassword}
           onChangeText={setConfirmPassword}
@@ -403,7 +406,11 @@ export function ProfileScreen(
         onPress={() => {
           void handleLogout();
         }}
-        style={[styles.logoutBtn, closing && styles.disabled]}
+        style={[
+          styles.logoutBtn,
+          mode === 'dark' && styles.logoutBtnDark,
+          closing && styles.disabled,
+        ]}
       >
         <Text style={styles.logoutBtnText}>
           {closing ? 'Cerrando sesión…' : 'Cerrar sesión'}
@@ -430,12 +437,12 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       gap: 13,
       padding: 17,
       borderRadius: 20,
-      backgroundColor: colors.forest,
+      backgroundColor: colors.brandSurface,
     },
     identityCopy: { flex: 1 },
     identityLabel: { color: colors.onForest, fontSize: 13 },
     identityName: {
-      color: colors.surface,
+      color: colors.onForest,
       fontSize: 24,
       fontWeight: '800',
       letterSpacing: -0.4,
@@ -444,7 +451,7 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       width: 52,
       height: 52,
       borderRadius: 17,
-      backgroundColor: colors.forestDeep,
+      backgroundColor: colors.brandSurfaceDeep,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -464,13 +471,13 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
     detail: { color: colors.muted, fontSize: 12, lineHeight: 18 },
     row: { flexDirection: 'row', gap: 10, marginTop: 4 },
     primaryBtn: {
-      backgroundColor: colors.forest,
+      backgroundColor: colors.brandSurface,
       borderRadius: 10,
       paddingVertical: 11,
       alignItems: 'center',
       marginTop: 4,
     },
-    primaryBtnText: { color: colors.surface, fontWeight: '700' },
+    primaryBtnText: { color: colors.onForest, fontWeight: '700' },
     secondaryBtn: {
       flex: 1,
       backgroundColor: colors.background,
@@ -498,6 +505,10 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       borderRadius: 10,
       paddingVertical: 12,
       alignItems: 'center',
+    },
+    logoutBtnDark: {
+      backgroundColor: colors.surface,
+      borderColor: colors.controlBorder,
     },
     logoutBtnText: { color: colors.danger, fontWeight: '700' },
     disabled: { opacity: 0.55 },
