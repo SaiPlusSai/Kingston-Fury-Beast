@@ -12,9 +12,8 @@ import {
   View,
 } from 'react-native';
 import { useMyReports } from '../hooks/useMyReports';
-import { categories } from '../services/offlineSyncService';
 import type { MyReportsStackParamList } from '../types/navigation';
-import { STATUS_LABELS } from '../types/report';
+import { categories, STATUS_LABELS } from '../types/report';
 
 const STATUS_FILTERS: { label: string; value?: string }[] = [
   { label: 'Todos' },

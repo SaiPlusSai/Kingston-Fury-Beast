@@ -4,7 +4,6 @@ import { isAxiosError } from 'axios';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,8 @@ import {
   View,
 } from 'react-native';
 import { api, type ApiResponse } from '../api/client';
+import { PhotoGallery } from '../components/PhotoGallery';
+import { ActivityTimeline } from '../components/ActivityTimeline';
 import type { MyReportsStackParamList } from '../types/navigation';
 import {
   PRIORITY_LABELS,
@@ -35,7 +36,10 @@ export function ReportDetailScreen({
   useEffect(() => {
     let active = true;
     void api
-      .get<ApiResponse<ReportItem>>(`/reports/${encodeURIComponent(reportId)}`)
+      .get<ApiResponse<ReportItem>>(
+        `/reports/${encodeURIComponent(reportId)}`,
+        { params: { includeHistory: true } }
+      )
       .then(({ data }) => {
         if (!active) return;
         const item = data.data;
@@ -195,34 +199,31 @@ export function ReportDetailScreen({
       {photos.length > 0 && (
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Evidencia fotográfica</Text>
-          <ScrollView horizontal contentContainerStyle={styles.gallery}>
-            {photos.map((uri, index) => (
-              <Image
-                key={`${uri}-${index}`}
-                source={{ uri }}
-                accessibilityLabel={`Evidencia ${index + 1}`}
-                style={styles.photo}
-              />
-            ))}
-          </ScrollView>
+          <PhotoGallery photos={photos} />
         </View>
       )}
 
       <View style={styles.card}>
         <Text style={styles.sectionLabel}>Seguimiento</Text>
-        <Text style={styles.body}>
-          • Creado: {new Date(report.createdAt).toLocaleString()}
-        </Text>
-        {!!report.updatedAt && (
-          <Text style={styles.body}>
-            • Última actualización:{' '}
-            {new Date(report.updatedAt).toLocaleString()}
-          </Text>
-        )}
-        {!!report.resolvedAt && (
-          <Text style={styles.body}>
-            • Resuelto: {new Date(report.resolvedAt).toLocaleString()}
-          </Text>
+        {report.activityLog ? (
+          <ActivityTimeline events={report.activityLog} />
+        ) : (
+          <>
+            <Text style={styles.body}>
+              • Creado: {new Date(report.createdAt).toLocaleString()}
+            </Text>
+            {!!report.updatedAt && (
+              <Text style={styles.body}>
+                • Última actualización:{' '}
+                {new Date(report.updatedAt).toLocaleString()}
+              </Text>
+            )}
+            {!!report.resolvedAt && (
+              <Text style={styles.body}>
+                • Resuelto: {new Date(report.resolvedAt).toLocaleString()}
+              </Text>
+            )}
+          </>
         )}
       </View>
     </ScrollView>

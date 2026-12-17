@@ -39,6 +39,7 @@ jest.mock('../src/screens/ProfileScreen', () => ({
   ProfileScreen: 'ProfileScreen',
 }));
 jest.mock('../src/screens/LoginScreen', () => ({ LoginScreen: 'LoginScreen' }));
+jest.mock('../src/screens/RegisterScreen', () => ({ RegisterScreen: 'RegisterScreen' }));
 jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Platform: { OS: 'android', select: (spec) => spec.android ?? spec.default },

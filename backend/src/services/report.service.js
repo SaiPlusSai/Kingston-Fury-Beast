@@ -161,6 +161,25 @@ class ReportService {
     return this._attachReporterInfo([report], currentUser).then(([item]) => item);
   }
 
+  async getReportDetail(reportId, currentUser) {
+    // Authorize the report before reading its activity records.
+    const report = await this.getReportById(reportId, currentUser);
+    if (report.status === 'deleted') return { ...report, activityLog: [] };
+    const logs = await activityLogRepository.findReportEvents(reportId);
+    const activityLog = logs
+      .filter((log) => log.entityType === 'report' && log.entityId === reportId &&
+        ['REPORT_CREATED', 'STATUS_UPDATED'].includes(log.action))
+      .map((log) => ({
+        id: log.activityId,
+        action: log.action,
+        createdAt: log.createdAt,
+        ...(log.action === 'STATUS_UPDATED' && Object.values(REPORT_STATUS).includes(log.metadata?.status)
+          ? { status: log.metadata.status } : {}),
+      }))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return { ...report, activityLog };
+  }
+
   async getPublicReportById(reportId) {
     const report = await reportRepository.findById(reportId);
     if (!report) throw new NotFoundError('Report not found');
