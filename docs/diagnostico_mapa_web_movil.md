@@ -2,16 +2,16 @@
 
 ## Instancia local de esta sesión
 
-- Web de verificación: http://127.0.0.1:5175
-- API de verificación: http://127.0.0.1:3007/api
+- Web de verificación: http://127.0.0.1:5176
+- API de verificación: http://127.0.0.1:3008/api
 - Metro existente: puerto 8081
-- El túnel USB dirige el puerto 3005 del teléfono al 3007 del equipo. La app conserva su URL de desarrollo http://127.0.0.1:3005/api.
+- El túnel USB dirige el puerto 3005 del teléfono al 3008 del equipo. La app conserva su URL de desarrollo http://127.0.0.1:3005/api.
 
 Inicia sesión de nuevo en ambas aplicaciones. Las sesiones de la instancia anterior usan otras claves locales. Crea un reporte desde la web y abre el mapa móvil. La lectura se repite cada 15 segundos mientras Inicio está activo. Para votar, utiliza otra cuenta, ya que el servidor impide votar el reporte propio o repetir un voto.
 
 ## Diagnóstico
 
-LocalStack devolvió un error interno al consultar el índice de correo. En desarrollo con un endpoint local, la búsqueda recurre temporalmente a una lectura paginada de usuarios si falla el índice. En producción se conserva la consulta al índice y se propaga el error.
+LocalStack devolvió errores internos al consultar los índices de correo y de reportes propios. En desarrollo con un endpoint local, las consultas recurren temporalmente a lecturas paginadas de la tabla si falla el índice. En producción se conserva la consulta al índice y se propaga el error.
 
 ## Otros entornos
 
