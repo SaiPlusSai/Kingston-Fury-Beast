@@ -153,3 +153,5 @@ Codex consolidó la evidencia de QA, documentó la arquitectura existente y aña
 Codex añadió la verificación de correo al registro móvil, la zona de residencia y los endpoints de confirmación y reenvío. Pasaron pruebas locales de códigos inválidos y válidos y pruebas de la pantalla. Cognito requiere verificar la configuración y entrega de correo en el entorno desplegado. La revisión humana queda pendiente.
 
 Codex implementó cursores de DynamoDB por ciudadano, filtros múltiples y tarjetas reutilizables. Pasaron las pruebas de cursor en LocalStack, del hook y de los filtros, además de TypeScript y ESLint. El índice de usuario requiere desplegar la actualización de infraestructura. La revisión humana queda pendiente.
+
+Codex añadió asignaciones administrativas y comentarios autorizados al historial, junto con la presentación móvil, el mapa y la opción de compartir la referencia. Pasaron las pruebas de permisos y componentes, TypeScript y ESLint. El mapa y los gestos requieren verificación en dispositivo. La revisión humana queda pendiente.

@@ -22,6 +22,9 @@ const updateStatusSchema = Joi.object({
   notes: Joi.string().max(500).optional().allow(null, ''),
 });
 
+const assignmentSchema = Joi.object({ authorityId: Joi.string().max(200).required() });
+const commentSchema = Joi.object({ comment: Joi.string().trim().min(1).max(1000).required() });
+
 const filterList = (allowed) => Joi.string().max(300).custom((value, helpers) => {
   const entries = value.split(',');
   if (entries.length > allowed.length || new Set(entries).size !== entries.length ||
@@ -58,6 +61,8 @@ const reportIdParamSchema = Joi.object({
 });
 
 module.exports = {
+  assignmentSchema,
+  commentSchema,
   createReportSchema,
   updateStatusSchema,
   listReportsQuerySchema,

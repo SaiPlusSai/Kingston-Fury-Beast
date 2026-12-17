@@ -21,9 +21,12 @@ export const categories = [
 
 export type ReportActivity = {
   id: string;
-  action: 'REPORT_CREATED' | 'STATUS_UPDATED';
+  action: 'REPORT_CREATED' | 'STATUS_UPDATED' | 'AUTHORITY_ASSIGNED' | 'REPORT_COMMENTED';
   createdAt: string;
   status?: ReportStatus;
+  authorityName?: string;
+  comment?: string;
+  authorRole?: 'admin' | 'citizen';
 };
 
 export type ReportItem = {

@@ -23,3 +23,29 @@ test('report history is authorized and exposes only public milestones', async (t
     { id: '2', action: 'STATUS_UPDATED', createdAt: '2026-01-02', status: 'resolved' },
   ]);
 });
+
+test('assignment and comments require authorized actors and appear in the timeline', async (t) => {
+  const report = { reportId: 'r1', userId: 'owner', status: 'pending' };
+  t.mock.method(reports, 'findById', async () => report);
+  t.mock.method(reports, 'update', async (_id, values) => ({ ...report, ...values }));
+  t.mock.method(users, 'findById', async (id) => ({
+    userId: id, name: id, role: id === 'staff' ? 'admin' : 'citizen', isActive: true,
+  }));
+  const entries = [];
+  t.mock.method(logs, 'create', async (entry) => { entries.push(entry); });
+  t.mock.method(logs, 'findReportEvents', async () => entries);
+  const owner = { userId: 'owner', role: 'citizen' };
+  const admin = { userId: 'staff', role: 'admin' };
+  await assert.rejects(service.assignReport('r1', 'staff', owner));
+  await assert.rejects(service.assignReport('r1', 'owner', admin));
+  await assert.rejects(service.addComment('r1', 'No autorizado', { userId: 'other', role: 'citizen' }));
+  await service.assignReport('r1', 'staff', admin);
+  await service.addComment('r1', 'En seguimiento', admin);
+  await service.addComment('r1', 'Gracias', owner);
+  const detail = await service.getReportDetail('r1', owner);
+  assert.equal(detail.activityLog.length, 3);
+  assert.equal(detail.activityLog[0].authorityName, 'staff');
+  assert.equal(detail.activityLog[1].comment, 'En seguimiento');
+  assert.equal(detail.activityLog[2].authorRole, 'citizen');
+  assert.ok(detail.activityLog.every((entry) => !('performedBy' in entry)));
+});

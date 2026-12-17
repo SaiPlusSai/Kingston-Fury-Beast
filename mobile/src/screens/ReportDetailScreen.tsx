@@ -5,14 +5,17 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
   Pressable,
+  Share,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { api, type ApiResponse } from '../api/client';
 import { PhotoGallery } from '../components/PhotoGallery';
 import { ActivityTimeline } from '../components/ActivityTimeline';
+import { ReportLocationMap } from '../components/ReportLocationMap';
 import type { MyReportsStackParamList } from '../types/navigation';
 import {
   PRIORITY_LABELS,
@@ -34,6 +37,25 @@ export function ReportDetailScreen({
   const [errorKind, setErrorKind] = useState<DetailErrorKind | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [retryCount, setRetryCount] = useState(0);
+  const [comment, setComment] = useState('');
+  const [commentMessage, setCommentMessage] = useState('');
+  const [sending, setSending] = useState(false);
+
+  async function sendComment() {
+    if (!comment.trim() || sending) return;
+    setSending(true);
+    setCommentMessage('');
+    try {
+      await api.post(`/reports/${encodeURIComponent(reportId)}/comments`, { comment: comment.trim() });
+      setComment('');
+      setCommentMessage('Comentario enviado.');
+      setRetryCount((value) => value + 1);
+    } catch {
+      setCommentMessage('No se pudo enviar el comentario.');
+    } finally {
+      setSending(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -189,6 +211,7 @@ export function ReportDetailScreen({
         <Text style={styles.muted}>
           {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}
         </Text>
+        <ReportLocationMap latitude={report.latitude} longitude={report.longitude} />
       </View>
 
       {!!report.adminNotes && (
@@ -227,6 +250,20 @@ export function ReportDetailScreen({
             )}
           </>
         )}
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.sectionLabel}>Añadir comentario</Text>
+        <TextInput accessibilityLabel="Comentario" multiline maxLength={1000}
+          value={comment} onChangeText={setComment} style={styles.body} />
+        <Pressable accessibilityRole="button" disabled={sending || !comment.trim()}
+          style={styles.secondaryBtn} onPress={() => { void sendComment(); }}>
+          <Text style={styles.secondaryBtnText}>Enviar comentario</Text>
+        </Pressable>
+        {!!commentMessage && <Text accessibilityRole="alert" style={styles.muted}>{commentMessage}</Text>}
+        <Pressable accessibilityRole="button" style={styles.secondaryBtn}
+          onPress={() => { void Share.share({ message: 'Referencia del reporte HALO: ' + reportId }).catch(() => undefined); }}>
+          <Text style={styles.secondaryBtnText}>Compartir referencia</Text>
+        </Pressable>
       </View>
     </ScrollView>
   );

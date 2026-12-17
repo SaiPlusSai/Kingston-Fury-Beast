@@ -191,13 +191,17 @@ class ReportService {
     const logs = await activityLogRepository.findReportEvents(reportId);
     const activityLog = logs
       .filter((log) => log.entityType === 'report' && log.entityId === reportId &&
-        ['REPORT_CREATED', 'STATUS_UPDATED'].includes(log.action))
+        ['REPORT_CREATED', 'STATUS_UPDATED', 'AUTHORITY_ASSIGNED', 'REPORT_COMMENTED'].includes(log.action))
       .map((log) => ({
         id: log.activityId,
         action: log.action,
         createdAt: log.createdAt,
         ...(log.action === 'STATUS_UPDATED' && Object.values(REPORT_STATUS).includes(log.metadata?.status)
           ? { status: log.metadata.status } : {}),
+          ...(log.action === 'AUTHORITY_ASSIGNED' ? { authorityName: log.metadata?.authorityName } : {}),
+          ...(log.action === 'REPORT_COMMENTED' ? {
+            comment: log.metadata?.comment, authorRole: log.metadata?.authorRole,
+          } : {}),
       }))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return { ...report, activityLog };
@@ -206,11 +210,13 @@ class ReportService {
   async getPublicReportById(reportId) {
     const report = await reportRepository.findById(reportId);
     if (!report) throw new NotFoundError('Report not found');
+    const publicReport = { ...report };
+    delete publicReport.assignedAuthorityId;
     
     const user = await userRepository.findById(report.userId).catch(() => null);
 
     return {
-      ...report,
+      ...publicReport,
       imageUrls: (report.imageKeys && report.imageKeys.length > 0) 
         ? report.imageKeys.map(k => `https://${require('../config/aws').awsInfrastructure.s3.bucketName}.s3.${require('../config/aws').awsInfrastructure.region}.amazonaws.com/${k}`) 
         : (report.imageUrl ? [report.imageUrl] : []),
@@ -272,6 +278,30 @@ class ReportService {
 
     await notificationService.notifyStatusChange(updated, report.status);
     return updated;
+  }
+
+  async assignReport(reportId, authorityId, currentUser) {
+    if (currentUser.role !== ROLES.ADMIN) throw new ForbiddenError('Insufficient permissions');
+    const report = await this.getReportById(reportId, currentUser);
+    if (report.status === 'deleted') throw new NotFoundError('Report not found');
+    const authority = await userRepository.findById(authorityId);
+    if (!authority?.isActive || authority.role !== ROLES.ADMIN) {
+      throw new BadRequestError('An active authority is required');
+    }
+    const updated = await reportRepository.update(reportId, { assignedAuthorityId: authorityId });
+    await this._logActivity('report', reportId, 'AUTHORITY_ASSIGNED', currentUser.userId, {
+      authorityName: authority.name || 'Autoridad',
+    });
+    return updated;
+  }
+
+  async addComment(reportId, comment, currentUser) {
+    const report = await this.getReportById(reportId, currentUser);
+    if (report.status === 'deleted') throw new NotFoundError('Report not found');
+    await this._logActivity('report', reportId, 'REPORT_COMMENTED', currentUser.userId, {
+      comment, authorRole: currentUser.role === ROLES.ADMIN ? 'admin' : 'citizen',
+    });
+    return { added: true };
   }
 
   async resolveReport(reportId, currentUser) {
