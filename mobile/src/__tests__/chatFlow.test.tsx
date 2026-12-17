@@ -19,6 +19,25 @@ jest.mock('expo-crypto', () => ({
 }));
 jest.mock('../api/client', () => ({ wsUrl: 'wss://test.example/dev' }));
 
+test('keeps the composer visible and hides quick actions while editing', () => {
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(<ChatScreen client={client} online={false} />);
+  const input = screen.getByLabelText('Mensaje');
+  expect(
+    screen.getByRole('button', { name: 'Reportar incidente' })
+  ).toBeTruthy();
+  fireEvent(input, 'focus');
+  expect(screen.getByLabelText('Mensaje')).toBeTruthy();
+  expect(
+    screen.queryByRole('button', { name: 'Reportar incidente' })
+  ).toBeNull();
+  fireEvent(input, 'blur');
+  expect(
+    screen.getByRole('button', { name: 'Reportar incidente' })
+  ).toBeTruthy();
+  unmount();
+});
+
 test('quick actions prepare a report from text without sending it', () => {
   const navigate = jest.fn();
   const navigation = {

@@ -26,3 +26,12 @@ La aplicación SHALL preparar un borrador editable cuando reconozca una descripc
 
 - **WHEN** el geocodificador no encuentra la dirección indicada
 - **THEN** la aplicación conserva la referencia y permite seleccionar un punto en el mapa
+
+### Requirement: Entrada visible con teclado
+
+La aplicación SHALL mantener el campo de mensaje y su acción de envío visibles al abrir el teclado.
+
+#### Scenario: El usuario escribe en el chat
+
+- **WHEN** el campo recibe el foco y aparece el teclado
+- **THEN** el chat ajusta su altura y oculta temporalmente las acciones rápidas para dejar espacio al mensaje
