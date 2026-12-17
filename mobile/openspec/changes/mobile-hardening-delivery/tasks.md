@@ -27,6 +27,7 @@ Sprint 8 es la numeración técnica original. El [roadmap maestro](../../../../d
 
 - [ ] **T-MOB-8.5:** Configurar `eas.json` con perfiles preview y production y compilar el paquete APK para Android mediante EAS Build (`eas build --platform android --profile preview`).
   - **Verificación:** Build completado en la consola de EAS con URL de descarga de APK generado (peso < 50MB).
+  - **Avance:** APK ARM64 compilado localmente con Gradle, firma de prueba verificada y tamaño de 38,8 MB. Falta el build autenticado en EAS.
 
 - [ ] **T-MOB-8.6:** Ejecutar y registrar las pruebas de aceptación en al menos 2 dispositivos físicos reales, documentando capturas y logs de rendimiento.
   - **Verificación:** Registro de pruebas en `docs/declaracion_ia_evidencia_humana.md` con evidencia de ejecución satisfactoria.

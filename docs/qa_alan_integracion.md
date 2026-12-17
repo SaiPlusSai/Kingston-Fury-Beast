@@ -8,6 +8,7 @@
 - En producción, una cuenta temporal inició sesión contra Cognito y recibió `pong` por el WebSocket autenticado. Se eliminó la cuenta de prueba tras la verificación.
 - En un holdout temporal de **73 días**, Prophet obtuvo MAE 0,1992 y RMSE 0,3382. ARIMA obtuvo MAE 0,2062 y RMSE 0,3513. La línea base estacional obtuvo MAE 0,1361 y RMSE 0,3473. Los errores se expresan en incidentes por zona y día. El P95 local del heartbeat fue 0,223 ms en 1000 muestras con entrega simulada a API Gateway.
 - Se verificó `eas.json` para APK interno y AAB de producción, además de la exportación Android de Metro. La aceptación en dos teléfonos y la entrega real de Expo Push requieren ejecutar el APK con las credenciales FCM del proyecto y los dispositivos disponibles.
+- Gradle generó `HALO-Android-QA-2026-12-17.apk` para ARM64, con firma de prueba verificada, 38 791 409 bytes y SHA-256 `1c1c3aeb2f39c9c981bc039a038438033cb71e544348585400fb7d5e7a582625`. El bundle contiene las URLs REST y WebSocket de producción y la acción de GPS. El APK se copió a Descargas de un Xiaomi con Android 16. El dispositivo rechazó la instalación por USB, por lo que la prueba de arranque quedó pendiente de instalación manual.
 
 | Alcance móvil | Cobertura de líneas | Cobertura de funciones |
 | --- | ---: | ---: |
