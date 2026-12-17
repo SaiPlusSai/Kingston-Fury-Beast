@@ -1,5 +1,13 @@
 # Evidencia de integración de Alan
 
+## Ejecución del 17 de diciembre de 2026
+
+La prueba de LocalStack pasó con la agregación Python habilitada. Verificó creación idempotente, persistencia, acceso autorizado, el marcador de `/location/markers` consumido por el mapa web y el mensaje `REPORT_STATUS_UPDATED` entregado al transporte WebSocket local. El extractor y la transformación diaria incluyeron el reporte. El transporte se interceptó durante la prueba y la geocodificación se simuló. La entrega remota de push y la representación visual del mapa requieren verificación en el entorno destino.
+
+Pasaron las pruebas de historial y contraseña, la suite WebSocket, el build web y las cuatro pruebas de perfil y apariencia. El lint del backend tuvo 0 errores y 8 advertencias. El benchmark local de 1000 llamadas al heartbeat midió P95 de 0,234 ms, sin red ni AWS. La evaluación histórica de ML y su cobertura se detallan en las secciones siguientes.
+
+Durante esta ejecución, la suite móvil completa falló en una aserción de las tarjetas del dashboard y el chequeo TypeScript encontró errores en cambios locales del rediseño móvil. Se requiere repetir ambos al terminar esos cambios. Las pruebas de perfil usan dobles de permisos y API. La revisión humana continúa pendiente.
+
 ## Verificación local
 
 La prueba `backend/src/tests/reportEvidence.localstack.test.js` usa una instancia aislada de LocalStack. Verifica la carga y descarga de evidencia en S3, la creación idempotente, los permisos de lectura y borrado, la actualización de estado, el historial, la consulta administrativa y la notificación persistida. También comprueba el acceso autorizado al estado desde el chatbot. La geocodificación se simula para evitar llamadas externas.

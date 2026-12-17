@@ -1,5 +1,13 @@
 # Contexto y Estado del Proyecto HALO (Registro de Cambios)
 
+## Cierre de integración del 17 de diciembre de 2026
+
+Se verificó el ciclo local de reporte, marcador del mapa, notificación WebSocket y agregación diaria. El perfil incorpora la consulta y configuración del permiso de ubicación en primer plano. La [evidencia de ejecución](qa_alan_integracion.md) detalla resultados, mediciones y límites.
+
+La arquitectura conserva la API Express en Lambda, DynamoDB para datos y conexiones, S3 para evidencias y predicciones, y el servicio Python para agregación y pronóstico. Los diagramas finales y las decisiones se consultan en [C4](Arquitectura%20y%20Seguridad/C4/) y [ADR](Arquitectura%20y%20Seguridad/ADR/). La prueba local no cubre la entrega remota ni el renderizado visual del mapa.
+
+La principal lección de integración es verificar el contrato del marcador antes de evaluar su presentación. Queda repetir la suite móvil tras el rediseño y completar la revisión humana del cierre.
+
 ## Avance de Alan
 
 Se completaron el flujo de verificación de correo, los cursores de DynamoDB, los filtros múltiples y el historial de asignaciones y comentarios. El lint del backend pasó sin errores. La [evidencia actualizada](qa_alan_integracion.md) registra métricas, configuración de despliegue y aceptación pendiente en Android.
