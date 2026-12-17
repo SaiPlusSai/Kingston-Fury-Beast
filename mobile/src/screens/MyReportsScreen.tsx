@@ -5,7 +5,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -13,24 +12,16 @@ import {
 } from 'react-native';
 import { useMyReports } from '../hooks/useMyReports';
 import type { MyReportsStackParamList } from '../types/navigation';
-import { categories, STATUS_LABELS } from '../types/report';
-
-const STATUS_FILTERS: { label: string; value?: string }[] = [
-  { label: 'Todos' },
-  { label: 'Pendiente', value: 'pending' },
-  { label: 'En Progreso', value: 'in_progress' },
-  { label: 'Resuelto', value: 'resolved' },
-];
+import { FilterBar } from '../components/FilterBar';
+import { ReportCard } from '../components/ReportCard';
 
 export function MyReportsScreen({
   navigation,
 }: NativeStackScreenProps<MyReportsStackParamList, 'MyReportsList'>) {
   const { styles, colors, ui } = useHaloStyles(makeStyles);
 
-  const [selectedStatus, setSelectedStatus] = useState<string | undefined>();
-  const [selectedCategory, setSelectedCategory] = useState<
-    string | undefined
-  >();
+  const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
   const {
     reports,
     loading,
@@ -50,52 +41,8 @@ export function MyReportsScreen({
         Consulta el estado de tus reportes y su seguimiento.
       </Text>
 
-      <View style={styles.filters}>
-        {STATUS_FILTERS.map((filter) => {
-          const active = selectedStatus === filter.value;
-          return (
-            <Pressable
-              key={filter.label}
-              accessibilityRole="button"
-              accessibilityLabel={`Filtrar por ${filter.label}`}
-              accessibilityState={{ selected: active }}
-              onPress={() => {
-                setSelectedStatus(filter.value);
-              }}
-              style={[styles.chip, active && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                {filter.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={styles.filters}>
-        {[[undefined, 'Todas'], ...categories].map(([value, label]) => (
-          <Pressable
-            key={value ?? 'all'}
-            accessibilityRole="button"
-            accessibilityLabel={`Categoría ${label}`}
-            accessibilityState={{ selected: selectedCategory === value }}
-            onPress={() => setSelectedCategory(value)}
-            style={[
-              styles.chip,
-              selectedCategory === value && styles.chipActive,
-            ]}
-          >
-            <Text
-              style={[
-                styles.chipText,
-                selectedCategory === value && styles.chipTextActive,
-              ]}
-            >
-              {label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <FilterBar selectedStatuses={selectedStatus} selectedCategories={selectedCategory}
+        onStatusesChange={setSelectedStatus} onCategoriesChange={setSelectedCategory} />
 
       {!!error && (
         <View>
@@ -151,39 +98,7 @@ export function MyReportsScreen({
             </View>
           }
           renderItem={({ item }) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Abrir detalle de ${item.title}`}
-              onPress={() =>
-                navigation.navigate('ReportDetail', {
-                  reportId: item.reportId,
-                })
-              }
-              style={styles.card}
-            >
-              <View style={styles.cardHeader}>
-                <Text style={styles.reportId}>{item.reportId}</Text>
-                <Text
-                  style={[
-                    styles.badge,
-                    item.status === 'pending' && styles.pendingBadge,
-                  ]}
-                >
-                  {STATUS_LABELS[item.status] || item.status}
-                </Text>
-              </View>
-              <View style={styles.cardHeading}>
-                <Text style={styles.cardTitle}>{item.title}</Text>
-                <Ionicons
-                  name="chevron-forward"
-                  color={colors.forest}
-                  size={18}
-                />
-              </View>
-              <Text style={styles.cardMeta} numberOfLines={2}>
-                {item.description}
-              </Text>
-            </Pressable>
+            <ReportCard report={item} onPress={() => navigation.navigate('ReportDetail', { reportId: item.reportId })} />
           )}
         />
       )}

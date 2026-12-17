@@ -151,3 +151,5 @@ Codex verificó también el contrato de cercanía y los totales por estado con u
 Codex consolidó la evidencia de QA, documentó la arquitectura existente y añadió una medición reproducible del heartbeat en proceso con entrega simulada. La cobertura móvil se obtuvo de Jest y las métricas históricas de ML se tomaron del informe guardado. La revisión humana de este cierre queda pendiente.
 
 Codex añadió la verificación de correo al registro móvil, la zona de residencia y los endpoints de confirmación y reenvío. Pasaron pruebas locales de códigos inválidos y válidos y pruebas de la pantalla. Cognito requiere verificar la configuración y entrega de correo en el entorno desplegado. La revisión humana queda pendiente.
+
+Codex implementó cursores de DynamoDB por ciudadano, filtros múltiples y tarjetas reutilizables. Pasaron las pruebas de cursor en LocalStack, del hook y de los filtros, además de TypeScript y ESLint. El índice de usuario requiere desplegar la actualización de infraestructura. La revisión humana queda pendiente.

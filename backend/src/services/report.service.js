@@ -8,7 +8,7 @@ const { createNotificationEntity } = require('../models/notification.model');
 const { createActivityLogEntity } = require('../models/activityLog.model');
 const { generateReportId, generateNotificationId, generateActivityId, normalizeCityCode } = require('../helpers/idHelper');
 const { nowISO } = require('../helpers/dateHelper');
-const { NotFoundError, ForbiddenError } = require('../errors/AppError');
+const { NotFoundError, ForbiddenError, BadRequestError } = require('../errors/AppError');
 const { REPORT_STATUS } = require('../constants/reportStatus');
 const { CATEGORY_DEFAULT_PRIORITY, REPORT_PRIORITY } = require('../constants/reportCategories');
 const { ROLES } = require('../constants/roles');
@@ -131,6 +131,29 @@ class ReportService {
   }
 
   async listReports(query, currentUser) {
+    if (query.cursorMode || query.lastKey) {
+      const userId = currentUser.role === ROLES.CITIZEN ? currentUser.userId : query.userId || currentUser.userId;
+      let lastKey;
+      if (query.lastKey) {
+        try {
+          lastKey = JSON.parse(Buffer.from(query.lastKey, 'base64url').toString('utf8'));
+          if (lastKey.userId !== userId || typeof lastKey.reportId !== 'string' ||
+              typeof lastKey.createdAt !== 'string' || Object.keys(lastKey).length !== 3) throw new Error();
+        } catch {
+          throw new BadRequestError('Invalid report cursor');
+        }
+      }
+      const result = await reportRepository.findUserPage(userId, {
+        statuses: query.statuses || (query.status ? [query.status] : []),
+        categories: query.categories || (query.category ? [query.category] : []),
+        limit: Math.min(query.limit || 20, 100),
+        lastKey,
+      });
+      return {
+        data: await this._attachReporterInfo(result.items, currentUser),
+        nextKey: result.lastKey ? Buffer.from(JSON.stringify(result.lastKey)).toString('base64url') : null,
+      };
+    }
     const filters = {
       status: query.status,
       category: query.category,

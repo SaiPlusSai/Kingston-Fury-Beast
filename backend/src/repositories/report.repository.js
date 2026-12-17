@@ -1,5 +1,6 @@
 const BaseRepository = require('./base.repository');
 const { tableNames } = require('../config/database');
+const dynamoDbService = require('../aws/dynamodb.service');
 
 class ReportRepository extends BaseRepository {
   constructor() {
@@ -33,6 +34,39 @@ class ReportRepository extends BaseRepository {
   async countByCityCode(cityCode) {
     const all = await this.findAll();
     return all.filter((report) => report.cityCode === cityCode).length;
+  }
+
+  async findUserPage(userId, { statuses = [], categories = [], limit, lastKey }) {
+    const names = { '#user': 'userId' };
+    const values = { ':user': userId };
+    const filters = [];
+    for (const [field, entries] of [['status', statuses], ['category', categories]]) {
+      if (!entries.length) continue;
+      names['#' + field] = field;
+      const tokens = entries.map((value, index) => {
+        const token = ':' + field + index;
+        values[token] = value;
+        return token;
+      });
+      filters.push('#' + field + ' IN (' + tokens.join(', ') + ')');
+    }
+    const items = [];
+    let key = lastKey;
+    do {
+      const page = await dynamoDbService.queryPage(this.tableName, {
+        IndexName: 'GSI_UserIdCreatedAt',
+        KeyConditionExpression: '#user = :user',
+        ExpressionAttributeNames: names,
+        ExpressionAttributeValues: values,
+        ...(filters.length ? { FilterExpression: filters.join(' AND ') } : {}),
+        ScanIndexForward: false,
+        Limit: limit - items.length,
+        ...(key ? { ExclusiveStartKey: key } : {}),
+      });
+      items.push(...page.items);
+      key = page.lastKey;
+    } while (key && items.length < limit);
+    return { items, lastKey: key };
   }
 
   async findWithFilters(filters = {}) {
