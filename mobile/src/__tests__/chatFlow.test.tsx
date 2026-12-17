@@ -4,6 +4,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState } from 'react-native';
+import * as Location from 'expo-location';
 import type { Client } from '../api/client';
 import { ChatScreen } from '../screens/ChatScreen';
 import { MessageBubble } from '../components/MessageBubble';
@@ -17,6 +18,12 @@ jest.mock('expo-crypto', () => ({
       .randomUUID(),
 }));
 jest.mock('../api/client', () => ({ wsUrl: 'wss://test.example/dev' }));
+jest.mock('expo-location', () => ({
+  Accuracy: { High: 4 },
+  requestForegroundPermissionsAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+}));
 
 test('makes assistant formatting readable without changing what the citizen typed', () => {
   const text =
@@ -67,7 +74,7 @@ class MockSocket {
   }
 }
 
-test('authenticates, handles quick replies and heartbeat, and retains history after reconnection', () => {
+test('authenticates, sends GPS when requested, and retains history after reconnection', async () => {
   jest.useFakeTimers();
   const originalSocket = globalThis.WebSocket;
   const previousState = AppState.currentState;
@@ -118,6 +125,33 @@ test('authenticates, handles quick replies and heartbeat, and retains history af
     act(() => second.open());
     expect(screen.getByText('Opciones disponibles')).toBeTruthy();
     expect(screen.getByText('Conectado')).toBeTruthy();
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockResolvedValue({
+        granted: true,
+      } as Location.LocationPermissionResponse);
+    jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
+    jest
+      .mocked(Location.getCurrentPositionAsync)
+      .mockResolvedValue({
+        coords: { latitude: -16.5, longitude: -68.13 },
+      } as Location.LocationObject);
+    act(() =>
+      second.receive({
+        type: 'message',
+        text: '¿Dónde ocurrió?',
+        suggestedActions: ['Usar mi ubicación'],
+      })
+    );
+    await act(async () =>
+      fireEvent.press(screen.getByText('Usar mi ubicación'))
+    );
+    expect(second.send).toHaveBeenLastCalledWith(
+      JSON.stringify({
+        action: 'sendMessage',
+        text: 'GPS: [-16.500000, -68.130000]',
+      })
+    );
     unmount();
   } finally {
     globalThis.WebSocket = originalSocket;

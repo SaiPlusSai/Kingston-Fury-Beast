@@ -1,6 +1,9 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
 
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
 
@@ -89,7 +92,7 @@ android {
 
     namespace "com.kingstonfurybeast.halo"
     defaultConfig {
-        manifestPlaceholders["haloMapsKey"] = System.getenv("HALO_ANDROID_MAPS_KEY") ?: ""
+        manifestPlaceholders["haloMapsKey"] = System.getenv("GOOGLE_MAPS_ANDROID_API_KEY") ?: System.getenv("HALO_ANDROID_MAPS_KEY") ?: ""
         applicationId "com.kingstonfurybeast.halo"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion

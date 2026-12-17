@@ -359,7 +359,9 @@ test('secures a queued report and photo, then retries the same submission withou
   const resumed = createOfflineSync('test-citizen', api);
   const operation = resumed.sync(signal, onProgress, onSent);
   expect(resumed.sync(signal, onProgress, onSent)).toBe(operation);
+  const later = resumed.sync(new AbortController().signal, onProgress, onSent);
   await expect(operation).resolves.toBe(1);
+  await expect(later).resolves.toBe(0);
   expect(FileSystem.createUploadTask).toHaveBeenCalledWith(
     expect.stringMatching(/^https:/),
     expect.any(String),

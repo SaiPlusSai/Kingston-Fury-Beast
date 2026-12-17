@@ -1,5 +1,11 @@
 # Contexto y Estado del Proyecto HALO (Registro de Cambios)
 
+## Integración de cierre del 17 de diciembre de 2026
+
+El chatbot crea reportes mediante el servicio de reportes del monolito Express. El mismo borrador conserva su clave de idempotencia al reintentar. El worker de predicciones se ejecuta en Lambda mediante EventBridge y escribe pronósticos diarios en un bucket privado. El backend Express tiene acceso de lectura a esos JSON y el dashboard usa sus pronósticos por zona. Sigue vigente el límite de los [diagramas C4](Arquitectura%20y%20Seguridad/C4/) entre el contenedor de predicción y la API.
+
+En LocalStack se verificó un reporte creado mediante WebSocket, leído por la API del mapa, enviado como notificación de cambio de estado e incluido en la agregación de la corrida publicada en S3. La [evidencia de integración](qa_alan_integracion.md) recoge esa verificación, las métricas del predictor desplegado y el estado de la entrega Android.
+
 ## Avance de Alan
 
 Se completaron el flujo de verificación de correo, los cursores de DynamoDB, los filtros múltiples y el historial de asignaciones y comentarios. El lint del backend pasó sin errores. La [evidencia actualizada](qa_alan_integracion.md) registra métricas, configuración de despliegue y aceptación pendiente en Android.
