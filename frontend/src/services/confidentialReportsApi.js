@@ -21,3 +21,5 @@ export const updateConfidentialCase = (folio, action, signal) =>
       { signal },
     ),
   );
+export const saveConfidentialReview = (folio, review, signal) =>
+  read(api.patch(`${path}/cases/${folio}/review`, review, { signal }));

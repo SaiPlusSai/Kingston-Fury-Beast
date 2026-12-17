@@ -41,7 +41,6 @@ import AdminConfidentialReports from '../pages/confidential/AdminConfidentialRep
 const AppRoutes = () => {
   return (
     <Routes>
-      <Route path="/apoyo" element={<ConfidentialReportPage />} />
       {/* Public Routes */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<LandingPage />} />
@@ -63,6 +62,7 @@ const AppRoutes = () => {
         <Route path="/dashboard" element={<CitizenDashboard />} />
         <Route path="/radar" element={<CitizenMap />} />
         <Route path="/report/new" element={<CreateReport />} />
+        <Route path="/apoyo" element={<ConfidentialReportPage />} />
         <Route path="/reports" element={<MyReports />} />
         <Route path="/reports/:id" element={<ReportDetails />} />
         <Route path="/notifications" element={<NotificationsPage />} />

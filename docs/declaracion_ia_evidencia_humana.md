@@ -204,13 +204,23 @@ Codex separó el resumen y la referencia geográfica de los borradores móviles 
 
 Codex incorporó un recorrido guiado al chat móvil con selección de categoría, descripción y ubicación, conservó el lenguaje libre y añadió evidencias opcionales a la revisión. Se añadieron pruebas del recorrido y de la entrega de fotos al servicio de envío. La revisión humana en dispositivo queda pendiente.
 
+Codex cambió el título de la sección web a «Apoyo para mujeres» y ajustó el encabezado y su texto introductorio. La vista está disponible para revisión local antes de publicar.
+
+Codex añadió una indicación en la pantalla de verificación local para encontrar el código en la salida del servidor cuando el correo está desconfigurado.
+
 Codex añadió una pregunta explícita sobre fotos a la revisión del chat móvil y alineó el mapa y la actividad con los marcadores públicos de la web. Se añadieron pruebas de evidencia, sincronización y selección de incidentes. Queda pendiente comprobar ambos recorridos en el dispositivo conectado al mismo entorno de la web.
 
+Codex integró el reporte confidencial en el panel ciudadano, incorporó ubicación del dispositivo y añadió el mapa privado para revisores autorizados. Se verificaron la API con LocalStack, el envío y la denegación de ubicación en navegador, y la apertura del caso. La revisión humana queda pendiente.
+
 Codex unificó el selector de ubicación del chat con la creación y el detalle de reportes móviles. Fijó el mapa en modo claro, conservó la confirmación del pin y añadió pruebas de la vista previa de solo lectura. Queda pendiente revisar la apariencia y los gestos en un dispositivo.
+
+Codex amplió el formulario de violencia con título, tipo, descripción, referencia y contacto opcional. Añadió selección y confirmación del punto, validación de la API y visualización del detalle para revisores. Se verificaron los recorridos con datos ficticios en navegador y LocalStack. La revisión humana queda pendiente.
 
 Codex corrigió la lectura paginada de los marcadores públicos de DynamoDB. Se añadió una prueba con dos páginas y reportes cancelados. Queda pendiente comprobar el entorno desplegado.
 
 Codex incorporó filtros, leyenda, lista, detalles y controles al mapa móvil, y conservó los metadatos compartidos con la web. Se añadieron pruebas de normalización y selección. Queda pendiente la revisión visual en Android.
+
+Codex amplió la vista administrativa con mapa del caso, prioridad manual, próxima acción, fecha de seguimiento y notas internas. Incorporó validación de permisos y versión, y pruebas de integración. La revisión humana queda pendiente.
 
 Codex añadió el estado personal de voto y la validación de votos, además de una alternativa local cuando falla el índice de correo de LocalStack. Se verificaron el flujo HTTP entre cuentas y el acceso a la API local.
 

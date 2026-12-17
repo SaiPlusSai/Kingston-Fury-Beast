@@ -1,145 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, LockKeyhole, Phone, Shield } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowUpRight, ShieldAlert, Send } from 'lucide-react';
+import Card, { CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
+import Button from '../../components/ui/Button';
+import ConfidentialLocationPicker from './ConfidentialLocationPicker';
 import {
   getConfidentialSettings,
   getConfidentialStatus,
   submitConfidentialReport,
 } from '../../services/confidentialReportsApi';
-import { channels, formatCaseDate, relationships, statuses } from './reportLabels';
+import { categories, channels, formatCaseDate, relationships, statuses } from './reportLabels';
 import './confidentialReports.css';
-
-const steps = ['Situación', 'Contacto seguro', 'Revisar y enviar'];
-const initialDraft = {
-  relationship: '',
-  description: '',
-  municipality: '',
-  channel: '',
-  destination: '',
-  safeTime: '',
-};
-
-function HelpChannels() {
-  return (
-    <>
-      <p>Si hay peligro inmediato, llama a la Policía cuando puedas hacerlo de forma segura.</p>
-      <ul className="cr-resources">
-        <li>
-          <a href="tel:110" className="cr-control cr-urgent">
-            <Phone size={18} aria-hidden="true" /> Policía Boliviana · 110
-          </a>
-        </li>
-        <li>
-          <a href="tel:800140348" className="cr-control">
-            <Phone size={18} aria-hidden="true" /> FELCV · 800 14 0348
-          </a>
-        </li>
-        <li>
-          <strong>SLIM de tu municipio</strong>
-          <p>Consulta orientación y servicios de apoyo cercanos.</p>
-          <a href="https://mujersegura.org.bo/" rel="noreferrer" className="cr-text-link">
-            Ver directorio de Mujer Segura
-          </a>
-        </li>
-      </ul>
-    </>
-  );
-}
-
-function SituationFields({ draft, change }) {
-  return (
-    <>
-      <fieldset className="cr-fields">
-        <legend>¿A quién le ocurrió?</legend>
-        {Object.entries(relationships).map(([value, label]) => (
-          <label key={value} className="cr-choice">
-            <input
-              type="radio"
-              name="relationship"
-              value={value}
-              checked={draft.relationship === value}
-              onChange={change}
-              required
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-      <label className="cr-field">
-        Cuéntanos qué pasó
-        <span>
-          Comparte solo lo que consideres seguro. Evita nombres completos, documentos y direcciones
-          exactas.
-        </span>
-        <textarea
-          name="description"
-          value={draft.description}
-          onChange={change}
-          minLength={10}
-          maxLength={3000}
-          rows={4}
-          required
-        />
-      </label>
-      <label className="cr-field">
-        Municipio (opcional)
-        <input name="municipality" value={draft.municipality} onChange={change} maxLength={100} />
-      </label>
-    </>
-  );
-}
-
-function ContactFields({ draft, change }) {
-  return (
-    <>
-      <fieldset className="cr-fields">
-        <legend>¿Es seguro que el equipo se comunique contigo?</legend>
-        {Object.entries({ '': 'No es seguro contactarme', ...channels }).map(([value, label]) => (
-          <label key={value} className="cr-choice">
-            <input
-              type="radio"
-              name="channel"
-              value={value}
-              checked={draft.channel === value}
-              onChange={change}
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-      {draft.channel && (
-        <>
-          <label className="cr-field">
-            {draft.channel === 'phone' ? 'Número seguro' : 'Correo seguro'}
-            <input
-              name="destination"
-              type={draft.channel === 'phone' ? 'tel' : 'email'}
-              pattern={
-                draft.channel === 'phone' ? String.raw`\+?[0-9][0-9 \-]{5,22}[0-9]` : undefined
-              }
-              value={draft.destination}
-              onChange={change}
-              maxLength={draft.channel === 'phone' ? 24 : 254}
-              required
-            />
-          </label>
-          <label className="cr-field">
-            Horario o indicaciones de contacto seguro
-            <input
-              name="safeTime"
-              value={draft.safeTime}
-              onChange={change}
-              minLength={3}
-              maxLength={120}
-              required
-            />
-          </label>
-        </>
-      )}
-    </>
-  );
-}
 
 function Receipt({ item, submitted }) {
   return (
@@ -158,183 +29,8 @@ function Receipt({ item, submitted }) {
           <dd>{formatCaseDate(item.updatedAt)}</dd>
         </div>
       </dl>
-      {submitted && (
-        <p>
-          Guarda el folio solo si es seguro. Puedes usarlo con esta misma cuenta para consultar el
-          estado.
-        </p>
-      )}
+      {submitted && <p>Guarda el folio solo si es seguro. Puedes consultarlo con esta cuenta.</p>}
     </div>
-  );
-}
-
-function ReportForm({ settings, onReceipt, onBack }) {
-  const [step, setStep] = useState(0);
-  const [draft, setDraft] = useState(initialDraft);
-  const [acknowledged, setAcknowledged] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
-  const [locked, setLocked] = useState(false);
-  const requestId = useRef(null);
-  const pending = useRef(null);
-  const stepHeading = useRef(null);
-
-  useEffect(() => {
-    stepHeading.current?.focus();
-  }, [step]);
-  useEffect(() => () => pending.current?.abort(), []);
-
-  function change(event) {
-    const { name, value } = event.target;
-    setDraft((current) => ({
-      ...current,
-      [name]: value,
-      ...(name === 'channel' && { destination: '', safeTime: '' }),
-    }));
-  }
-
-  async function advance(event) {
-    event.preventDefault();
-    if (step < 2) {
-      if (step === 0 && draft.description.trim().length < 10) {
-        setError('Escribe al menos 10 caracteres sobre lo ocurrido.');
-        return;
-      }
-      if (step === 1 && draft.channel && draft.safeTime.trim().length < 3) {
-        setError('Indica un horario o instrucciones de contacto.');
-        return;
-      }
-      setError('');
-      setStep(step + 1);
-      return;
-    }
-    if (pending.current) return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setSending(true);
-    setError('');
-    try {
-      requestId.current ??= crypto.randomUUID();
-      const result = await submitConfidentialReport(
-        {
-          requestId: requestId.current,
-          relationship: draft.relationship,
-          description: draft.description.trim(),
-          municipality: draft.municipality.trim() || undefined,
-          contact: draft.channel
-            ? {
-                channel: draft.channel,
-                destination: draft.destination.trim(),
-                safeTime: draft.safeTime.trim(),
-              }
-            : undefined,
-          acknowledged,
-        },
-        controller.signal,
-      );
-      onReceipt(result);
-    } catch (failure) {
-      if (controller.signal.aborted) return;
-      const status = failure.response?.status;
-      setLocked(![401, 403, 422].includes(status));
-      setError(
-        status === 422
-          ? 'Revisa el relato y los datos de contacto.'
-          : status === 401 || status === 403
-            ? 'Vuelve a iniciar sesión con tu cuenta ciudadana.'
-            : 'No pudimos confirmar el envío. Puedes reintentarlo sin duplicar el reporte.',
-      );
-    } finally {
-      pending.current = null;
-      if (!controller.signal.aborted) setSending(false);
-    }
-  }
-
-  return (
-    <>
-      <p className="cr-progress">
-        Paso {step + 1} de {steps.length}
-      </p>
-      <h2 ref={stepHeading} tabIndex={-1}>
-        {steps[step]}
-      </h2>
-      <form key={step} onSubmit={advance} autoComplete="off" className="cr-flow">
-        {step === 0 && <SituationFields draft={draft} change={change} />}
-        {step === 1 && <ContactFields draft={draft} change={change} />}
-        {step === 2 && (
-          <>
-            <dl className="cr-summary">
-              <div>
-                <dt>Situación</dt>
-                <dd>{relationships[draft.relationship]}</dd>
-              </div>
-              {draft.municipality && (
-                <div>
-                  <dt>Municipio</dt>
-                  <dd>{draft.municipality}</dd>
-                </div>
-              )}
-              <div>
-                <dt>Relato</dt>
-                <dd className="cr-narrative">{draft.description}</dd>
-              </div>
-              <div>
-                <dt>Preferencia de contacto</dt>
-                <dd>
-                  {draft.channel
-                    ? `${channels[draft.channel]} · ${draft.destination} · ${draft.safeTime}`
-                    : 'No es seguro contactarme'}
-                </dd>
-              </div>
-            </dl>
-            <div>
-              <p>
-                Tu reporte lo revisará el equipo autorizado de HALO. Horario de revisión:{' '}
-                {settings.hours}.
-              </p>
-              <p>
-                El reporte se conserva durante {settings.retentionDays}{' '}
-                {settings.retentionDays === 1 ? 'día' : 'días'}.
-              </p>
-            </div>
-            <label className="cr-choice">
-              <input
-                type="checkbox"
-                checked={acknowledged}
-                onChange={(event) => setAcknowledged(event.target.checked)}
-                required
-                disabled={sending || locked}
-              />
-              Entiendo que este envío se registra en HALO y que las emergencias y denuncias formales
-              se atienden por los canales oficiales.
-            </label>
-          </>
-        )}
-        {error && (
-          <p role="alert" className="cr-error">
-            {error}
-          </p>
-        )}
-        <div className="cr-actions">
-          <button
-            className="cr-control"
-            type="button"
-            disabled={sending || locked}
-            onClick={() => {
-              setError('');
-              if (step === 0) onBack();
-              else setStep(step - 1);
-            }}
-          >
-            Atrás
-          </button>
-          <button className="cr-control cr-primary" type="submit" disabled={sending}>
-            {sending ? 'Enviando…' : step === 2 ? 'Enviar reporte' : 'Continuar'}{' '}
-            <ArrowRight size={17} aria-hidden="true" />
-          </button>
-        </div>
-      </form>
-    </>
   );
 }
 
@@ -383,9 +79,9 @@ function FollowUp() {
           required
         />
       </label>
-      <button className="cr-control cr-primary cr-fit" type="submit" disabled={loading}>
-        {loading ? 'Consultando…' : 'Consultar estado'}
-      </button>
+      <Button type="submit" className="self-start" isLoading={loading}>
+        Consultar estado
+      </Button>
       {feedback && (
         <p role="alert" className="cr-error">
           {feedback}
@@ -396,14 +92,321 @@ function FollowUp() {
   );
 }
 
-export default function ConfidentialReportPage() {
-  const { loading, isAuthenticated, isCitizen } = useAuth();
-  const navigate = useNavigate();
-  const [view, setView] = useState('home');
-  const [settings, setSettings] = useState(null);
-  const [receipt, setReceipt] = useState(null);
-  const viewHeading = useRef(null);
+const emptyDraft = {
+  title: '',
+  category: '',
+  description: '',
+  relationship: 'undisclosed',
+  reference: '',
+  channel: '',
+  destination: '',
+  safeTime: '',
+};
 
+function ReportForm({ settings }) {
+  const [draft, setDraft] = useState(emptyDraft);
+  const [location, setLocation] = useState(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState(null);
+  const [followUp, setFollowUp] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const requestId = useRef(null);
+  const pending = useRef(null);
+
+  useEffect(() => () => pending.current?.abort(), []);
+
+  const changeLocation = useCallback((point) => {
+    setLocation(point);
+    setConfirmed(false);
+    requestId.current = null;
+  }, []);
+
+  function change(event) {
+    const { name, value } = event.target;
+    setDraft((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === 'channel' && { destination: '', safeTime: '' }),
+    }));
+    setError('');
+    requestId.current = null;
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (pending.current || !location || !confirmed) return;
+    if (draft.title.trim().length < 5 || draft.description.trim().length < 10) {
+      setError('Escribe un título de al menos 5 caracteres y una descripción de al menos 10.');
+      return;
+    }
+    const controller = new AbortController();
+    pending.current = controller;
+    setSending(true);
+    setError('');
+    try {
+      requestId.current ??= crypto.randomUUID();
+      const result = await submitConfidentialReport(
+        {
+          requestId: requestId.current,
+          title: draft.title.trim(),
+          category: draft.category,
+          description: draft.description.trim(),
+          relationship: draft.relationship,
+          reference: draft.reference.trim() || undefined,
+          contact: draft.channel
+            ? {
+                channel: draft.channel,
+                destination: draft.destination.trim(),
+                safeTime: draft.safeTime.trim(),
+              }
+            : undefined,
+          location,
+          acknowledged: true,
+        },
+        controller.signal,
+      );
+      setReceipt(result);
+      setLocked(false);
+      setDraft(emptyDraft);
+      setLocation(null);
+      setConfirmed(false);
+    } catch (failure) {
+      if (controller.signal.aborted) return;
+      const status = failure.response?.status;
+      setLocked(![401, 403, 422].includes(status));
+      setError(
+        status === 422
+          ? 'Revisa los datos y la ubicación antes de enviar.'
+          : status === 401 || status === 403
+            ? 'Tu sesión no permite enviar este reporte. Inicia sesión de nuevo.'
+            : 'No pudimos confirmar el envío. Reintenta para evitar duplicados.',
+      );
+    } finally {
+      pending.current = null;
+      if (!controller.signal.aborted) setSending(false);
+    }
+  }
+
+  if (receipt)
+    return (
+      <Card>
+        <CardContent className="cr-flow">
+          <h2>Reporte recibido</h2>
+          <Receipt item={receipt} submitted />
+          <Button
+            variant="secondary"
+            className="cr-fit"
+            onClick={() => {
+              setReceipt(null);
+              setError('');
+              requestId.current = null;
+              setFormKey((key) => key + 1);
+            }}
+          >
+            Crear otro reporte
+          </Button>
+        </CardContent>
+      </Card>
+    );
+
+  return (
+    <>
+      <form className="cr-flow" onSubmit={submit} autoComplete="off">
+        <Card>
+          <CardHeader>
+            <CardTitle>Datos del reporte</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <fieldset className="cr-flow" disabled={sending || locked}>
+              <label className="cr-field">
+                Título del reporte
+                <input
+                  name="title"
+                  value={draft.title}
+                  onChange={change}
+                  minLength={5}
+                  maxLength={120}
+                  placeholder="Ej. Agresión en una parada de transporte"
+                  required
+                />
+              </label>
+              <label className="cr-field">
+                Tipo de violencia
+                <select name="category" value={draft.category} onChange={change} required>
+                  <option value="">Selecciona una opción</option>
+                  {Object.entries(categories).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="cr-field">
+                Descripción de lo ocurrido
+                <span>
+                  Cuenta lo que consideres seguro. Evita nombres completos y datos de
+                  identificación.
+                </span>
+                <textarea
+                  name="description"
+                  value={draft.description}
+                  onChange={change}
+                  minLength={10}
+                  maxLength={3000}
+                  rows={5}
+                  required
+                />
+              </label>
+              <label className="cr-field">
+                ¿A quién le ocurrió?
+                <select name="relationship" value={draft.relationship} onChange={change}>
+                  {Object.entries(relationships).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </fieldset>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Ubicación del hecho</CardTitle>
+          </CardHeader>
+          <CardContent className="cr-flow">
+            <ConfidentialLocationPicker
+              key={formKey}
+              value={location}
+              onChange={changeLocation}
+              disabled={sending || locked}
+            />
+            <label className="cr-field">
+              Referencia del lugar (opcional)
+              <input
+                name="reference"
+                value={draft.reference}
+                onChange={change}
+                maxLength={160}
+                placeholder="Ej. Cerca de la parada de transporte"
+                disabled={sending || locked}
+              />
+            </label>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Contacto seguro</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <fieldset className="cr-flow" disabled={sending || locked}>
+              <p>Solo añade un medio de contacto si es seguro para ti.</p>
+              <label className="cr-field">
+                Medio de contacto
+                <select name="channel" value={draft.channel} onChange={change}>
+                  <option value="">No deseo compartir contacto</option>
+                  {Object.entries(channels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {draft.channel && (
+                <>
+                  <label className="cr-field">
+                    {draft.channel === 'phone' ? 'Número seguro' : 'Correo seguro'}
+                    <input
+                      name="destination"
+                      type={draft.channel === 'phone' ? 'tel' : 'email'}
+                      value={draft.destination}
+                      onChange={change}
+                      maxLength={draft.channel === 'phone' ? 24 : 254}
+                      pattern={
+                        draft.channel === 'phone'
+                          ? String.raw`\+?[0-9][0-9 \-]{5,22}[0-9]`
+                          : undefined
+                      }
+                      required
+                    />
+                  </label>
+                  <label className="cr-field">
+                    Horario o indicaciones de contacto seguro
+                    <input
+                      name="safeTime"
+                      value={draft.safeTime}
+                      onChange={change}
+                      minLength={3}
+                      maxLength={120}
+                      required
+                    />
+                  </label>
+                </>
+              )}
+            </fieldset>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Revisar y enviar</CardTitle>
+          </CardHeader>
+          <CardContent className="cr-flow">
+            <p>
+              Revisa el título, la descripción y el punto seleccionado antes de compartirlos con el
+              equipo autorizado.
+            </p>
+            <p>Este reporte no sustituye una denuncia ni un servicio de emergencia.</p>
+            <p>
+              Horario de revisión {settings.hours}. Conservación de {settings.retentionDays}{' '}
+              {settings.retentionDays === 1 ? 'día' : 'días'}.
+            </p>
+            <label className="cr-check">
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(event) => setConfirmed(event.target.checked)}
+                disabled={!location || sending || locked}
+                required
+              />
+              Confirmo que el punto seleccionado corresponde al lugar del hecho.
+            </label>
+            {error && (
+              <p role="alert" className="cr-error">
+                {error}
+              </p>
+            )}
+            <Button
+              type="submit"
+              className="cr-fit"
+              leftIcon={<Send size={17} />}
+              disabled={!location || !confirmed || sending}
+              isLoading={sending}
+            >
+              {locked ? 'Reintentar envío' : 'Enviar reporte'}
+            </Button>
+          </CardContent>
+        </Card>
+      </form>
+      {!locked && !sending && (
+        <Card className="mt-4">
+          <CardContent>
+            <Button variant="ghost" onClick={() => setFollowUp(!followUp)}>
+              {followUp ? 'Cerrar consulta de folio' : 'Consultar con mi folio'}
+            </Button>
+            {followUp && <FollowUp />}
+          </CardContent>
+        </Card>
+      )}
+    </>
+  );
+}
+
+export default function ConfidentialReportPage() {
+  const navigate = useNavigate();
+  const [settings, setSettings] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
     getConfidentialSettings(controller.signal)
@@ -413,136 +416,44 @@ export default function ConfidentialReportPage() {
       });
     return () => controller.abort();
   }, []);
-  useEffect(() => {
-    viewHeading.current?.focus();
-  }, [view]);
-
-  function home() {
-    setReceipt(null);
-    setView('home');
-  }
-
-  function renderAccountAction(form) {
-    if (loading) return <p role="status">Verificando tu sesión…</p>;
-    if (!isAuthenticated)
-      return (
-        <Link
-          className="cr-control cr-primary cr-fit"
-          to="/login"
-          state={{ from: { pathname: '/apoyo' } }}
-        >
-          Iniciar sesión
-        </Link>
-      );
-    if (!isCitizen) return <p>Usa una cuenta ciudadana para acceder a esta opción.</p>;
-    return form;
-  }
-
-  const titles = {
-    home: 'Violencia contra la mujer',
-    help: 'Necesito ayuda ahora',
-    report: 'Reporte confidencial',
-    status: 'Consultar mi reporte',
-    receipt: 'Reporte recibido',
-  };
-  const hasFormNavigation =
-    view === 'report' && settings?.acceptingReports && isCitizen && !loading;
   return (
-    <div className="cr cr-page">
-      <header className="cr-header">
-        <Link to="/" replace className="cr-brand">
-          <Shield size={20} aria-hidden="true" /> HALO
-        </Link>
-        <button
-          className="cr-control"
-          type="button"
-          onClick={() => navigate('/', { replace: true })}
-        >
-          Salir rápido <ArrowUpRight size={17} aria-hidden="true" />
-        </button>
-      </header>
-      <main className="cr-container">
-        <div className="cr-panel">
-          {view !== 'home' && !hasFormNavigation && (
-            <button type="button" className="cr-back" onClick={home}>
-              <ArrowLeft size={17} aria-hidden="true" /> Volver al inicio de ayuda
-            </button>
-          )}
-          <h1 tabIndex={-1} ref={viewHeading}>
-            {titles[view]}
-          </h1>
-          {view === 'home' && (
-            <>
-              <p>Encuentra ayuda o envía un reporte confidencial.</p>
-              <div className="cr-options">
-                <button
-                  type="button"
-                  className="cr-option cr-urgent"
-                  onClick={() => setView('help')}
-                >
-                  <Phone aria-hidden="true" />
-                  <span>
-                    <strong>Necesito ayuda ahora</strong>
-                    <small>Ver canales oficiales en Bolivia</small>
-                  </span>
-                  <ArrowRight size={18} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="cr-option cr-accent"
-                  onClick={() => setView('report')}
-                >
-                  <LockKeyhole aria-hidden="true" />
-                  <span>
-                    <strong>Enviar un reporte confidencial</strong>
-                    <small>Tú eliges si podemos contactarte</small>
-                  </span>
-                  <ArrowRight size={18} aria-hidden="true" />
-                </button>
-              </div>
-              <button type="button" className="cr-back" onClick={() => setView('status')}>
-                Consultar un reporte con mi folio <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </>
-          )}
-          {view === 'help' && <HelpChannels />}
-          {view === 'report' &&
-            (!settings ? (
-              <p role="status">Verificando disponibilidad…</p>
-            ) : settings.acceptingReports ? (
-              renderAccountAction(
-                <ReportForm
-                  settings={settings}
-                  onBack={home}
-                  onReceipt={(item) => {
-                    setReceipt(item);
-                    setView('receipt');
-                  }}
-                />,
-              )
-            ) : (
-              <div className="cr-flow">
-                <p>
-                  La recepción de reportes en HALO está deshabilitada. Puedes consultar los canales
-                  oficiales.
-                </p>
-                <button
-                  type="button"
-                  className="cr-control cr-urgent cr-fit"
-                  onClick={() => setView('help')}
-                >
-                  Ver canales de atención
-                </button>
-              </div>
-            ))}
-          {view === 'status' && renderAccountAction(<FollowUp />)}
-          {view === 'receipt' && <Receipt item={receipt} submitted />}
+    <div className="cr max-w-3xl mx-auto py-6 sm:py-10 px-4">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="h-12 w-12 shrink-0 rounded-2xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center">
+            <ShieldAlert className="h-6 w-6 text-pink-600 dark:text-pink-300" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-text-primary font-display tracking-tight">
+              Reportar violencia contra la mujer
+            </h1>
+            <p className="text-sm text-text-secondary">
+              Describe el hecho y confirma su ubicación de forma confidencial.
+            </p>
+          </div>
         </div>
-        <p className="cr-privacy">
-          Salir rápido te lleva al inicio de HALO. El historial del navegador puede conservar la
-          visita.
-        </p>
-      </main>
+        <Button
+          variant="secondary"
+          onClick={() => navigate('/dashboard', { replace: true })}
+          rightIcon={<ArrowUpRight size={16} />}
+        >
+          Salir rápido
+        </Button>
+      </div>
+      {!settings ? (
+        <p role="status">Verificando disponibilidad…</p>
+      ) : settings.acceptingReports ? (
+        <ReportForm settings={settings} />
+      ) : (
+        <Card>
+          <CardContent>
+            <p role="status">La recepción de reportes está temporalmente deshabilitada.</p>
+          </CardContent>
+        </Card>
+      )}
+      <p className="cr-privacy">
+        Salir rápido vuelve al panel. El historial del navegador puede conservar la visita.
+      </p>
     </div>
   );
 }

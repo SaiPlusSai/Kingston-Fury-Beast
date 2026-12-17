@@ -1,12 +1,12 @@
 ## Why
 
-HALO necesita ofrecer orientación y recibir reportes de violencia contra la mujer con un flujo confidencial y con control sobre el contacto posterior.
+HALO necesita recibir reportes de violencia contra la mujer con la ubicación del dispositivo y permitir su revisión confidencial por autoridades autorizadas.
 
 ## What Changes
 
-- Acceso web a recursos oficiales de Bolivia, salida rápida, formulario en tres pasos y seguimiento mediante folio.
+- Formulario web con título, tipo, relato, ubicación revisable, referencia y contacto opcionales, salida rápida y seguimiento mediante folio.
 - Bandeja privada para administradores autorizados, con asignación individual, estados y auditoría.
-- Almacenamiento dedicado, exclusión de los mapas y activación del envío cuando exista un equipo receptor con horario publicado.
+- Almacenamiento dedicado, mapa privado para revisores autorizados y activación configurable del envío.
 
 ## Capabilities
 
@@ -20,10 +20,10 @@ React web en `frontend/`, API Express y recursos DynamoDB en `backend/`. Se cons
 
 ## Fuera de alcance
 
-App móvil, adjuntos, coordenadas, despacho de urgencias y transmisión automática a instituciones.
+App móvil, adjuntos de archivos, despacho de urgencias y transmisión automática a instituciones.
 
 ## Criterios de éxito
 
 - Un envío repetido con la misma clave devuelve el mismo folio.
 - Una cuenta ajena y un administrador general reciben rechazo al intentar acceder al caso.
-- Un operador autorizado puede tomar el caso, consultar el detalle y cerrar la revisión. Los registros no se incluyen en el mapa ni en el listado de incidentes.
+- Un operador autorizado puede ver los puntos en el mapa privado, tomar el caso y cerrar la revisión. Los registros quedan fuera del mapa y del listado de incidentes generales.
