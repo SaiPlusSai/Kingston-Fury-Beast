@@ -227,3 +227,6 @@ Codex añadió el estado personal de voto y la validación de votos, además de 
 Codex mejoró la respuesta de votación y los errores de carga del mapa móvil. Se verificaron las pruebas móviles y queda pendiente la confirmación del voto desde una segunda cuenta en Android.
 
 Codex añadió una lectura local alternativa de reportes propios cuando falla el índice de LocalStack. Se verificaron filtros, cursores y propiedad con pruebas y una consulta autenticada a la API local.
+Codex añadió una opción de correo predeterminado de Cognito para demostraciones fuera de producción. La revisión humana queda pendiente.
+
+Codex habilitó la selección explícita del remitente predeterminado de Cognito para producción de bajo volumen y añadió una función de migración de usuarios locales al iniciar sesión. Las pruebas locales cubrieron el uso de la contraseña existente, el rechazo de credenciales incorrectas y cuentas inactivas, y la confirmación de registros nuevos. En producción, una cuenta temporal recibió el código, confirmó el correo e inició sesión. Otra cuenta temporal migró al iniciar sesión y conservó su identificador de HALO. La migración preserva los perfiles de DynamoDB y deja pendiente la verificación de las direcciones antiguas. La revisión humana queda pendiente.
