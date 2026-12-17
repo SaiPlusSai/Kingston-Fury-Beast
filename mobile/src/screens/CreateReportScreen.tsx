@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { colors, ui } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -40,6 +40,8 @@ function ReportForm({
   userId: string;
   coordinates?: Pick<ReportInput, 'latitude' | 'longitude'>;
 }) {
+  const { styles, colors, ui } = useHaloStyles(makeStyles);
+
   const online = useNetworkStatus();
   const { pending, progress, feedback, reportId, sending, run } =
     useReportSubmission(userId);
@@ -326,35 +328,37 @@ function ReportForm({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: {
-    gap: 14,
-    padding: 16,
-    paddingBottom: 28,
-    width: '100%',
-    maxWidth: 660,
-    alignSelf: 'center',
-  },
-  text: ui.body,
-  connection: {
-    color: colors.forestDeep,
-    backgroundColor: colors.greenTint,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 9,
-    alignSelf: 'flex-start',
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  offline: { color: colors.amber, backgroundColor: colors.amberTint },
-  formCard: { gap: 10, padding: 15 },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  section: { color: colors.text, fontWeight: '700', fontSize: 14 },
-  input: ui.input,
-  multiline: { minHeight: 98, textAlignVertical: 'top' },
-  coordinate: { flex: 1 },
-  invalid: { borderColor: colors.danger, borderWidth: 1 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  error: { color: colors.danger },
-});
+function makeStyles(colors: ThemeColors, ui: ThemeUI) {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: {
+      gap: 14,
+      padding: 16,
+      paddingBottom: 28,
+      width: '100%',
+      maxWidth: 660,
+      alignSelf: 'center',
+    },
+    text: ui.body,
+    connection: {
+      color: colors.forestDeep,
+      backgroundColor: colors.greenTint,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 9,
+      alignSelf: 'flex-start',
+      fontWeight: '700',
+      fontSize: 13,
+    },
+    offline: { color: colors.amber, backgroundColor: colors.amberTint },
+    formCard: { gap: 10, padding: 15 },
+    heading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+    section: { color: colors.text, fontWeight: '700', fontSize: 14 },
+    input: ui.input,
+    multiline: { minHeight: 98, textAlignVertical: 'top' },
+    coordinate: { flex: 1 },
+    invalid: { borderColor: colors.danger, borderWidth: 1 },
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    error: { color: colors.danger },
+  });
+}

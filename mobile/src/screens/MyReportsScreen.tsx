@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { colors, ui } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
@@ -25,6 +25,8 @@ const STATUS_FILTERS: { label: string; value?: string }[] = [
 export function MyReportsScreen({
   navigation,
 }: NativeStackScreenProps<MyReportsStackParamList, 'MyReportsList'>) {
+  const { styles, colors, ui } = useHaloStyles(makeStyles);
+
   const [selectedStatus, setSelectedStatus] = useState<string | undefined>();
   const [selectedCategory, setSelectedCategory] = useState<
     string | undefined
@@ -189,96 +191,98 @@ export function MyReportsScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    padding: 16,
-    gap: 12,
-    width: '100%',
-    maxWidth: 690,
-    alignSelf: 'center',
-  },
-  title: ui.title,
-  filters: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 18,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    minHeight: 42,
-    justifyContent: 'center',
-  },
-  chipActive: {
-    backgroundColor: colors.forest,
-    borderColor: colors.forest,
-  },
-  chipText: {
-    color: colors.secondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  chipTextActive: {
-    color: colors.surface,
-  },
-  error: {
-    color: colors.danger,
-    fontSize: 13,
-  },
-  loader: {
-    marginTop: 24,
-  },
-  empty: {
-    ...ui.card,
-    alignItems: 'center',
-    padding: 24,
-    gap: 9,
-    marginTop: 6,
-  },
-  emptyText: { ...ui.body, textAlign: 'center' },
-  card: {
-    ...ui.card,
-    padding: 15,
-    marginBottom: 10,
-    gap: 6,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 7,
-  },
-  cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  reportId: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  badge: {
-    color: colors.forestDeep,
-    backgroundColor: colors.greenTint,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 9,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  pendingBadge: { color: colors.amber, backgroundColor: colors.amberTint },
-  cardTitle: {
-    flex: 1,
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  cardMeta: {
-    color: colors.secondary,
-    fontSize: 13,
-  },
-});
+function makeStyles(colors: ThemeColors, ui: ThemeUI) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      padding: 16,
+      gap: 12,
+      width: '100%',
+      maxWidth: 690,
+      alignSelf: 'center',
+    },
+    title: ui.title,
+    filters: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    chip: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: 18,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      minHeight: 42,
+      justifyContent: 'center',
+    },
+    chipActive: {
+      backgroundColor: colors.forest,
+      borderColor: colors.forest,
+    },
+    chipText: {
+      color: colors.secondary,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    chipTextActive: {
+      color: colors.surface,
+    },
+    error: {
+      color: colors.danger,
+      fontSize: 13,
+    },
+    loader: {
+      marginTop: 24,
+    },
+    empty: {
+      ...ui.card,
+      alignItems: 'center',
+      padding: 24,
+      gap: 9,
+      marginTop: 6,
+    },
+    emptyText: { ...ui.body, textAlign: 'center' },
+    card: {
+      ...ui.card,
+      padding: 15,
+      marginBottom: 10,
+      gap: 6,
+    },
+    cardHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 7,
+    },
+    cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    reportId: {
+      color: colors.muted,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    badge: {
+      color: colors.forestDeep,
+      backgroundColor: colors.greenTint,
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: 9,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    pendingBadge: { color: colors.amber, backgroundColor: colors.amberTint },
+    cardTitle: {
+      flex: 1,
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: '700',
+    },
+    cardMeta: {
+      color: colors.secondary,
+      fontSize: 13,
+    },
+  });
+}

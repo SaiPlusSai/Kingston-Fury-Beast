@@ -15,9 +15,11 @@ import {
 } from './src/services/notificationService';
 import { useAuthStore } from './src/store/useAuthStore';
 import { useNotificationStore } from './src/store/useNotificationStore';
-import { colors } from './src/theme';
+import { useHaloTheme } from './src/theme';
+import { restoreThemePreference } from './src/services/themePreference';
 
 export default function App() {
+  const { colors, mode } = useHaloTheme();
   const [isStarting, setIsStarting] = useState(true);
   const loading = useAuthStore((state) => state.loading);
   const session = useAuthStore((state) => state.session);
@@ -33,6 +35,7 @@ export default function App() {
 
     void Ionicons.loadFont().then(finishStartup, finishStartup);
     void restore();
+    void restoreThemePreference().catch(() => undefined);
     const detachNotifications = attachNotificationListeners();
 
     void Linking.getInitialURL()
@@ -78,8 +81,8 @@ export default function App() {
     isStarting || loading ? 'loading' : session ? 'signedIn' : 'signedOut';
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="dark" />
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <RootNavigator sessionStatus={sessionStatus} />
       <ForegroundNotificationToast />
     </View>
@@ -87,5 +90,5 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
+  root: { flex: 1 },
 });

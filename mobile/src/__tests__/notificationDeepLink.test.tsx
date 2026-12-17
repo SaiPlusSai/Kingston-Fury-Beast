@@ -26,6 +26,17 @@ jest.mock('expo/virtual/env', () => ({
 }));
 
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('../theme', () => {
+  const actual = jest.requireActual<typeof import('../theme')>('../theme');
+  return {
+    ...actual,
+    useHaloTheme: () => ({
+      colors: actual.colors,
+      ui: actual.ui,
+      mode: 'light',
+    }),
+  };
+});
 jest.mock('../screens/HomeScreen', () => ({ HomeScreen: 'HomeScreen' }));
 jest.mock('../screens/CreateReportScreen', () => ({
   CreateReportScreen: 'CreateReportScreen',

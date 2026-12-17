@@ -3,6 +3,7 @@ const {
   InitiateAuthCommand,
   ForgotPasswordCommand,
   ConfirmForgotPasswordCommand,
+  ChangePasswordCommand,
   GlobalSignOutCommand,
   AdminGetUserCommand,
 } = require('@aws-sdk/client-cognito-identity-provider');
@@ -104,6 +105,18 @@ class CognitoService {
     return this.client.send(
       new ForgotPasswordCommand({ ClientId: this.clientId, Username: email }),
     );
+  }
+
+  async changePassword({ email, currentPassword, newPassword }) {
+    const session = await this.signIn({ email, password: currentPassword });
+    if (!session?.AccessToken) {
+      throw new AppError('Password change requires an authenticated Cognito session', HTTP_STATUS.UNAUTHORIZED);
+    }
+    await this.client.send(new ChangePasswordCommand({
+      AccessToken: session.AccessToken,
+      PreviousPassword: currentPassword,
+      ProposedPassword: newPassword,
+    }));
   }
 
   async confirmForgotPassword({ email, code, newPassword }) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { colors, ui } from '../../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   ActivityIndicator,
@@ -27,6 +27,8 @@ export function SummaryCards({
   today: DashboardResult<number>;
   alerts: DashboardResult<number>;
 }) {
+  const { styles, colors, ui } = useHaloStyles(makeStyles);
+
   const { width, fontScale } = useWindowDimensions();
   const stack = width < 340 || fontScale > 1.25;
   const cards: Card[] = [
@@ -82,25 +84,27 @@ export function SummaryCards({
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8 },
-  stack: { flexDirection: 'column' },
-  stackCard: { flex: 0 },
-  card: {
-    flex: 1,
-    minWidth: 0,
-    padding: 11,
-    gap: 5,
-  },
-  icon: {
-    height: 32,
-    width: 32,
-    borderRadius: 11,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  label: { color: colors.border, fontSize: 13, fontWeight: '600' },
-  value: { color: colors.text, fontSize: 26, fontWeight: '800' },
-  loading: { alignSelf: 'flex-start', minHeight: 32 },
-  error: { color: colors.danger, fontSize: 13, fontWeight: '600' },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    row: { flexDirection: 'row', gap: 8 },
+    stack: { flexDirection: 'column' },
+    stackCard: { flex: 0 },
+    card: {
+      flex: 1,
+      minWidth: 0,
+      padding: 11,
+      gap: 5,
+    },
+    icon: {
+      height: 32,
+      width: 32,
+      borderRadius: 11,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    label: { color: colors.border, fontSize: 13, fontWeight: '600' },
+    value: { color: colors.text, fontSize: 26, fontWeight: '800' },
+    loading: { alignSelf: 'flex-start', minHeight: 32 },
+    error: { color: colors.danger, fontSize: 13, fontWeight: '600' },
+  });
+}

@@ -28,6 +28,8 @@ Esta lista conserva la numeración técnica original. La asignación por sprint 
 
 ## Fase 3: Pantalla de Perfil
 
-- [ ] **T-MOB-7.6:** Implementar `ProfileScreen.tsx` con datos del usuario, estadísticas, preferencias de tema/notificaciones, cambio de contraseña y logout.
+- [x] **T-MOB-7.6:** Implementar `ProfileScreen.tsx` con datos del usuario, estadísticas, preferencias de tema/notificaciones, cambio de contraseña y logout.
   - **Avance parcial:** Implementada `mobile/src/screens/ProfileScreen.tsx` conectada a la pestaña `Profile` de `MainTabs` con lectura/edición (`GET/PUT /api/auth/me`), estado y sincronización manual de push, nota de restricciones de batería OEM Android y botón de cierre de sesión (`logout()`). Quedan pendientes estadísticas de usuario, selector de tema y formulario de cambio de contraseña.
   - **Verificación:** `npx tsc --noEmit`, `npm run lint` y `npx expo export --platform android` ejecutados sin errores.
+
+El perfil ahora consulta totales, permite elegir tema claro u oscuro y cambiar la contraseña mediante la API. La preferencia se guarda en el dispositivo y los mapas conservan su tema claro. Las pruebas locales cubren el perfil y la paleta. El cambio de contraseña de Cognito se verificó con un doble del proveedor.

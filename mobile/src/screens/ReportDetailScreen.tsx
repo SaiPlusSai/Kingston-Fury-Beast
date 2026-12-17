@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { colors, ui } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import { isAxiosError } from 'axios';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
@@ -26,6 +26,8 @@ export function ReportDetailScreen({
   navigation,
   route,
 }: NativeStackScreenProps<MyReportsStackParamList, 'ReportDetail'>) {
+  const { styles, colors } = useHaloStyles(makeStyles);
+
   const { reportId } = route.params;
   const [report, setReport] = useState<ReportItem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -230,125 +232,127 @@ export function ReportDetailScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: colors.background },
-  container: {
-    padding: 16,
-    paddingBottom: 28,
-    gap: 14,
-    width: '100%',
-    maxWidth: 690,
-    alignSelf: 'center',
-  },
-  center: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    gap: 12,
-  },
-  badges: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  idBadge: {
-    color: colors.secondary,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  statusBadge: {
-    color: colors.forestDeep,
-    backgroundColor: colors.greenTint,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  priorityBadge: {
-    color: colors.amber,
-    backgroundColor: colors.amberTint,
-    borderColor: colors.accent,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  title: ui.title,
-  category: {
-    color: colors.forest,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  card: {
-    ...ui.card,
-    padding: 16,
-    gap: 8,
-  },
-  sectionLabel: {
-    color: colors.forestDeep,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  body: {
-    color: colors.text,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  muted: {
-    color: colors.muted,
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  gallery: {
-    gap: 10,
-    paddingTop: 4,
-  },
-  photo: {
-    width: 140,
-    height: 140,
-    borderRadius: 10,
-  },
-  errorTitle: {
-    color: colors.danger,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  errorActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 10,
-    marginTop: 8,
-  },
-  primaryBtn: {
-    backgroundColor: colors.forest,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  primaryBtnText: {
-    color: colors.surface,
-    fontWeight: '700',
-  },
-  secondaryBtn: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  secondaryBtnText: {
-    color: colors.forestDeep,
-    fontWeight: '600',
-  },
-});
+function makeStyles(colors: ThemeColors, ui: ThemeUI) {
+  return StyleSheet.create({
+    scroll: { flex: 1, backgroundColor: colors.background },
+    container: {
+      padding: 16,
+      paddingBottom: 28,
+      gap: 14,
+      width: '100%',
+      maxWidth: 690,
+      alignSelf: 'center',
+    },
+    center: {
+      flex: 1,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+      gap: 12,
+    },
+    badges: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    idBadge: {
+      color: colors.secondary,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 8,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    statusBadge: {
+      color: colors.forestDeep,
+      backgroundColor: colors.greenTint,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 8,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    priorityBadge: {
+      color: colors.amber,
+      backgroundColor: colors.amberTint,
+      borderColor: colors.accent,
+      borderWidth: 1,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 8,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    title: ui.title,
+    category: {
+      color: colors.forest,
+      fontSize: 14,
+      fontWeight: '600',
+    },
+    card: {
+      ...ui.card,
+      padding: 16,
+      gap: 8,
+    },
+    sectionLabel: {
+      color: colors.forestDeep,
+      fontSize: 15,
+      fontWeight: '700',
+    },
+    body: {
+      color: colors.text,
+      fontSize: 15,
+      lineHeight: 22,
+    },
+    muted: {
+      color: colors.muted,
+      fontSize: 13,
+      textAlign: 'center',
+    },
+    gallery: {
+      gap: 10,
+      paddingTop: 4,
+    },
+    photo: {
+      width: 140,
+      height: 140,
+      borderRadius: 10,
+    },
+    errorTitle: {
+      color: colors.danger,
+      fontSize: 20,
+      fontWeight: '800',
+    },
+    errorActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: 10,
+      marginTop: 8,
+    },
+    primaryBtn: {
+      backgroundColor: colors.forest,
+      paddingHorizontal: 18,
+      paddingVertical: 10,
+      borderRadius: 10,
+    },
+    primaryBtnText: {
+      color: colors.surface,
+      fontWeight: '700',
+    },
+    secondaryBtn: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+      paddingHorizontal: 18,
+      paddingVertical: 10,
+      borderRadius: 10,
+    },
+    secondaryBtnText: {
+      color: colors.forestDeep,
+      fontWeight: '600',
+    },
+  });
+}

@@ -8,9 +8,11 @@ import {
   Text,
   View,
 } from 'react-native';
-import { colors } from '../theme';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 
 export function PhotoGallery({ photos }: { photos: string[] }) {
+  const { styles } = useHaloStyles(makeStyles);
+
   const [selected, setSelected] = useState<number | null>(null);
   const [scale, setScale] = useState(1);
   const pinch = useRef<{ distance: number; scale: number } | null>(null);
@@ -117,17 +119,19 @@ export function PhotoGallery({ photos }: { photos: string[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  thumbnails: { gap: 10, paddingTop: 4 },
-  thumbnail: { width: 140, height: 140, borderRadius: 10 },
-  viewer: { flex: 1, backgroundColor: '#111111', justifyContent: 'center' },
-  imageArea: { flex: 1, overflow: 'hidden', justifyContent: 'center' },
-  fullImage: { width: '100%', height: '100%' },
-  controls: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    padding: 16,
-    gap: 8,
-  },
-  control: { color: colors.surface, fontWeight: '700', paddingVertical: 10 },
-});
+function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
+  return StyleSheet.create({
+    thumbnails: { gap: 10, paddingTop: 4 },
+    thumbnail: { width: 140, height: 140, borderRadius: 10 },
+    viewer: { flex: 1, backgroundColor: '#111111', justifyContent: 'center' },
+    imageArea: { flex: 1, overflow: 'hidden', justifyContent: 'center' },
+    fullImage: { width: '100%', height: '100%' },
+    controls: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      padding: 16,
+      gap: 8,
+    },
+    control: { color: colors.surface, fontWeight: '700', paddingVertical: 10 },
+  });
+}
