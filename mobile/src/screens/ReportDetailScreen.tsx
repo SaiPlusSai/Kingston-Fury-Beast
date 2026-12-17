@@ -18,6 +18,7 @@ import { api, type ApiResponse } from '../api/client';
 import { PhotoGallery } from '../components/PhotoGallery';
 import { ActivityTimeline } from '../components/ActivityTimeline';
 import { ReportLocationMap } from '../components/ReportLocationMap';
+import { reportPresentation } from '../chat/reportPresentation';
 import type { MyReportsStackParamList } from '../types/navigation';
 import {
   PRIORITY_LABELS,
@@ -195,6 +196,7 @@ export function ReportDetailScreen({
       : report.imageUrl
         ? [report.imageUrl]
         : [];
+  const presentation = reportPresentation(report);
 
   return (
     <ScrollView
@@ -216,7 +218,7 @@ export function ReportDetailScreen({
       </View>
 
       <Text accessibilityRole="header" style={styles.title}>
-        {report.title}
+        {presentation.title}
       </Text>
       <Text style={styles.category}>Categoría: {report.category}</Text>
 
@@ -228,7 +230,7 @@ export function ReportDetailScreen({
       <View style={styles.card}>
         <Text style={styles.sectionLabel}>Ubicación</Text>
         <Text style={styles.body}>
-          {report.location || report.exactZone || 'Ubicación registrada'}
+          {presentation.location || 'Ubicación registrada'}
         </Text>
         <Text style={styles.muted}>
           {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}

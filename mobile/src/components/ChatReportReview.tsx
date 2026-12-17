@@ -11,7 +11,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { parseReportDraft, type TextReportDraft } from '../chat/reportDraft';
+import {
+  cleanLocationReference,
+  parseReportDraft,
+  type TextReportDraft,
+} from '../chat/reportDraft';
 import {
   matchesPlaceReference,
   searchDraftPlaces,
@@ -177,7 +181,9 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
           title: title.trim(),
           description: description.trim(),
           category,
-          ...(address.trim() ? { location: address.trim() } : {}),
+          ...(address.trim()
+            ? { location: cleanLocationReference(address) }
+            : {}),
         },
         [],
         online
