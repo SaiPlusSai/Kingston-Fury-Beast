@@ -186,7 +186,7 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       maxWidth: 780,
     },
     header: {
-      backgroundColor: colors.forest,
+      backgroundColor: colors.brandSurface,
       padding: 20,
       borderRadius: 22,
       gap: 7,
@@ -203,7 +203,7 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       right: -28,
     },
     greeting: {
-      color: colors.surface,
+      color: colors.onForest,
       fontSize: 28,
       fontWeight: '800',
       letterSpacing: -0.6,

@@ -167,3 +167,7 @@ Codex ajustó el arranque local para aceptar las credenciales de correo del ento
 Codex preparó la integración de Cognito con SES mediante CloudFormation, ajustó los permisos y el flujo de autenticación, y añadió pruebas y una guía de despliegue. El envío real requiere configurar una identidad SES y verificar el entorno AWS. La revisión humana queda pendiente.
 
 Codex añadió una opción de correo predeterminado de Cognito para demostraciones fuera de producción. La revisión humana queda pendiente.
+
+Codex ajustó la paleta oscura móvil y el contraste de etiquetas y controles. Añadió una prueba de contraste para ambas paletas y ejecutó las pruebas móviles. La valoración visual y la revisión humana quedan pendientes.
+
+Codex corrigió las indicaciones de los campos móviles para mantener su contraste y suavizó el fondo y borde del botón de cerrar sesión en modo oscuro. Se comprobó el botón en Android con Expo Go. La revisión humana queda pendiente.

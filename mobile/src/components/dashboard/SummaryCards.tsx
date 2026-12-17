@@ -102,7 +102,7 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       justifyContent: 'center',
       alignItems: 'center',
     },
-    label: { color: colors.border, fontSize: 13, fontWeight: '600' },
+    label: { color: colors.secondary, fontSize: 13, fontWeight: '600' },
     value: { color: colors.text, fontSize: 26, fontWeight: '800' },
     loading: { alignSelf: 'flex-start', minHeight: 32 },
     error: { color: colors.danger, fontSize: 13, fontWeight: '600' },

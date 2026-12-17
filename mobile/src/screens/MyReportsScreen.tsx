@@ -143,8 +143,8 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       justifyContent: 'center',
     },
     chipActive: {
-      backgroundColor: colors.forest,
-      borderColor: colors.forest,
+      backgroundColor: colors.brandSurface,
+      borderColor: colors.brandSurface,
     },
     chipText: {
       color: colors.secondary,
@@ -152,7 +152,7 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       fontWeight: '600',
     },
     chipTextActive: {
-      color: colors.surface,
+      color: colors.onForest,
     },
     error: {
       color: colors.danger,
