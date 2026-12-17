@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { wsUrl, type Client } from '../api/client';
 import { useChatStore } from '../store/useChatStore';
+import { useReportUpdates } from '../store/useReportUpdates';
 
 type SocketState = 'offline' | 'connecting' | 'connected';
 type Incoming = {
   type?: string;
+  event?: string;
   text?: string;
   message?: string;
   data?: { message?: string };
@@ -20,7 +22,8 @@ export function useMobileWebSocket(client: Client, online: boolean) {
   const [state, setState] = useState<SocketState>('offline');
   const [typing, setTyping] = useState(false);
   const [foreground, setForeground] = useState(
-    AppState.currentState === 'active'
+    AppState.currentState !== 'background' &&
+      AppState.currentState !== 'inactive'
   );
   const append = useChatStore((store) => store.append);
 
@@ -137,6 +140,12 @@ export function useMobileWebSocket(client: Client, online: boolean) {
               clearTimeout(responseTimeout.current);
               responseTimeout.current = undefined;
               setTyping(false);
+            } else if (
+              frame.type === 'notification' &&
+              (frame.event === 'REPORT_STATUS_UPDATED' ||
+                frame.event === 'REPORT_CREATED')
+            ) {
+              useReportUpdates.getState().notify();
             } else if (
               frame.type === 'notification' &&
               typeof frame.data?.message === 'string'

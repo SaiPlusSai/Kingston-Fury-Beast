@@ -46,12 +46,14 @@ test('offers all official categories and exposes the selected radio state', () =
   const onChange = jest.fn();
   const props = { disabled: false, onChange };
   const view = render(createElement(CategorySelector, props));
+  fireEvent.press(view.getByLabelText('Elegir categoría'));
   expect(view.getAllByRole('radio')).toHaveLength(7);
   fireEvent.press(view.getByRole('radio', { name: 'Incendio' }));
   expect(onChange).toHaveBeenCalledWith('incendio');
   view.rerender(
     createElement(CategorySelector, { ...props, value: 'incendio' })
   );
+  fireEvent.press(view.getByLabelText('Elegir categoría'));
   expect(
     view.getByRole('radio', { name: 'Incendio', checked: true })
   ).toBeTruthy();

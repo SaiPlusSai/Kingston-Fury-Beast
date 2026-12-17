@@ -26,7 +26,13 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
     character?.name ??
     { user: 'Tú', bot: 'Asistente', system: 'Sistema' }[message.sender];
   return (
-    <View style={[styles.bubble, message.sender === 'user' && styles.own]}>
+    <View
+      style={[
+        styles.bubble,
+        message.sender === 'bot' && styles.assistant,
+        message.sender === 'user' && styles.own,
+      ]}
+    >
       <View style={styles.author}>
         {character && (
           <Image
@@ -60,6 +66,12 @@ function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
       alignSelf: 'flex-end',
       backgroundColor: colors.greenTint,
       borderColor: colors.controlBorder,
+    },
+    assistant: {
+      backgroundColor: 'transparent',
+      borderWidth: 0,
+      paddingHorizontal: 0,
+      maxWidth: '96%',
     },
     author: {
       flexDirection: 'row',

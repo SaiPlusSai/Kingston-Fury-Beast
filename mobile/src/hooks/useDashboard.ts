@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   countActiveReports,
   countNearbyToday,
@@ -33,8 +33,12 @@ export function useDashboard(center: Coordinates, locationReady: boolean) {
     const coordinates = { latitude, longitude };
 
     async function load() {
-      setNearby({ state: 'loading' });
-      setToday({ state: 'loading' });
+      setNearby((previous) =>
+        previous.state === 'ready' ? previous : { state: 'loading' }
+      );
+      setToday((previous) =>
+        previous.state === 'ready' ? previous : { state: 'loading' }
+      );
       try {
         const first = await getNearbyReports(coordinates, signal);
         if (signal.aborted) return;
@@ -46,12 +50,19 @@ export function useDashboard(center: Coordinates, locationReady: boolean) {
           const count = await countNearbyToday(coordinates, first, signal);
           if (!signal.aborted) setToday({ state: 'ready', data: count });
         } catch {
-          if (!signal.aborted) setToday({ state: 'error' });
+          if (!signal.aborted)
+            setToday((previous) =>
+              previous.state === 'ready' ? previous : { state: 'error' }
+            );
         }
       } catch {
         if (!signal.aborted) {
-          setNearby({ state: 'error' });
-          setToday({ state: 'error' });
+          setNearby((previous) =>
+            previous.state === 'ready' ? previous : { state: 'error' }
+          );
+          setToday((previous) =>
+            previous.state === 'ready' ? previous : { state: 'error' }
+          );
         }
       }
     }
@@ -65,7 +76,7 @@ export function useDashboard(center: Coordinates, locationReady: boolean) {
     today,
     active,
     alerts,
-    reload: () => setAttempt((value) => value + 1),
+    reload: useCallback(() => setAttempt((value) => value + 1), []),
   };
 }
 
@@ -87,12 +98,16 @@ function useDashboardRequest(
       },
       () => {
         if (!signal.aborted)
-          setCompleted({ attempt, result: { state: 'error' } });
+          setCompleted((previous) =>
+            previous?.result.state === 'ready'
+              ? { ...previous, attempt }
+              : { attempt, result: { state: 'error' } }
+          );
       }
     );
     return () => controller.abort();
   }, [request, attempt]);
-  return completed?.attempt === attempt
+  return completed?.result.state === 'ready' || completed?.attempt === attempt
     ? completed.result
     : { state: 'loading' as const };
 }

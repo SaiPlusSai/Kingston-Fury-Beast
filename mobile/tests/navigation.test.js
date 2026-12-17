@@ -25,8 +25,17 @@ jest.mock('@react-navigation/bottom-tabs', () => ({
   createBottomTabNavigator: () => ({ Navigator: 'Tabs', Screen: 'Screen' }),
 }));
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
-jest.mock('expo-blur', () => ({ BlurTargetView: 'BlurTargetView', BlurView: 'BlurView' }));
+jest.mock('expo-blur', () => ({
+  BlurTargetView: 'BlurTargetView',
+  BlurView: 'BlurView',
+}));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'LinearGradient' }));
+jest.mock('../src/chat/ChatConnectionProvider', () => ({
+  ChatConnectionProvider: ({ children }) => children,
+}));
+jest.mock('../src/guidance/GuideProvider', () => ({
+  GuideProvider: ({ children }) => children,
+}));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ bottom: 0 }),
 }));
@@ -34,9 +43,15 @@ jest.mock('../src/theme', () => {
   const actual = jest.requireActual('../src/theme');
   return {
     ...actual,
-    useHaloTheme: () => ({ colors: actual.colors, ui: actual.ui, mode: 'light' }),
+    useHaloTheme: () => ({
+      colors: actual.colors,
+      ui: actual.ui,
+      mode: 'light',
+    }),
     useHaloStyles: (makeStyles) => ({
-      colors: actual.colors, ui: actual.ui, mode: 'light',
+      colors: actual.colors,
+      ui: actual.ui,
+      mode: 'light',
       styles: makeStyles(actual.colors, actual.ui),
     }),
   };
@@ -58,7 +73,9 @@ jest.mock('../src/screens/ProfileScreen', () => ({
   ProfileScreen: 'ProfileScreen',
 }));
 jest.mock('../src/screens/LoginScreen', () => ({ LoginScreen: 'LoginScreen' }));
-jest.mock('../src/screens/RegisterScreen', () => ({ RegisterScreen: 'RegisterScreen' }));
+jest.mock('../src/screens/RegisterScreen', () => ({
+  RegisterScreen: 'RegisterScreen',
+}));
 jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Platform: { OS: 'android', select: (spec) => spec.android ?? spec.default },
@@ -93,7 +110,9 @@ test('switches session trees using distinct keys to discard prior history', () =
 
 test('keeps the five tabs, labels and focus icons', () => {
   let renderer;
-  act(() => { renderer = create(React.createElement(MainTabs)); });
+  act(() => {
+    renderer = create(React.createElement(MainTabs));
+  });
   const { props } = renderer.root.findByType('Tabs');
   expect(props.initialRouteName).toBe('Home');
   expect(props.children[0].props.component).toBe(HomeScreen);

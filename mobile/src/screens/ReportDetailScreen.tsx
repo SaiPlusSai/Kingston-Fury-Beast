@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useForegroundRefresh } from '../hooks/useForegroundRefresh';
 import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import { isAxiosError } from 'axios';
@@ -39,6 +40,9 @@ export function ReportDetailScreen({
   const [errorKind, setErrorKind] = useState<DetailErrorKind | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [retryCount, setRetryCount] = useState(0);
+  const hasReport = useRef(false);
+  const refresh = useCallback(() => setRetryCount((value) => value + 1), []);
+  useForegroundRefresh(refresh, 45000);
   const [comment, setComment] = useState('');
   const [commentMessage, setCommentMessage] = useState('');
   const [sending, setSending] = useState(false);
@@ -88,10 +92,18 @@ export function ReportDetailScreen({
           return;
         }
 
+        hasReport.current = true;
+        setErrorKind(null);
         setReport(item);
       })
       .catch((failure: unknown) => {
         if (!active) return;
+        if (
+          hasReport.current &&
+          (!isAxiosError(failure) ||
+            ![403, 404].includes(failure.response?.status ?? 0))
+        )
+          return;
         if (isAxiosError(failure)) {
           const status = failure.response?.status;
           if (status === 404) {
