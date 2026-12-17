@@ -137,3 +137,5 @@ Codex ajustó la presentación de las respuestas del chatbot móvil para convert
 ### Registro ciudadano y tareas de Alan
 
 Codex asistió en la implementación del formulario móvil de registro y su conexión al endpoint existente, además de preparar la prueba de persistencia de sesión. El backend autoconfirma la cuenta; el flujo OTP y la zona requieren acordar un contrato adicional. La revisión humana queda pendiente.
+
+Codex añadió la carga incremental y los filtros de Mis Reportes usando la paginación existente. Una prueba automatizada verifica la acumulación y la recarga. La paginación por cursor y la selección múltiple requieren revisar el contrato. La revisión humana queda pendiente.
