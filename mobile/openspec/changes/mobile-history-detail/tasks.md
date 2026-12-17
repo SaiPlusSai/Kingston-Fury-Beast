@@ -6,6 +6,8 @@ Todas las tareas corresponden al Sprint 5 y se encuentran en estado planificado 
 
 ## Fase 1: Listado, Paginación y Filtros
 
+La lista incorpora carga incremental de 20 elementos, filtros de estado y categoría y recarga. La API actual usa `page` y `limit` y admite un valor por filtro. Queda pendiente acordar el contrato de cursor y selección múltiple descrito en el diseño.
+
 - [ ] **T-MOB-5.1:** Implementar el hook `useMyReports.ts` con soporte para paginación por cursor DynamoDB, pull-to-refresh y filtrado local/remoto.
   - **Verificación:** Prueba unitaria con Axios Mock valida la acumulación de páginas y la recarga limpia.
 

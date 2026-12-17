@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { colors, ui } from '../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -11,13 +11,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { api, type ApiResponse } from '../api/client';
+import { useMyReports } from '../hooks/useMyReports';
+import { categories } from '../services/offlineSyncService';
 import type { MyReportsStackParamList } from '../types/navigation';
-import {
-  STATUS_LABELS,
-  type PaginatedReports,
-  type ReportItem,
-} from '../types/report';
+import { STATUS_LABELS } from '../types/report';
 
 const STATUS_FILTERS: { label: string; value?: string }[] = [
   { label: 'Todos' },
@@ -29,43 +26,19 @@ const STATUS_FILTERS: { label: string; value?: string }[] = [
 export function MyReportsScreen({
   navigation,
 }: NativeStackScreenProps<MyReportsStackParamList, 'MyReportsList'>) {
-  const [reports, setReports] = useState<ReportItem[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string | undefined>();
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    void api
-      .get<ApiResponse<PaginatedReports>>('/reports', {
-        params: {
-          limit: 30,
-          ...(selectedStatus ? { status: selectedStatus } : {}),
-        },
-      })
-      .then(({ data }) => {
-        if (!active) return;
-        const list = data.data?.data ?? [];
-        setReports(list.filter((item) => item.status !== 'deleted'));
-      })
-      .catch(() => {
-        if (!active) return;
-        setError(
-          'No se pudieron cargar tus reportes. Desliza para reintentar.'
-        );
-      })
-      .finally(() => {
-        if (!active) return;
-        setLoading(false);
-        setRefreshing(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [selectedStatus, refreshTick]);
+  const [selectedCategory, setSelectedCategory] = useState<
+    string | undefined
+  >();
+  const {
+    reports,
+    loading,
+    refreshing,
+    loadingMore,
+    error,
+    refresh,
+    loadMore,
+  } = useMyReports(selectedStatus, selectedCategory);
 
   return (
     <View style={styles.container}>
@@ -86,8 +59,6 @@ export function MyReportsScreen({
               accessibilityLabel={`Filtrar por ${filter.label}`}
               accessibilityState={{ selected: active }}
               onPress={() => {
-                setError('');
-                setLoading(true);
                 setSelectedStatus(filter.value);
               }}
               style={[styles.chip, active && styles.chipActive]}
@@ -100,10 +71,44 @@ export function MyReportsScreen({
         })}
       </View>
 
+      <View style={styles.filters}>
+        {[[undefined, 'Todas'], ...categories].map(([value, label]) => (
+          <Pressable
+            key={value ?? 'all'}
+            accessibilityRole="button"
+            accessibilityLabel={`Categoría ${label}`}
+            accessibilityState={{ selected: selectedCategory === value }}
+            onPress={() => setSelectedCategory(value)}
+            style={[
+              styles.chip,
+              selectedCategory === value && styles.chipActive,
+            ]}
+          >
+            <Text
+              style={[
+                styles.chipText,
+                selectedCategory === value && styles.chipTextActive,
+              ]}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
       {!!error && (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {error}
-        </Text>
+        <View>
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+          <Text
+            accessibilityRole="button"
+            style={styles.chipText}
+            onPress={reports.length ? loadMore : refresh}
+          >
+            Reintentar
+          </Text>
+        </View>
       )}
 
       {loading ? (
@@ -116,13 +121,18 @@ export function MyReportsScreen({
         <FlatList
           data={reports}
           keyExtractor={(item) => item.reportId}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : undefined
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => {
-                setError('');
-                setRefreshing(true);
-                setRefreshTick((n) => n + 1);
+                refresh();
               }}
               tintColor={colors.primary}
             />
