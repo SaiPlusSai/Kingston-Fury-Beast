@@ -277,3 +277,6 @@ Copiar y pegar al agregar un nuevo experimento:
 
 *Última actualización: 29/10/2026 — EXP-000 a EXP-003 con resultados; H-1 a H-4 documentados*
 *Autores: Equipo HALO | Asistencia de IA: Antigravity (Google DeepMind) y Claude Code*
+# Corrida de producción del 17 de diciembre de 2026
+
+EventBridge quedó programado a las 03:00 de La Paz. La primera invocación, realizada durante el despliegue, leyó DynamoDB y publicó el pronóstico de siete zonas en S3. Se agregaron 104 reportes observados y se usó una partición temporal de 73 días para comparar los modelos. El API leyó el mismo objeto y devolvió siete puntos para el mapa. [Métricas y alcance](qa_alan_integracion.md#verificación-de-cierre-del-17-de-diciembre-de-2026).

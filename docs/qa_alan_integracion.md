@@ -1,5 +1,21 @@
 # Evidencia de integración de Alan
 
+## Verificación de cierre del 17 de diciembre de 2026
+
+- La regresión del chatbot verifica que un error de guardado conserva el borrador, evita devolver un ID de éxito y reutiliza la misma clave cuando se reintenta. El registro usa el servicio común de reportes y acepta coordenadas GPS, una dirección geocodificada o el centro del macrodistrito seleccionado expresamente, identificado como ubicación aproximada.
+- En LocalStack, un cliente abrió un WebSocket autenticado y completó un reporte. La prueba comprobó su persistencia, su aparición en la consulta administrativa utilizada por el mapa, la notificación WebSocket del cambio de estado y su inclusión en la agregación observada del pronóstico que S3 sirvió a la API.
+- En AWS, la primera ejecución de Lambda analizó **104 reportes de DynamoDB** y publicó las predicciones de **7 zonas**. La API desplegada leyó `forecasts/2026-12-17.json`. Se configuró la ejecución diaria a las **03:00 de Bolivia**, con una alarma de errores y un tema SNS de operación. La entrega de alertas por correo depende de una suscripción confirmada del responsable.
+- En producción, una cuenta temporal inició sesión contra Cognito y recibió `pong` por el WebSocket autenticado. Se eliminó la cuenta de prueba tras la verificación.
+- En un holdout temporal de **73 días**, Prophet obtuvo MAE 0,1992 y RMSE 0,3382. ARIMA obtuvo MAE 0,2062 y RMSE 0,3513. La línea base estacional obtuvo MAE 0,1361 y RMSE 0,3473. Los errores se expresan en incidentes por zona y día. El P95 local del heartbeat fue 0,223 ms en 1000 muestras con entrega simulada a API Gateway.
+- Se verificó `eas.json` para APK interno y AAB de producción, además de la exportación Android de Metro. La aceptación en dos teléfonos y la entrega real de Expo Push requieren ejecutar el APK con las credenciales FCM del proyecto y los dispositivos disponibles.
+
+| Alcance móvil | Cobertura de líneas | Cobertura de funciones |
+| --- | ---: | ---: |
+| Autenticación (pantallas, cliente API, store y almacenamiento de sesión) | 91,98 % | 90,00 % |
+| Reportes (formulario, historial, detalle, componentes y hooks) | 88,81 % | 83,53 % |
+| Offline (cola y cifrado de borradores) | 88,24 % | 82,35 % |
+| Suite móvil completa (62 pruebas) | 82,88 % | 80,00 % |
+
 ## Verificación local
 
 La prueba `backend/src/tests/reportEvidence.localstack.test.js` usa una instancia aislada de LocalStack. Verifica la carga y descarga de evidencia en S3, la creación idempotente, los permisos de lectura y borrado, la actualización de estado, el historial, la consulta administrativa y la notificación persistida. También comprueba el acceso autorizado al estado desde el chatbot. La geocodificación se simula para evitar llamadas externas.

@@ -267,10 +267,19 @@ Abre tu navegador e ingresa a:
 
 ### 🟣 3. Iniciar el Pipeline de Inteligencia Artificial (Sprint 0)
 
-El módulo de predicción de hotspots tiene un pipeline de ciencia de datos listo para evaluación.
+El módulo de predicción calcula un pronóstico diario para los macrodistritos de La Paz. EventBridge inicia el trabajo a las 03:00 de Bolivia. Lambda lee DynamoDB y publica un JSON fechado en S3. El dashboard muestra los resultados de ese archivo y distingue los pronósticos entrenados con datos sintéticos. El [registro de integración](docs/qa_alan_integracion.md) contiene las comprobaciones y métricas.
+
+Para publicar una nueva imagen del predictor en la cuenta autorizada, construye el contenedor y usa el despliegue de `prediction-service/` desde la raíz del repositorio.
+
+```powershell
+docker build --platform linux/amd64 --provenance=false -t halo-predictions:release prediction-service
+python prediction-service/deploy.py --profile halo --account 123456789012 --image halo-predictions:release
+```
+
+Sustituye el perfil y el número de cuenta de ejemplo por los autorizados para HALO.
 
 #### Paso 3.1: Entorno Virtual e Instalación
-> ⚠️ Usa **Python 3.11** (igual que `prediction-service/Dockerfile`). Con Python 3.13 en Windows, `pandas==2.2.2` no tiene wheel y la instalación falla.
+Usa **Python 3.11** para las pruebas locales en Windows. El contenedor de Lambda usa Python 3.12. Las dependencias fijadas de pandas requieren una versión compatible.
 
 Abre una terminal en la carpeta del servicio:
 ```bash
@@ -297,7 +306,7 @@ python -m src.models.evaluator
 ```
 Genera `output/evaluation_report_YYYY-MM-DD.json` y muestra la tabla comparativa en consola. Los resultados y la comparación contra la línea base están en `docs/baseline.md` y `docs/experiment_log.md`.
 
-> ⚠️ **Antes de confiar en las métricas de Prophet**, `src/models/evaluator.py` debe importar `sys` (hallazgo H-1 en `docs/experiment_log.md`). Sin esa corrección, el evaluador rellena las métricas de Prophet con valores sintéticos.
+El evaluador omite las métricas de Prophet de una zona si no obtiene predicciones válidas. El campo `training_source` identifica si el pronóstico se entrenó con reportes o con el conjunto sintético de respaldo.
 
 ---
 

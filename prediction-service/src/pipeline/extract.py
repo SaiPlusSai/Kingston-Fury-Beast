@@ -165,6 +165,8 @@ def load_synthetic_data(
 def scan_dynamodb_table(
     table: Any,
     limit_per_page: Optional[int] = None,
+    projection: Optional[str] = None,
+    names: Optional[Dict[str, str]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Ejecuta un Scan completo con paginación nativa de DynamoDB utilizando
@@ -172,6 +174,10 @@ def scan_dynamodb_table(
     """
     items: List[Dict[str, Any]] = []
     scan_kwargs: Dict[str, Any] = {}
+    if projection:
+        scan_kwargs["ProjectionExpression"] = projection
+    if names:
+        scan_kwargs["ExpressionAttributeNames"] = names
     if limit_per_page is not None and limit_per_page > 0:
         scan_kwargs["Limit"] = limit_per_page
 

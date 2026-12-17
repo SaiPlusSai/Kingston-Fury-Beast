@@ -13,7 +13,8 @@
     "type-check": "tsc --noEmit",
     "test": "jest --runInBand",
     "test:auth": "jest --runInBand tests/auth.test.js",
-    "prebuild": "expo prebuild"
+    "prebuild": "expo prebuild",
+    "eas-build-post-install": "node -e \"const fs = require('node:fs'); const file = process.env.GOOGLE_SERVICES_JSON; if (file) fs.copyFileSync(file, 'android/app/google-services.json');\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

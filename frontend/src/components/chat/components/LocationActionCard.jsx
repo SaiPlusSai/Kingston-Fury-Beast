@@ -14,14 +14,16 @@ const MACRODISTRITOS = [
 export default function LocationActionCard({ onSelectLocation, disabled = false }) {
   const [isLocating, setIsLocating] = useState(false);
   const [gpsFound, setGpsFound] = useState(null);
+  const [gpsUnavailable, setGpsUnavailable] = useState(false);
 
   const handleGetGps = () => {
     if (!navigator.geolocation) {
-      onSelectLocation('Ubicación: La Paz (Centro)');
+      setGpsUnavailable(true);
       return;
     }
 
     setIsLocating(true);
+    setGpsUnavailable(false);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setIsLocating(false);
@@ -34,7 +36,7 @@ export default function LocationActionCard({ onSelectLocation, disabled = false 
       },
       () => {
         setIsLocating(false);
-        onSelectLocation('Ubicación aproximada: La Paz, Macrodistrito Centro');
+        setGpsUnavailable(true);
       },
       { timeout: 6000, enableHighAccuracy: true }
     );
@@ -73,6 +75,11 @@ export default function LocationActionCard({ onSelectLocation, disabled = false 
           </>
         )}
       </button>
+      {gpsUnavailable && (
+        <p role="status" className="mb-2 text-xs text-slate-700 dark:text-slate-200">
+          No se pudo obtener el GPS. Elige un macrodistrito o escribe la dirección.
+        </p>
+      )}
 
       {/* Macrodistritos */}
       <div>

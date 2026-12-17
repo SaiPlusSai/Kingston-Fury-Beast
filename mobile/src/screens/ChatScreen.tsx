@@ -16,6 +16,7 @@ import { QuickReplies } from '../components/QuickReplies';
 import { TypingIndicator } from '../components/TypingIndicator';
 import { chatMascots, mascotIds } from '../components/chatMascots';
 import { useMobileWebSocket } from '../hooks/useMobileWebSocket';
+import { useUserLocation } from '../hooks/useUserLocation';
 import { useChatStore } from '../store/useChatStore';
 
 export function ChatScreen({
@@ -29,11 +30,22 @@ export function ChatScreen({
 
   const [input, setInput] = useState('');
   const { state, typing, send } = useMobileWebSocket(client, online);
+  const location = useUserLocation({ automatic: false });
   const messages = useChatStore((store) => store.messages);
   const replies = useChatStore((store) => store.replies);
   const mascot = useChatStore((store) => store.mascot);
   const selectMascot = useChatStore((store) => store.selectMascot);
-  const disabled = state !== 'connected' || typing;
+  const disabled = state !== 'connected' || typing || location.loading;
+  const offersLocation = replies.includes('Usar mi ubicación');
+
+  async function sendLocation() {
+    const coordinates = await location.locate();
+    if (coordinates) {
+      send(
+        `GPS: [${coordinates.latitude.toFixed(6)}, ${coordinates.longitude.toFixed(6)}]`
+      );
+    }
+  }
 
   return (
     <View style={styles.screen}>
@@ -103,7 +115,19 @@ export function ChatScreen({
         contentContainerStyle={styles.messages}
       />
       {typing && <TypingIndicator name={chatMascots[mascot].name} />}
-      <QuickReplies replies={replies} disabled={disabled} onReply={send} />
+      {offersLocation && !!location.error && (
+        <Text accessibilityRole="alert" style={styles.offline}>
+          {location.error}
+        </Text>
+      )}
+      <QuickReplies
+        replies={replies}
+        disabled={disabled}
+        onReply={(reply) => {
+          if (reply === 'Usar mi ubicación') void sendLocation();
+          else send(reply);
+        }}
+      />
       <View style={styles.actions}>
         <TextInput
           accessibilityLabel="Mensaje"

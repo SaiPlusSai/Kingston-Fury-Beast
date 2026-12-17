@@ -105,18 +105,18 @@ Las tareas conservan su orden técnico por dependencias. En una HU móvil autori
 
 ### 2.3 Despliegue y Scheduling
 
-- [ ] **T-2.7:** Implementar `prediction-service/src/handler.py` — entry point de Lambda que orquesta todo el pipeline: (1) Extraer datos, (2) Transformar, (3) Entrenar Prophet por zona, (4) Entrenar ARIMA por zona, (5) Evaluar y comparar, (6) Serializar predicciones y métricas en JSON, (7) Subir resultados a S3.
+- [x] **T-2.7:** Implementar `prediction-service/src/handler.py` — entry point de Lambda que orquesta todo el pipeline: (1) Extraer datos, (2) Transformar, (3) Entrenar Prophet por zona, (4) Entrenar ARIMA por zona, (5) Evaluar y comparar, (6) Serializar predicciones y métricas en JSON, (7) Subir resultados a S3.
  - **Verificación:** Invocar el handler localmente (`docker run ... handler.lambda_handler`) produce los archivos JSON esperados en la carpeta de output (simulando S3 localmente).
 
-- [ ] **T-2.8:** Configurar el Dockerfile completo para Lambda Container Image con todas las dependencias de Python. Hacer build, tag y push de la imagen a ECR. Crear la función Lambda en `serverless.yml` (o manualmente via CLI) apuntando a la imagen de ECR.
+- [x] **T-2.8:** Configurar el Dockerfile completo para Lambda Container Image con todas las dependencias de Python. Hacer build, tag y push de la imagen a ECR. Crear la función Lambda en `serverless.yml` (o manualmente via CLI) apuntando a la imagen de ECR.
  - **Verificación:** `docker push` completa sin errores; la función Lambda se crea en la consola de AWS apuntando a la imagen correcta; una invocación de prueba devuelve resultados.
 
-- [ ] **T-2.9:** Configurar la regla de EventBridge en `serverless.yml` para ejecutar la Lambda de predicción diariamente a las 03:00 AM. Agregar una notificación SNS para alertar si el job falla.
+- [x] **T-2.9:** Configurar la regla de EventBridge en `serverless.yml` para ejecutar la Lambda de predicción diariamente a las 03:00 AM. Agregar una notificación SNS para alertar si el job falla.
  - **Verificación:** La regla aparece en la consola de EventBridge; un trigger manual de prueba ejecuta correctamente la Lambda y genera resultados en S3.
 
 ### 2.4 Endpoints de Consulta
 
-- [ ] **T-2.10:** Implementar `src/routes/admin/predictions.js` en el backend Node.js con los endpoints: `GET /api/admin/predictions` (todas las zonas), `GET /api/admin/predictions/:zoneId` (zona específica con histórico), `GET /api/admin/predictions/heatmap` (datos del mapa de calor). Todos leen los JSON de S3 generados por el job batch.
+- [x] **T-2.10:** Implementar `src/routes/admin/predictions.js` en el backend Node.js con los endpoints: `GET /api/admin/predictions` (todas las zonas), `GET /api/admin/predictions/:zoneId` (zona específica con histórico), `GET /api/admin/predictions/heatmap` (datos del mapa de calor). Todos leen los JSON de S3 generados por el job batch.
  - **Verificación:** Tras una ejecución exitosa del job de predicción, los 3 endpoints devuelven datos JSON válidos con las predicciones y métricas.
 
 ---

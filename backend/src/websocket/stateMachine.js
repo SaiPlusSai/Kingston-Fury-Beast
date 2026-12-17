@@ -1,8 +1,12 @@
 const { GetCommand, PutCommand, DeleteCommand } = require('@aws-sdk/lib-dynamodb');
 const { getDynamoDbDocClient } = require('../aws/clients');
 const { env } = require('../config/env');
-const { v4: uuidv4 } = require('uuid');
+const { v4: uuidv4, v5: uuidv5 } = require('uuid');
 const { generateGeminiReply } = require('../services/gemini.service');
+const reportService = require('../services/report.service');
+const locationService = require('../aws/location.service');
+const { REPORT_CATEGORIES } = require('../constants/reportCategories');
+const { zones } = require('../../data/predictions/zones.json');
 
 /**
  * Chat creation state machine states:
@@ -20,15 +24,65 @@ const STATES = {
 };
 
 const CATEGORIES = {
-  '1': 'Seguridad / Robo',
-  '2': 'Accidente de Tránsito',
-  '3': 'Infraestructura / Bache / Luminaria',
-  '4': 'Incendio / Fuga de gas',
-  '5': 'Emergencia Médica',
-  '6': 'Otro',
+  1: 'Seguridad / Robo',
+  2: 'Accidente de Tránsito',
+  3: 'Infraestructura / Bache / Luminaria',
+  4: 'Incendio / Fuga de gas',
+  5: 'Emergencia Médica',
+  6: 'Otro',
 };
 
 const VALID_CATEGORIES = Object.values(CATEGORIES);
+const LOCATION_ACTIONS = [
+  'Usar mi ubicación',
+  ...zones.map((zone) => `Macrodistrito ${zone.zoneName}`),
+];
+const CATEGORY_CODES = Object.fromEntries(
+  Object.values(CATEGORIES).map((label, i) => [
+    label,
+    [
+      REPORT_CATEGORIES.CRIME,
+      REPORT_CATEGORIES.ACCIDENT,
+      REPORT_CATEGORIES.INFRASTRUCTURE,
+      REPORT_CATEGORIES.FIRE,
+      REPORT_CATEGORIES.OTHER,
+      REPORT_CATEGORIES.OTHER,
+    ][i],
+  ]),
+);
+
+async function resolveCoordinates(location) {
+  const gps =
+    /^(?:GPS:\s*)?\[?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]?(?:\s+-\s+.+)?$/i.exec(
+      location,
+    );
+  const district = location
+    .replace(/^macrodistrito\s+/i, '')
+    .replace(/\s*\([^)]+\)$/, '')
+    .trim();
+  const matched = zones.find(
+    (zone) => zone.zoneName.localeCompare(district, 'es', { sensitivity: 'base' }) === 0,
+  );
+  if (matched) {
+    return {
+      latitude: matched.centerLatitude,
+      longitude: matched.centerLongitude,
+      location: `Ubicación aproximada: macrodistrito ${matched.zoneName}`,
+    };
+  }
+  const [place] = gps
+    ? [{ latitude: Number(gps[1]), longitude: Number(gps[2]) }]
+    : await locationService.searchPlaces(location, 1);
+  if (
+    Math.abs(place?.latitude) <= 90 &&
+    Math.abs(place?.longitude) <= 180 &&
+    Number.isFinite(place.latitude) &&
+    Number.isFinite(place.longitude)
+  ) {
+    return { latitude: place.latitude, longitude: place.longitude };
+  }
+  return null;
+}
 
 /**
  * Categorizes citizen input into one of the 6 canonical categories
@@ -41,7 +95,11 @@ async function resolveCategory(rawText) {
   const lower = text.toLowerCase();
 
   // Exclude greetings and pleasantries from being categorized as incidents
-  if (/^(hola+|holi|holis|buenos?\s+d[ií]as?|buenas?|buen\s*d[ií]a|hey|saludos|que\s+tal|c[oó]mo\s+est[aá]s)/i.test(lower)) {
+  if (
+    /^(hola+|holi|holis|buenos?\s+d[ií]as?|buenas?|buen\s*d[ií]a|hey|saludos|que\s+tal|c[oó]mo\s+est[aá]s)/i.test(
+      lower,
+    )
+  ) {
     return null;
   }
 
@@ -54,7 +112,8 @@ async function resolveCategory(rawText) {
   // 2. Direct exact or prefix matches
   if (/^(seguridad|robo|asalto)/i.test(lower)) return 'Seguridad / Robo';
   if (/^(accidente|tr[aá]nsito|choque)/i.test(lower)) return 'Accidente de Tránsito';
-  if (/^(infraestructura|bache|luminaria|foco)/i.test(lower)) return 'Infraestructura / Bache / Luminaria';
+  if (/^(infraestructura|bache|luminaria|foco)/i.test(lower))
+    return 'Infraestructura / Bache / Luminaria';
   if (/^(incendio|fuga|fuego|gas)/i.test(lower)) return 'Incendio / Fuga de gas';
   if (/^(m[eé]dica|salud|herido|ambulancia)/i.test(lower)) return 'Emergencia Médica';
   if (/^(otro|ningun)/i.test(lower)) return 'Otro';
@@ -63,13 +122,25 @@ async function resolveCategory(rawText) {
   if (/\b(incendio|fuego|quema|fuga.*gas|gas|garrafa|humo|explosi[oó]n)\b/i.test(lower)) {
     return 'Incendio / Fuga de gas';
   }
-  if (/\b(accidente|choque|colisi[oó]n|atropell|vuelco|tr[aá]nsito|veh[ií]cul|minib[uú]s|auto|motocicleta|moto)\b/i.test(lower)) {
+  if (
+    /\b(accidente|choque|colisi[oó]n|atropell|vuelco|tr[aá]nsito|veh[ií]cul|minib[uú]s|auto|motocicleta|moto)\b/i.test(
+      lower,
+    )
+  ) {
     return 'Accidente de Tránsito';
   }
-  if (/\b(bache|hueco|luminaria|foco|poste|alcantarilla|tuber[ií]a|acera|pavimento|alumbrado|sem[aá]foro|agua|inundaci[oó]n|derrumbe)\b/i.test(lower)) {
+  if (
+    /\b(bache|hueco|luminaria|foco|poste|alcantarilla|tuber[ií]a|acera|pavimento|alumbrado|sem[aá]foro|agua|inundaci[oó]n|derrumbe)\b/i.test(
+      lower,
+    )
+  ) {
     return 'Infraestructura / Bache / Luminaria';
   }
-  if (/\b(robo|asalto|ladr[oó]n|ladrones|robando|robaron|atraco|seguridad|delincuen|arma|pandill|hurto|violenc|agres)\b/i.test(lower)) {
+  if (
+    /\b(robo|asalto|ladr[oó]n|ladrones|robando|robaron|atraco|seguridad|delincuen|arma|pandill|hurto|violenc|agres)\b/i.test(
+      lower,
+    )
+  ) {
     return 'Seguridad / Robo';
   }
   if (/\b(m[eé]dic|salud|herid[oa]|ambulancia|desmay|infarto|enferm[oa]|sangr)\b/i.test(lower)) {
@@ -93,7 +164,10 @@ Instrucción estricta: Devuelve ÚNICAMENTE el nombre exacto de la categoría se
       const aiReply = await generateGeminiReply(prompt);
       if (aiReply) {
         for (const cat of VALID_CATEGORIES) {
-          if (aiReply.toLowerCase().includes(cat.toLowerCase()) || cat.toLowerCase().includes(aiReply.trim().toLowerCase())) {
+          if (
+            aiReply.toLowerCase().includes(cat.toLowerCase()) ||
+            cat.toLowerCase().includes(aiReply.trim().toLowerCase())
+          ) {
             return cat;
           }
         }
@@ -117,7 +191,7 @@ async function getSession(userId) {
       new GetCommand({
         TableName: env.dynamodb.chatSessionsTable,
         Key: { sessionId: `session_${userId}` },
-      })
+      }),
     );
     const session = res.Item || localMemorySessions.get(`session_${userId}`) || null;
     if (session && session.updatedAt) {
@@ -138,7 +212,7 @@ async function saveSession(userId, sessionData) {
     sessionId: `session_${userId}`,
     userId,
     ...sessionData,
-    ttl: Math.floor(Date.now() / 1000) + (30 * 60),
+    ttl: Math.floor(Date.now() / 1000) + 30 * 60,
     updatedAt: new Date().toISOString(),
   };
 
@@ -150,7 +224,7 @@ async function saveSession(userId, sessionData) {
       new PutCommand({
         TableName: env.dynamodb.chatSessionsTable,
         Item: item,
-      })
+      }),
     );
   } catch (err) {
     // In local dev without credentials, in-memory store keeps it alive
@@ -165,7 +239,7 @@ async function deleteSession(userId) {
       new DeleteCommand({
         TableName: env.dynamodb.chatSessionsTable,
         Key: { sessionId: `session_${userId}` },
-      })
+      }),
     );
   } catch (err) {
     // Silently continue
@@ -194,14 +268,20 @@ async function processReportStep(userId, message) {
     // Start flow -> Ask Category
     session = {
       state: STATES.ASK_CATEGORY,
-      draft: {},
+      draft: { clientRequestId: uuidv4() },
     };
     await saveSession(userId, session);
 
     return {
       state: STATES.ASK_CATEGORY,
       text: `📝 **Nuevo Reporte de Incidente** (Paso 1 de 5)\n\nPor favor selecciona el número de la categoría que mejor describa el hecho:\n\n1️⃣ Seguridad / Robo\n2️⃣ Accidente de Tránsito\n3️⃣ Infraestructura / Bache / Luminaria\n4️⃣ Incendio / Fuga de gas\n5️⃣ Emergencia Médica\n6️⃣ Otro\n\n*(Escribe "cancelar" en cualquier momento si deseas salir)*`,
-      suggestedActions: ['1. Seguridad', '2. Accidente', '3. Infraestructura', '4. Incendio', '5. Médica'],
+      suggestedActions: [
+        '1. Seguridad',
+        '2. Accidente',
+        '3. Infraestructura',
+        '4. Incendio',
+        '5. Médica',
+      ],
     };
   }
 
@@ -214,7 +294,14 @@ async function processReportStep(userId, message) {
         return {
           state: STATES.ASK_CATEGORY,
           text: `⚠️ Por favor selecciona una opción válida (1 al 6) o descríbela en tus palabras:\n\n1️⃣ Seguridad / Robo\n2️⃣ Accidente de Tránsito\n3️⃣ Infraestructura / Bache / Luminaria\n4️⃣ Incendio / Fuga de gas\n5️⃣ Emergencia Médica\n6️⃣ Otro`,
-          suggestedActions: ['1. Seguridad', '2. Accidente', '3. Infraestructura', '4. Incendio', '5. Médica', '6. Otro'],
+          suggestedActions: [
+            '1. Seguridad',
+            '2. Accidente',
+            '3. Infraestructura',
+            '4. Incendio',
+            '5. Médica',
+            '6. Otro',
+          ],
         };
       }
 
@@ -243,7 +330,8 @@ async function processReportStep(userId, message) {
 
       return {
         state: STATES.ASK_LOCATION,
-        text: `📍 (Paso 3 de 5) **¿Dónde está ocurriendo el incidente?**\n\nPuedes escribir la zona, calle o referencia (ej: *"Av. 16 de Julio esq. Bueno, Centro"* o *"Macrodistrito Cotahuma, cerca al mercado"*):`,
+        text: '📍 **¿Dónde ocurrió el incidente?** Comparte tu GPS, elige un macrodistrito aproximado o escribe la dirección.',
+        suggestedActions: LOCATION_ACTIONS,
       };
     }
 
@@ -255,7 +343,15 @@ async function processReportStep(userId, message) {
         };
       }
 
-      session.draft.location = text;
+      const coordinates = await resolveCoordinates(text);
+      if (!coordinates) {
+        return {
+          state: STATES.ASK_LOCATION,
+          text: 'No pude ubicar el incidente. Comparte tu GPS o selecciona un macrodistrito.',
+          suggestedActions: LOCATION_ACTIONS,
+        };
+      }
+      Object.assign(session.draft, coordinates, { location: coordinates.location || text });
       session.state = STATES.ASK_PHOTO;
       await saveSession(userId, session);
 
@@ -286,48 +382,50 @@ async function processReportStep(userId, message) {
 
     case STATES.CONFIRM: {
       if (/^(si|sí|confirmar|correcto|ok|enviar|yes)/i.test(text)) {
-        const reportId = `REP-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random()*1000)}`;
-        const now = new Date().toISOString();
-
-        const reportItem = {
-          reportId,
-          userId,
-          title: `${session.draft.category} en ${session.draft.location}`,
-          category: session.draft.category,
-          description: session.draft.description,
-          location: session.draft.location,
-          exactZone: session.draft.location,
-          latitude: -16.498,
-          longitude: -68.135,
-          imageUrl: session.draft.photoUrl || null,
-          imageKeys: [],
-          status: 'pending',
-          priority: 'medium',
-          upvotes: [],
-          downvotes: [],
-          createdAt: now,
-          updatedAt: now,
-        };
-
+        const draft = session.draft;
+        const coordinates = Number.isFinite(draft.latitude)
+          ? draft
+          : await resolveCoordinates(draft.location);
+        if (!coordinates) {
+          session.state = STATES.ASK_LOCATION;
+          await saveSession(userId, session);
+          return {
+            state: session.state,
+            text: 'Comparte el GPS o selecciona un macrodistrito para guardar el reporte.',
+            suggestedActions: LOCATION_ACTIONS,
+          };
+        }
+        const clientRequestId =
+          draft.clientRequestId ||
+          uuidv5(JSON.stringify([userId, session.updatedAt, draft]), uuidv5.URL);
+        let report;
         try {
-          const docClient = getDynamoDbDocClient();
-          await docClient.send(
-            new PutCommand({
-              TableName: env.dynamodb.reportsTable,
-              Item: reportItem,
-            })
-          );
-          console.log(`[DynamoDB] Report created successfully: ${reportId}`);
+          report = await reportService.createReport(userId, {
+            clientRequestId,
+            title: `${draft.category} en ${draft.location}`,
+            category: CATEGORY_CODES[draft.category] || REPORT_CATEGORIES.OTHER,
+            description: draft.description,
+            location: draft.location,
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude,
+            imageUrl: draft.photoUrl || null,
+          });
         } catch (saveErr) {
-          console.error(`[DynamoDB ERROR] Failed to save report ${reportId}:`, saveErr.message);
+          console.error('Chat report confirmation failed:', saveErr.name);
+          return {
+            state: STATES.CONFIRM,
+            text: 'No pude confirmar que se haya guardado el reporte. Conservé tus datos. Pulsa «Sí» para reintentar.',
+            suggestedActions: ['SÍ, confirmar y enviar', 'Cancelar'],
+          };
         }
 
         await deleteSession(userId);
+        const { reportId } = report;
 
         return {
           state: STATES.DONE,
           reportId,
-          text: `🎉 **¡Reporte registrado exitosamente!**\n\nTu número de seguimiento es: **#${reportId}**\n\nLas unidades pertinentes han sido notificadas. Puedes consultar el estado en cualquier momento escribiendo *"estado de reporte ${reportId}"*.`,
+          text: `🎉 **¡Reporte registrado exitosamente!**\n\nTu número de seguimiento es: **#${reportId}**\n\nPuedes consultar el estado escribiendo *"estado de reporte ${reportId}"*.`,
           suggestedActions: ['Ver mis reportes', 'Menú principal'],
         };
       } else {
