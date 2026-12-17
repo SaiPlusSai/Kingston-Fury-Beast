@@ -1,4 +1,11 @@
-const { DynamoDBClient, CreateTableCommand, ListTablesCommand } = require('@aws-sdk/client-dynamodb');
+const {
+  DynamoDBClient,
+  CreateTableCommand,
+  ListTablesCommand,
+  DescribeTimeToLiveCommand,
+  UpdateTimeToLiveCommand,
+  waitUntilTableExists,
+} = require('@aws-sdk/client-dynamodb');
 const { S3Client, CreateBucketCommand, ListBucketsCommand } = require('@aws-sdk/client-s3');
 const { TABLE_SCHEMAS } = require('../src/database/tableDefinitions');
 
@@ -38,7 +45,7 @@ async function initLocalStack() {
     console.warn('No se pudo listar tablas (¿LocalStack esta corriendo?):', err.message);
   }
 
-  for (const [key, def] of Object.entries(TABLE_SCHEMAS)) {
+  for (const def of Object.values(TABLE_SCHEMAS)) {
     const tableName = def.TableName;
     if (existingTables.includes(tableName)) {
       console.log(`  [EXISTE] Tabla ${tableName}`);
@@ -66,6 +73,23 @@ async function initLocalStack() {
     } catch (err) {
       console.error(`  [ERROR] Fallo al crear tabla ${tableName}:`, err.message);
     }
+  }
+
+  const confidentialTable = TABLE_SCHEMAS.confidentialReports.TableName;
+  await waitUntilTableExists(
+    { client: ddbClient, minDelay: 1, maxDelay: 3, maxWaitTime: 30 },
+    { TableName: confidentialTable },
+  );
+  const { TimeToLiveDescription } = await ddbClient.send(
+    new DescribeTimeToLiveCommand({ TableName: confidentialTable }),
+  );
+  if (TimeToLiveDescription.TimeToLiveStatus === 'DISABLED') {
+    await ddbClient.send(
+      new UpdateTimeToLiveCommand({
+        TableName: confidentialTable,
+        TimeToLiveSpecification: { AttributeName: 'expiresAt', Enabled: true },
+      }),
+    );
   }
 
   // 2. Inicializar Buckets S3

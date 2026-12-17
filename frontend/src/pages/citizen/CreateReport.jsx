@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, UploadCloud, Check, ChevronRight, ChevronLeft, AlertCircle, Flame, Waves, ShieldAlert, Car, Construction, AlertTriangle, MoreHorizontal, X, Crosshair } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -291,6 +291,10 @@ const CreateReport = () => {
           ))}
         </div>
       </div>
+
+      <Link to="/apoyo" className="mb-5 inline-flex min-h-11 items-center rounded-lg border border-current px-3 text-sm font-semibold text-[#8c315c] underline dark:text-[#ffb4d6]">
+        Reportar violencia contra la mujer
+      </Link>
 
       {error && (
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6 p-4 rounded-xl bg-danger/10 border border-danger/20 text-danger text-sm font-medium shadow-sm flex items-center gap-2">
