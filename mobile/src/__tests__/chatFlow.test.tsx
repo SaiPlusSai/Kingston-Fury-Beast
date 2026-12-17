@@ -18,6 +18,17 @@ jest.mock('expo-crypto', () => ({
       .randomUUID(),
 }));
 jest.mock('../api/client', () => ({ wsUrl: 'wss://test.example/dev' }));
+jest.mock('../components/ChatReportReview', () => ({
+  ChatReportReview: ({
+    draft,
+  }: {
+    draft: { title: string; location: string };
+  }) => {
+    const { Text } =
+      jest.requireActual<typeof import('react-native')>('react-native');
+    return <Text>{'Revisión: ' + draft.title + ' | ' + draft.location}</Text>;
+  },
+}));
 
 test('keeps the composer visible and hides quick actions while editing', () => {
   const client = { token: () => '', refresh: async () => '' };
@@ -58,12 +69,8 @@ test('quick actions prepare a report from text without sending it', () => {
     'Pasó un accidente en mi ubicación actual entre dos autos'
   );
   fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
-  expect(navigate).toHaveBeenCalledWith('CreateReport', {
-    draft: expect.objectContaining({
-      category: 'accidente',
-      useCurrentLocation: true,
-    }),
-  });
+  expect(navigate).not.toHaveBeenCalled();
+  expect(screen.getByText(/Revisión: Accidente/)).toBeTruthy();
   unmount();
   useChatStore.getState().reset();
 });

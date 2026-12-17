@@ -27,8 +27,14 @@ import { useChatStore } from '../store/useChatStore';
 import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useSectionGuide } from '../guidance/GuideProvider';
 import { useHaloTheme } from '../theme';
-import { parseReportDraft } from '../chat/reportDraft';
+import {
+  extractLocationReference,
+  mentionsCurrentLocation,
+  parseReportDraft,
+  type TextReportDraft,
+} from '../chat/reportDraft';
 import { ChatAction } from '../components/ChatAction';
+import { ChatReportReview } from '../components/ChatReportReview';
 
 export function ChatScreen(props: { client?: Client; online?: boolean }) {
   const connection = useChatConnection();
@@ -62,6 +68,8 @@ function ChatView({
   const [input, setInput] = useState('');
   const [choosing, setChoosing] = useState(false);
   const [composingReport, setComposingReport] = useState(false);
+  const [draft, setDraft] = useState<TextReportDraft | null>(null);
+  const [reference, setReference] = useState('');
   const [notice, setNotice] = useState('');
   const [keyboardOpen, setKeyboardOpen] = useState(() => Keyboard.isVisible());
   useEffect(() => {
@@ -85,32 +93,84 @@ function ChatView({
   const select = useChatStore((s) => s.selectMascot);
   const disabled = state !== 'connected' || typing;
   const welcome = messages.length === 1 && messages[0].sender === 'bot';
-  const actions = composingReport
-    ? ['Abrir formulario', 'Cancelar']
-    : replies.length
-      ? replies
-      : ['Reportar incidente', 'Mis reportes', 'Ayuda'];
+  const actions = draft
+    ? []
+    : composingReport
+      ? ['Cancelar']
+      : replies.length
+        ? [...new Set(replies.map((reply) => reply === 'Abrir formulario' ? 'Reportar incidente' : reply))]
+        : ['Reportar incidente', 'Mis reportes', 'Ayuda'];
   function submit(text: string) {
     const value = text.trim();
     if (!value || typing) return;
     setNotice('');
-    const draft = parseReportDraft(value, randomUUID());
-    if (draft && navigation) {
+    if (draft && /^cancelar( reporte)?$/i.test(value)) {
+      setDraft(null);
+      setInput('');
+      useChatStore
+        .getState()
+        .append('Borrador cancelado.', 'bot', [
+          'Reportar incidente',
+          'Mis reportes',
+          'Ayuda',
+        ]);
+      return;
+    }
+    const location = extractLocationReference(value, true);
+    const currentLocation = mentionsCurrentLocation(value);
+    if (
+      draft &&
+      (location || currentLocation) &&
+      !parseReportDraft(value, randomUUID())
+    ) {
       useChatStore.getState().append(value, 'user');
+      setDraft({
+        ...draft,
+        location: currentLocation ? '' : location,
+        useCurrentLocation: currentLocation,
+      });
       useChatStore
         .getState()
         .append(
-          'Preparé un borrador. Revisa los datos y confirma la ubicación antes de enviarlo.',
+          'Actualicé la ubicación del borrador. Revisa el pin.',
           'bot',
           []
         );
       setInput('');
+      return;
+    }
+    const parsed = parseReportDraft(value, randomUUID(), composingReport);
+    if (parsed && !draft) {
+      const next =
+        reference && !parsed.location && !parsed.useCurrentLocation
+          ? reference === 'Mi ubicación actual'
+            ? { ...parsed, useCurrentLocation: true }
+            : {
+                ...parsed,
+                location: reference,
+                description: (parsed.description + ' en ' + reference).slice(
+                  0,
+                  1000
+                ),
+              }
+          : parsed;
+      useChatStore.getState().append(value, 'user');
+      useChatStore
+        .getState()
+        .append(
+          'Preparé el reporte aquí. Revisa los datos y confirma el pin antes de enviarlo.',
+          'bot',
+          []
+        );
+      setDraft(next);
+      setReference('');
+      setInput('');
       setComposingReport(false);
-      navigation.navigate('CreateReport', { draft });
+      Keyboard.dismiss();
       return;
     }
     if (
-      /^(reportar|reportar incidente|reportar un incidente|reportar otro caso|quiero reportar|crear reporte|quiero crear un reporte)$/i.test(
+      /^(reportar|reportar incidente|reportar un incidente|reportar otro caso|quiero reportar|crear reporte|quiero crear un reporte|abrir formulario)$/i.test(
         value
       )
     ) {
@@ -120,9 +180,22 @@ function ChatView({
         .append(
           'Cuéntame qué ocurrió y dónde. Prepararé un borrador para que lo revises antes de enviarlo.',
           'bot',
-          ['Abrir formulario']
+          []
         );
       setComposingReport(true);
+      setReference('');
+      setInput('');
+      return;
+    }
+    if (!draft && (location || currentLocation) && !composingReport) {
+      useChatStore.getState().append(value, 'user');
+      setReference(currentLocation ? 'Mi ubicación actual' : location);
+      setComposingReport(true);
+      useChatStore
+        .getState()
+        .append('Tengo la ubicación. ¿Qué incidente ocurrió?', 'bot', [
+          'Cancelar',
+        ]);
       setInput('');
       return;
     }
@@ -131,14 +204,9 @@ function ChatView({
       navigation.navigate('MyReports');
       return;
     }
-    if (value === 'Abrir formulario' && navigation) {
-      setComposingReport(false);
-      setInput('');
-      navigation.navigate('CreateReport');
-      return;
-    }
     if (composingReport && /^cancelar$/i.test(value)) {
       setComposingReport(false);
+      setReference('');
       useChatStore
         .getState()
         .append('Borrador cancelado.', 'bot', [
@@ -170,12 +238,16 @@ function ChatView({
       setComposingReport(false);
     else if (composingReport) {
       useChatStore.getState().append(value, 'user');
+      if (location || currentLocation)
+        setReference(currentLocation ? 'Mi ubicación actual' : location);
       useChatStore
         .getState()
         .append(
-          'Indica qué incidente ocurrió y una referencia de ubicación, o abre el formulario.',
+          location || currentLocation
+            ? 'Ya tengo la referencia. ¿Qué incidente ocurrió?'
+            : 'Indica qué incidente ocurrió y dónde.',
           'bot',
-          ['Abrir formulario']
+          ['Cancelar']
         );
       setInput('');
       return;
@@ -245,6 +317,32 @@ function ChatView({
           renderItem={({ item }) => <MessageBubble message={item} />}
           contentContainerStyle={{ paddingVertical: 12 }}
           keyboardShouldPersistTaps="handled"
+        />
+      )}
+      {draft && (
+        <ChatReportReview
+          key={draft.id}
+          draft={draft}
+          onCancel={() => {
+            setDraft(null);
+            useChatStore
+              .getState()
+              .append('Borrador cancelado.', 'bot', [
+                'Reportar incidente',
+                'Mis reportes',
+                'Ayuda',
+              ]);
+          }}
+          onFinish={(message) => {
+            setDraft(null);
+            useChatStore
+              .getState()
+              .append(message, 'bot', [
+                'Reportar incidente',
+                'Mis reportes',
+                'Ayuda',
+              ]);
+          }}
         />
       )}
       {typing && (

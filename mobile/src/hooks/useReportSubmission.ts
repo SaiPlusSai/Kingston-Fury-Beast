@@ -55,13 +55,14 @@ export function useReportSubmission(userId: string) {
     setReportId(undefined);
     try {
       const draftId = report ? await queue.queue(report, photos) : undefined;
-      if (signal.aborted) return;
+      if (signal.aborted) return { status: 'cancelled' as const };
       if (!sendNow) {
         setFeedback(
           'Reporte guardado. Reintenta el envío cuando tengas conexión.'
         );
-        return;
+        return { status: 'queued' as const };
       }
+      let confirmedId: string | undefined;
       try {
         const sent = await queue.sync(
           signal,
@@ -69,7 +70,10 @@ export function useReportSubmission(userId: string) {
             if (!signal.aborted) setProgress(value);
           },
           (_count, id) => {
-            if (!signal.aborted) setReportId(id);
+            if (!signal.aborted) {
+              confirmedId = id;
+              setReportId(id);
+            }
           },
           draftId
         );
@@ -81,6 +85,11 @@ export function useReportSubmission(userId: string) {
             'Quedaron reportes guardados. Reintenta el envío cuando tengas conexión.'
           );
       }
+      return signal.aborted
+        ? { status: 'cancelled' as const }
+        : confirmedId
+          ? { status: 'sent' as const, reportId: confirmedId }
+          : { status: 'queued' as const };
     } finally {
       unsubscribe();
       active.current = null;

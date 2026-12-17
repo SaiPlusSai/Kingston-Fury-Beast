@@ -1,4 +1,7 @@
-import { parseReportDraft } from '../chat/reportDraft';
+import {
+  extractLocationReference,
+  parseReportDraft,
+} from '../chat/reportDraft';
 
 test('extracts an editable accident draft and the street reference', () => {
   const text =
@@ -40,4 +43,30 @@ test('leaves questions and hypothetical events to the assistant', () => {
   expect(
     parseReportDraft('No hubo un accidente en la avenida', 'x')
   ).toBeNull();
+});
+
+test('accepts an address as a follow-up and a short incident in report mode', () => {
+  expect(
+    extractLocationReference('Av del Poeta cerca del teleférico celeste', true)
+  ).toBe('Av del Poeta cerca del teleférico celeste');
+  expect(parseReportDraft('Accidente', 'x', true)).toMatchObject({
+    category: 'accidente',
+  });
+  expect(
+    parseReportDraft(
+      'Pasó un accidente en Av del Poeta cerca del teleférico celeste',
+      'y'
+    )
+  ).toMatchObject({ location: 'Av del Poeta cerca del teleférico celeste' });
+});
+
+test('separates vehicle details from a colloquial landmark reference', () => {
+  const draft = parseReportDraft(
+    'Necesito reportar un accidente en l avenida del poeta entre dos trufis a la altura de el teleférico celeste',
+    'z'
+  );
+  expect(draft).toMatchObject({
+    category: 'accidente',
+    location: 'la avenida del poeta a la altura de el teleférico celeste',
+  });
 });
