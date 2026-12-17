@@ -8,6 +8,11 @@ export type NearbyIncident = Coordinates & {
   category: string;
   distanceKm: number;
   createdAt: string;
+  status?: string;
+  priority?: string;
+  description?: string;
+  upvotesCount?: number;
+  downvotesCount?: number;
 };
 
 type Page<T> = {
@@ -20,11 +25,20 @@ type Success<T> = { success: true; data: T };
 export const nearbyRadiusKm = 5;
 export const markerLimit = 100;
 
-type CityMarker = Coordinates & {
-  id: string;
-  title: string;
-  category: string;
-  createdAt: string;
+type CityMarker = Partial<Coordinates> & {
+  id?: string;
+  reportId?: string;
+  lat?: number;
+  lng?: number;
+  title?: string;
+  category?: string;
+  createdAt?: string;
+  created_at?: string;
+  status?: string;
+  priority?: string;
+  description?: string;
+  upvotesCount?: number;
+  downvotesCount?: number;
 };
 
 export function distanceKm(a: Coordinates, b: Coordinates) {
@@ -46,27 +60,41 @@ export async function getCityIncidents(
   center: Coordinates,
   signal: AbortSignal
 ): Promise<NearbyIncident[]> {
-  const response = await api.get<Success<CityMarker[]>>('/location/markers', {
+  const response = await api.get<
+    Success<CityMarker[] | { markers: CityMarker[] }>
+  >('/location/markers', {
     signal,
   });
   const unique = new Map<string, NearbyIncident>();
-  for (const marker of response.data.data) {
+  const payload = response.data.data;
+  const markers = Array.isArray(payload) ? payload : payload.markers;
+  for (const marker of markers) {
+    const id = marker.id || marker.reportId;
+    const latitude = marker.latitude ?? marker.lat;
+    const longitude = marker.longitude ?? marker.lng;
     if (
-      !marker.id ||
-      !Number.isFinite(marker.latitude) ||
-      !Number.isFinite(marker.longitude) ||
-      Math.abs(marker.latitude) > 90 ||
-      Math.abs(marker.longitude) > 180
+      !id ||
+      latitude === undefined ||
+      longitude === undefined ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      Math.abs(latitude) > 90 ||
+      Math.abs(longitude) > 180
     )
       continue;
-    unique.set(marker.id, {
-      reportId: marker.id,
-      title: marker.title,
-      category: marker.category,
-      latitude: marker.latitude,
-      longitude: marker.longitude,
-      createdAt: marker.createdAt,
-      distanceKm: distanceKm(center, marker),
+    unique.set(id, {
+      reportId: id,
+      title: marker.title || marker.category || 'Incidente',
+      category: marker.category || 'otros',
+      latitude,
+      longitude,
+      createdAt: marker.createdAt || marker.created_at || '',
+      status: marker.status,
+      priority: marker.priority,
+      description: marker.description,
+      upvotesCount: marker.upvotesCount ?? 0,
+      downvotesCount: marker.downvotesCount ?? 0,
+      distanceKm: distanceKm(center, { latitude, longitude }),
     });
   }
   return [...unique.values()];

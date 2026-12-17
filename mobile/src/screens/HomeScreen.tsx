@@ -3,15 +3,14 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import {
   ActivityIndicator,
   Linking,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { InteractiveMap } from '../components/dashboard/InteractiveMap';
+import { IncidentMapExplorer } from '../components/dashboard/IncidentMapExplorer';
 import { RecentIncidentsList } from '../components/dashboard/RecentIncidentsList';
 import { SummaryCards } from '../components/dashboard/SummaryCards';
 import { useDashboard } from '../hooks/useDashboard';
@@ -35,16 +34,13 @@ export function HomeScreen({
   useForegroundRefresh(dashboard.reloadCity, 15000);
   useSectionGuide('home');
   const [expanded, setExpanded] = useState(false);
+  const [initialIds, setInitialIds] = useState<string[]>([]);
   const city = dashboard.nearby;
   const incidents = city.state === 'ready' ? city.data.incidents : [];
-  const map = (full = false) => (
-    <InteractiveMap
-      key={`${location.center.latitude}:${location.center.longitude}`}
-      location={location}
-      incidents={incidents}
-      expanded={full}
-    />
-  );
+  function openMap(ids: string[] = []) {
+    setInitialIds(ids);
+    setExpanded(true);
+  }
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
@@ -98,7 +94,7 @@ export function HomeScreen({
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => setExpanded(true)}
+            onPress={() => openMap()}
             style={styles.action}
           >
             <Text style={{ color: colors.forestDeep, fontWeight: '700' }}>
@@ -106,7 +102,13 @@ export function HomeScreen({
             </Text>
           </Pressable>
         </View>
-        {map()}
+        <InteractiveMap
+          key={`${location.center.latitude}:${location.center.longitude}`}
+          location={location}
+          incidents={incidents}
+          onSelect={(item) => openMap([item.reportId])}
+          onGroupSelect={(items) => openMap(items.map((item) => item.reportId))}
+        />
         {location.state === 'loading' && (
           <ActivityIndicator color={colors.primary} />
         )}
@@ -175,32 +177,16 @@ export function HomeScreen({
           Se actualiza automáticamente mientras estás aquí.
         </Text>
       </View>
-      <Modal
-        visible={expanded}
-        animationType="slide"
-        onRequestClose={() => setExpanded(false)}
-      >
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-          <View style={[styles.modalHeader, { borderColor: colors.border }]}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.heading, { color: colors.text }]}
-            >
-              Explorar mapa
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setExpanded(false)}
-              style={styles.action}
-            >
-              <Text style={{ color: colors.forestDeep, fontWeight: '700' }}>
-                Cerrar
-              </Text>
-            </Pressable>
-          </View>
-          {expanded && map(true)}
-        </SafeAreaView>
-      </Modal>
+      {expanded && (
+        <IncidentMapExplorer
+          location={location}
+          incidents={incidents}
+          initialIds={initialIds}
+          stale={city.state === 'ready' && city.stale}
+          onClose={() => setExpanded(false)}
+          onRefresh={dashboard.reloadCity}
+        />
+      )}
     </ScrollView>
   );
 }
@@ -240,11 +226,4 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 5 },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-  },
 });
