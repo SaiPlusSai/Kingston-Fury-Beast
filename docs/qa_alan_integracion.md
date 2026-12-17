@@ -63,3 +63,9 @@ Se implementaron la confirmación OTP y la zona de residencia móvil, los cursor
 ## Lecciones
 
 Las pruebas con LocalStack permitieron contrastar los contratos de la aplicación con respuestas persistidas. La exportación de Metro verifica la resolución del bundle y deja pendiente la interacción con GPS, gestos y mapas en un teléfono. Las mediciones con servicios simulados deben conservar su alcance al presentarse.
+
+## Verificación en Android con Expo Go
+
+Se abrió HALO en un teléfono Android conectado por USB. Se verificaron el inicio de sesión local, la ubicación con GPS, el mapa de Google, un marcador y un reporte cercano temporal, el detalle con su evento de creación y la pantalla de perfil. El reporte de prueba se eliminó al finalizar. También se comprobó el cambio de apariencia y se ajustó la paleta oscura.
+
+La sesión abrió una conexión WebSocket con la API local. Expo Go no permite verificar notificaciones push remotas en Android. La compilación independiente y la entrega push quedan pendientes de validación. Las pruebas móviles finalizaron con 54 de 54 casos aprobados, TypeScript y ESLint correctos. La revisión humana queda pendiente.
