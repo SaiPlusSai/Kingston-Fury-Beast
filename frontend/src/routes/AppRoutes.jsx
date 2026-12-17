@@ -35,10 +35,13 @@ import ProfilePage from '../pages/extra/ProfilePage';
 import SettingsPage from '../pages/extra/SettingsPage';
 import HelpPage from '../pages/extra/HelpPage';
 import NotFoundPage from '../pages/extra/NotFoundPage';
+import ConfidentialReportPage from '../pages/confidential/ConfidentialReportPage';
+import AdminConfidentialReports from '../pages/confidential/AdminConfidentialReports';
 
 const AppRoutes = () => {
   return (
     <Routes>
+      <Route path="/apoyo" element={<ConfidentialReportPage />} />
       {/* Public Routes */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<LandingPage />} />
@@ -82,6 +85,7 @@ const AppRoutes = () => {
         <Route path="history" element={<AdminHistory />} />
         <Route path="map" element={<AdminMap />} />
         <Route path="inbox" element={<AdminInbox />} />
+        <Route path="confidential-cases" element={<AdminConfidentialReports />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="settings" element={<SettingsPage />} />

@@ -168,5 +168,7 @@ Seguimiento del ciclo de vida del proyecto según la metodología **CRISP-ML(Q)*
   - Actualización de `openspec/changes/halo-v2-expansion/design.md` — Agregados diagramas C4 niveles 1, 2 y 3 en Mermaid (EC-3)
   - Actualización de `docs/project_context.md` — Tabla de estado CRISP-ML(Q) + changelog actualizado (EC-5)
 
+- **17/12/2026 — Reporte confidencial de violencia contra la mujer.** La web ofrece orientación pública, un formulario ciudadano y una bandeja exclusiva para operadores autorizados. Express usa una tabla DynamoDB dedicada, auditoría de intervención y caducidad. Los casos se consultan por folio en el flujo de seguimiento y quedan fuera de los mapas y las predicciones. [Operación y configuración](./reporte_confidencial.md).
+
 
 

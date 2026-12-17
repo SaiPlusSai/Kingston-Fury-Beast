@@ -12,12 +12,14 @@ const LoginPage = () => {
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState('');
   const [form, setForm] = React.useState({ email: '', password: '' });
+  const from = location.state?.from?.pathname;
 
   React.useEffect(() => {
     if (isAuthenticated && user) {
-      navigate(user.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
+      const destination = from && from !== '/login' ? from : user.role === 'admin' ? '/admin' : '/dashboard';
+      navigate(destination, { replace: true });
     }
-  }, [isAuthenticated, user, navigate]);
+  }, [isAuthenticated, user, from, navigate]);
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -29,10 +31,7 @@ const LoginPage = () => {
     setIsLoading(true);
     setError('');
     try {
-      const loggedUser = await login(form);
-      const from = location.state?.from?.pathname;
-      if (from && from !== '/login') navigate(from, { replace: true });
-      else navigate(loggedUser.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
+      await login(form);
     } catch (err) {
       setError(getApiErrorMessage(err));
     } finally {

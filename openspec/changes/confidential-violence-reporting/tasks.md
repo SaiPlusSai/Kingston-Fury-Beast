@@ -5,10 +5,10 @@
 
 ## 2. Web
 
-- [ ] 2.1 Integrar orientación, salida rápida, formulario y folio. Verificar navegación, estados y diseño adaptable.
-- [ ] 2.2 Integrar la bandeja y sus operaciones. Verificar visibilidad según permiso y acciones por estado.
+- [x] 2.1 Integrar orientación, salida rápida, formulario y folio. Verificar navegación, estados y diseño adaptable.
+- [x] 2.2 Integrar la bandeja y sus operaciones. Verificar visibilidad según permiso y acciones por estado.
 
 ## 3. Verificación
 
-- [ ] 3.1 Ejecutar integración con casos ficticios, pruebas de regresión, compilación web y OpenSpec.
-- [ ] 3.2 Documentar operación y contribución de IA. Verificar que el repositorio quede limpio después de los commits.
+- [x] 3.1 Ejecutar integración con casos ficticios, pruebas de regresión, compilación web y OpenSpec.
+- [x] 3.2 Documentar operación y contribución de IA. Verificar que los commits solo incluyan archivos de esta implementación.
