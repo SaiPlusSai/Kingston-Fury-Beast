@@ -12,12 +12,15 @@ import { DEFAULT_CITY_COORDINATES } from '../hooks/useUserLocation';
 import { useHaloTheme } from '../theme';
 
 type Props = {
+  mode?: 'select' | 'preview';
   value?: Coordinates;
   reference?: Coordinates;
-  locate: () => Promise<Coordinates | null>;
-  onConfirm: (point: Coordinates) => void;
-  onClose: () => void;
+  locate?: () => Promise<Coordinates | null>;
+  onConfirm?: (point: Coordinates) => void;
+  onClose?: () => void;
 };
+
+const noLocation = async () => null;
 
 function region(point: Coordinates) {
   return { ...point, latitudeDelta: 0.003, longitudeDelta: 0.003 };
@@ -32,10 +35,11 @@ export function isValidMapPoint(point: Coordinates) {
   );
 }
 
-export function ChatLocationMap({
+export function IncidentLocationMap({
+  mode = 'select',
   value,
   reference,
-  locate,
+  locate = noLocation,
   onConfirm,
   onClose,
 }: Props) {
@@ -54,7 +58,8 @@ export function ChatLocationMap({
   const mounted = useRef(false);
   const [pin, setPin] = useState<Coordinates | undefined>(value);
   const [gps, setGps] = useState<Coordinates>();
-  const [loading, setLoading] = useState(true);
+  const preview = mode === 'preview';
+  const [loading, setLoading] = useState(!preview);
   const [message, setMessage] = useState(
     'Toca el mapa para colocar el pin del incidente.'
   );
@@ -108,33 +113,44 @@ export function ChatLocationMap({
     mounted.current = true;
     // Request the device location when the map opens.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadGps();
+    if (!preview) void loadGps();
     return () => {
       mounted.current = false;
     };
-  }, [loadGps]);
+  }, [loadGps, preview]);
 
   return (
-    <View style={styles.container}>
-      <Text
-        accessibilityRole="header"
-        style={[styles.title, { color: colors.text }]}
-      >
-        Ubicar el incidente
-      </Text>
-      <Text
-        accessibilityLiveRegion="polite"
-        style={{ color: colors.secondary }}
-      >
-        {loading ? 'Obteniendo tu ubicación…' : message}
-      </Text>
+    <View style={[styles.container, preview && styles.preview]}>
+      {!preview && (
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: colors.text }]}
+        >
+          Ubicar el incidente
+        </Text>
+      )}
+      {!preview && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: colors.secondary }}
+        >
+          {loading ? 'Obteniendo tu ubicación…' : message}
+        </Text>
+      )}
       <MapView
         ref={map}
-        accessibilityLabel="Minimapa para colocar el pin del incidente"
+        userInterfaceStyle="light"
+        accessibilityLabel={
+          preview
+            ? 'Ubicación del reporte'
+            : 'Minimapa para colocar el pin del incidente'
+        }
         initialRegion={initialRegion}
         style={[
           styles.map,
-          { height: Math.min(380, Math.max(200, height * 0.46)) },
+          {
+            height: preview ? 210 : Math.min(380, Math.max(200, height * 0.46)),
+          },
         ]}
         showsUserLocation={!!gps}
         onMapReady={() => {
@@ -147,42 +163,52 @@ export function ChatLocationMap({
         onRegionChangeComplete={(next) => {
           visibleRegion.current = next;
         }}
-        onPress={({ nativeEvent }) => {
-          if (!isValidMapPoint(nativeEvent.coordinate)) return;
-          interacted.current = true;
-          setPin(nativeEvent.coordinate);
-        }}
+        onPress={
+          preview
+            ? undefined
+            : ({ nativeEvent }) => {
+                if (!isValidMapPoint(nativeEvent.coordinate)) return;
+                interacted.current = true;
+                setPin(nativeEvent.coordinate);
+              }
+        }
       >
         {pin && (
           <Marker
             title="Incidente"
             coordinate={pin}
-            draggable
-            onDragEnd={({ nativeEvent }) => {
-              if (isValidMapPoint(nativeEvent.coordinate)) {
-                interacted.current = true;
-                setPin(nativeEvent.coordinate);
-              }
-            }}
+            draggable={!preview}
+            onDragEnd={
+              preview
+                ? undefined
+                : ({ nativeEvent }) => {
+                    if (isValidMapPoint(nativeEvent.coordinate)) {
+                      interacted.current = true;
+                      setPin(nativeEvent.coordinate);
+                    }
+                  }
+            }
           />
         )}
       </MapView>
       <View style={styles.actions}>
         <MapAction label="Acercar mapa" onPress={() => zoom(0.5)} />
         <MapAction label="Alejar mapa" onPress={() => zoom(2)} />
-        <MapAction
-          label="Ver mi ubicación"
-          disabled={loading}
-          onPress={() => {
-            interacted.current = true;
-            if (gps) centerOn(gps);
-            else {
-              setLoading(true);
-              void loadGps(true);
-            }
-          }}
-        />
-        {reference && (
+        {!preview && (
+          <MapAction
+            label="Ver mi ubicación"
+            disabled={loading}
+            onPress={() => {
+              interacted.current = true;
+              if (gps) centerOn(gps);
+              else {
+                setLoading(true);
+                void loadGps(true);
+              }
+            }}
+          />
+        )}
+        {!preview && reference && (
           <MapAction
             label="Ver referencia"
             onPress={() => {
@@ -191,7 +217,7 @@ export function ChatLocationMap({
             }}
           />
         )}
-        {gps && (
+        {!preview && gps && (
           <MapAction
             label="Poner pin en mi GPS"
             onPress={() => {
@@ -202,26 +228,33 @@ export function ChatLocationMap({
           />
         )}
       </View>
-      <Text style={{ color: colors.secondary }}>
-        {pin
-          ? 'Pin elegido · ' +
-            pin.latitude.toFixed(6) +
-            ', ' +
-            pin.longitude.toFixed(6)
-          : 'Aún no has colocado un pin.'}
-      </Text>
-      <View style={styles.actions}>
-        <MapAction label="Cancelar" onPress={onClose} />
-        <MapAction
-          label="Confirmar punto"
-          disabled={!pin}
-          primary
-          onPress={() => {
-            if (pin)
-              onConfirm({ latitude: pin.latitude, longitude: pin.longitude });
-          }}
-        />
-      </View>
+      {!preview && (
+        <Text style={{ color: colors.secondary }}>
+          {pin
+            ? 'Pin elegido · ' +
+              pin.latitude.toFixed(6) +
+              ', ' +
+              pin.longitude.toFixed(6)
+            : 'Aún no has colocado un pin.'}
+        </Text>
+      )}
+      {!preview && (
+        <View style={styles.actions}>
+          <MapAction label="Cancelar" onPress={() => onClose?.()} />
+          <MapAction
+            label="Confirmar punto"
+            disabled={!pin}
+            primary
+            onPress={() => {
+              if (pin)
+                onConfirm?.({
+                  latitude: pin.latitude,
+                  longitude: pin.longitude,
+                });
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -266,6 +299,7 @@ function MapAction({
 
 const styles = StyleSheet.create({
   container: { flex: 1, gap: 10, padding: 12 },
+  preview: { flex: 0, padding: 0, gap: 6 },
   title: { fontSize: 22, fontWeight: '700' },
   map: { width: '100%', borderRadius: 14 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
