@@ -29,26 +29,28 @@ const createCode = () => String(randomInt(0, 1000000)).padStart(6, '0');
 class AuthService {
   async register({ email, password, name, phone, residenceZone, requireEmailVerification = false }) {
     email = email.toLowerCase();
+    const verifyEmail = requireEmailVerification || awsInfrastructure.cognito.useCognito || env.isProduction;
     const existing = await userRepository.findByEmail(email);
     if (existing) throw new ConflictError('User with this email already exists');
     if (requireEmailVerification && !residenceZone) throw new BadRequestError('Residence zone is required');
     if (requireEmailVerification && (!/[A-Z]/.test(password) || !/\d/.test(password) || !/[^\w\s]/.test(password))) {
       throw new BadRequestError('Password requires an uppercase letter, a number and a symbol');
     }
-    if (requireEmailVerification && env.isProduction && !awsInfrastructure.cognito.useCognito) {
-      throw new AppError('Email verification requires Cognito in production', 503);
+    if (verifyEmail && env.isProduction && !awsInfrastructure.cognito.useCognito &&
+        (!env.email.user || !env.email.pass)) {
+      throw new AppError('Email verification is not configured', 503);
     }
     if (awsInfrastructure.cognito.useCognito) {
       const result = await cognitoService.signUp({
-        email, password, name, role: ROLES.CITIZEN, autoConfirm: !requireEmailVerification,
+        email, password, name, role: ROLES.CITIZEN, autoConfirm: !verifyEmail,
       });
-      if (requireEmailVerification && result.UserConfirmed) {
+      if (verifyEmail && result.UserConfirmed) {
         throw new AppError('Cognito must require email confirmation', 503);
       }
     }
 
     const assignedRole =
-      !requireEmailVerification && !env.isProduction && (await userRepository.findAll()).length === 0
+      !verifyEmail && !env.isProduction && (await userRepository.findAll()).length === 0
         ? ROLES.ADMIN
         : ROLES.CITIZEN;
 
@@ -64,19 +66,19 @@ class AuthService {
       role: assignedRole,
       phone,
       residenceZone,
-      isActive: !requireEmailVerification,
+      isActive: !verifyEmail,
       createdAt: timestamp,
       updatedAt: timestamp,
     });
 
     let code;
-    if (requireEmailVerification && !awsInfrastructure.cognito.useCognito) {
+    if (verifyEmail && !awsInfrastructure.cognito.useCognito) {
       code = createCode();
       user.verificationHash = codeHash(email, code);
       user.verificationExpiresAt = Date.now() + 10 * 60 * 1000;
     }
     await userRepository.create(user);
-    if (requireEmailVerification) {
+    if (verifyEmail) {
       if (code) await emailService.sendVerificationCode(email, code);
       return { verificationRequired: true, email };
     }
@@ -124,7 +126,9 @@ class AuthService {
       await cognitoService.resendSignUpCode(email);
       return;
     }
-    if (env.isProduction) throw new AppError('Email verification unavailable', 503);
+    if (env.isProduction && (!env.email.user || !env.email.pass)) {
+      throw new AppError('Email verification unavailable', 503);
+    }
     const code = createCode();
     await userRepository.update(user.userId, {
       verificationHash: codeHash(email, code), verificationExpiresAt: Date.now() + 10 * 60 * 1000,
