@@ -39,7 +39,7 @@ jest.mock('react-native-maps', () => ({
 }));
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 
-test('reviews a suggested place and sends only after confirmation', async () => {
+test('uses the reference for orientation and sends only a manually confirmed pin', async () => {
   const run = jest.fn(async () => ({
     status: 'sent' as const,
     reportId: 'INC-1',
@@ -75,9 +75,23 @@ test('reviews a suggested place and sends only after confirmation', async () => 
     />
   );
   await waitFor(() =>
-    expect(screen.getByText(/Pin sugerido · Av. del Poeta/)).toBeTruthy()
+    expect(screen.getByText(/Referencia encontrada/)).toBeTruthy()
   );
   expect(run).not.toHaveBeenCalled();
+  fireEvent.press(
+    screen.getByRole('button', { name: 'Colocar pin en minimapa' })
+  );
+  expect(
+    screen.getByRole('button', { name: 'Confirmar punto' })
+  ).toBeDisabled();
+  fireEvent(
+    screen.getByLabelText('Minimapa para colocar el pin del incidente'),
+    'press',
+    {
+      nativeEvent: { coordinate: { latitude: -16.5102, longitude: -68.1203 } },
+    }
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Confirmar punto' }));
   fireEvent.press(screen.getByRole('button', { name: 'Confirmar y enviar' }));
   await waitFor(() =>
     expect(onFinish).toHaveBeenCalledWith('Reporte enviado. Código: INC-1')
@@ -87,8 +101,8 @@ test('reviews a suggested place and sends only after confirmation', async () => 
       title: 'Accidente en Av. del Poeta',
       description: 'Accidente entre dos automóviles en Av. del Poeta.',
       category: 'accidente',
-      latitude: -16.51,
-      longitude: -68.12,
+      latitude: -16.5102,
+      longitude: -68.1203,
       location: 'Av. del Poeta cerca del teleférico celeste',
     },
     [],
@@ -129,7 +143,7 @@ test('does not send or select an unrelated location', async () => {
     expect(screen.getByText(/La coincidencia es aproximada/)).toBeTruthy()
   );
   fireEvent.press(screen.getByRole('button', { name: 'Confirmar y enviar' }));
-  expect(screen.getByText('Editar reporte')).toBeTruthy();
+  expect(screen.getByText('Ubicar el incidente')).toBeTruthy();
   expect(run).not.toHaveBeenCalled();
 });
 

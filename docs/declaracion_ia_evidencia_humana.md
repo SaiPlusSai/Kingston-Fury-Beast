@@ -197,3 +197,5 @@ El equipo, con apoyo de Codex, corrigió el ajuste del chat móvil al abrir el t
 Codex implementó la revisión de reportes dentro del chat móvil y la búsqueda de referencias de La Paz mediante la integración existente de Amazon Location. Añadió selección de candidatos, ajuste del pin, GPS y pruebas automatizadas. La precisión del índice AWS y la experiencia visual en Android requieren verificación humana en el entorno desplegado.
 
 Codex corrigió la extracción de ubicación y el título del borrador, reorganizó la revisión del chat y añadió coincidencias geográficas verificables. Incorporó el centro aproximado de Plaza San Francisco desde Wikidata Q7203642 (CC0) como sugerencia ajustable. Se requiere revisión humana del pin y del flujo antes de integrar los cambios.
+
+Codex añadió un minimapa al chat para colocar y confirmar el punto del incidente. El mapa puede centrarse en el GPS con permiso de la persona y ofrece la referencia como orientación. Se añadieron pruebas de selección manual y GPS. La precisión del GPS y los gestos del mapa requieren comprobación en un dispositivo.
