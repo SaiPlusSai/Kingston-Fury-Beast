@@ -114,6 +114,35 @@ test('passes valid pin colors as nearby reports group and separate', () => {
   expect(view.UNSAFE_getByType(Marker).props.pinColor).toBe('#475569');
 });
 
+test('opens individual reports and grouped reports from the map', () => {
+  const location = {
+    state: 'denied' as const,
+    center: DEFAULT_CITY_COORDINATES,
+  };
+  const report = {
+    reportId: 'one',
+    title: 'Incidente',
+    category: 'accidente',
+    ...DEFAULT_CITY_COORDINATES,
+    distanceKm: 0,
+    createdAt: '2026-12-17T00:00:00Z',
+  };
+  const onSelect = jest.fn();
+  const onGroupSelect = jest.fn();
+  const props = { location, onSelect, onGroupSelect };
+  const view = render(
+    createElement(InteractiveMap, { ...props, incidents: [report] })
+  );
+  fireEvent.press(view.getByLabelText('Incidente'));
+  expect(onSelect).toHaveBeenCalledWith(report);
+  const second = { ...report, reportId: 'two' };
+  view.rerender(
+    createElement(InteractiveMap, { ...props, incidents: [report, second] })
+  );
+  fireEvent.press(view.getByLabelText('2 incidentes: Accidente'));
+  expect(onGroupSelect).toHaveBeenCalledWith([report, second]);
+});
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual(
     '@react-native-async-storage/async-storage/jest/async-storage-mock'
