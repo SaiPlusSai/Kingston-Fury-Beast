@@ -51,9 +51,7 @@ export function useMyReports(statuses: string[], categories: string[]) {
           signal: controller.signal,
         });
         if (controller.signal.aborted) return;
-        setReports(
-          response.data.data.data.filter((item) => item.status !== 'deleted')
-        );
+        setReports(response.data.data.data);
         setNextKey(response.data.data.nextKey);
       } catch {
         if (!controller.signal.aborted) {
@@ -102,9 +100,7 @@ export function useMyReports(statuses: string[], categories: string[]) {
           signal: controller.signal,
         });
         if (controller.signal.aborted) return;
-        fresh.push(
-          ...response.data.data.data.filter((item) => item.status !== 'deleted')
-        );
+        fresh.push(...response.data.data.data);
         cursor = response.data.data.nextKey;
         if (!cursor) break;
       }
@@ -156,9 +152,7 @@ export function useMyReports(statuses: string[], categories: string[]) {
           const ids = new Set(old.map((item) => item.reportId));
           return [
             ...old,
-            ...data.data.data.filter(
-              (item) => item.status !== 'deleted' && !ids.has(item.reportId)
-            ),
+            ...data.data.data.filter((item) => !ids.has(item.reportId)),
           ];
         });
         setNextKey(data.data.nextKey);
