@@ -8,7 +8,7 @@ const page = (ids: string[], more: boolean) => ({
   data: {
     data: {
       data: ids.map((reportId) => ({ reportId, status: 'pending' })),
-      pagination: { hasNextPage: more },
+      nextKey: more ? 'cursor-2' : null,
     },
   },
 });
@@ -22,12 +22,12 @@ test('loads pages once, applies filters and refreshes from page one', async () =
     .mockResolvedValueOnce(page(['c'], false))
     .mockResolvedValueOnce(page(['d'], false));
   const { result, rerender } = renderHook(
-    ({ status, category }: { status?: string; category?: string }) =>
-      useMyReports(status, category),
+    ({ statuses, categories }: { statuses: string[]; categories: string[] }) =>
+      useMyReports(statuses, categories),
     {
       initialProps: {
-        status: undefined as string | undefined,
-        category: undefined as string | undefined,
+        statuses: [] as string[],
+        categories: [] as string[],
       },
     }
   );
@@ -40,12 +40,13 @@ test('loads pages once, applies filters and refreshes from page one', async () =
     expect(result.current.reports.map((r) => r.reportId)).toEqual(['a', 'b'])
   );
   expect(get).toHaveBeenCalledTimes(2);
-  rerender({ status: 'resolved', category: 'otros' });
+  expect(get.mock.calls[1][1]?.params).toMatchObject({ lastKey: 'cursor-2' });
+  rerender({ statuses: ['resolved', 'pending'], categories: ['otros', 'incendio'] });
   await waitFor(() => expect(result.current.reports[0]?.reportId).toBe('c'));
   expect(get.mock.calls[2][1]?.params).toMatchObject({
-    page: 1,
-    status: 'resolved',
-    category: 'otros',
+    cursorMode: true,
+    statuses: 'resolved,pending',
+    categories: 'otros,incendio',
   });
   act(() => result.current.refresh());
   await waitFor(() => expect(result.current.reports[0]?.reportId).toBe('d'));

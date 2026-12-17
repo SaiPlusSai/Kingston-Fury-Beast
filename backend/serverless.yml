@@ -64,6 +64,7 @@ provider:
             - !GetAtt UsersTable.Arn
             - !Sub ${UsersTable.Arn}/index/GSI_Email
             - !GetAtt ReportsTable.Arn
+            - !Sub ${ReportsTable.Arn}/index/GSI_UserIdCreatedAt
             - !GetAtt NotificationsTable.Arn
             - !GetAtt ActivityLogsTable.Arn
             - !GetAtt SupportMessagesTable.Arn
@@ -324,9 +325,22 @@ resources:
         AttributeDefinitions:
           - AttributeName: reportId
             AttributeType: S
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: createdAt
+            AttributeType: S
         KeySchema:
           - AttributeName: reportId
             KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: GSI_UserIdCreatedAt
+            KeySchema:
+              - AttributeName: userId
+                KeyType: HASH
+              - AttributeName: createdAt
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
 
     # 3. Tabla de Notificaciones
     NotificationsTable:

@@ -34,6 +34,7 @@ export type ReportItem = {
   description: string;
   latitude: number;
   longitude: number;
+  distanceKm?: number;
   location?: string | null;
   exactZone?: string | null;
   imageUrl?: string | null;

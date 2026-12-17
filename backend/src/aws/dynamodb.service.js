@@ -125,6 +125,16 @@ class DynamoDbService {
       throw new AppError('Database query failed', HTTP_STATUS.SERVICE_UNAVAILABLE, 'AWS_SERVICE_ERROR');
     }
   }
+
+  async queryPage(tableName, options = {}) {
+    try {
+      const result = await this.client.send(new QueryCommand({ TableName: tableName, ...options }));
+      return { items: result.Items || [], lastKey: result.LastEvaluatedKey || null };
+    } catch (error) {
+      logger.error('DynamoDB query failed', { tableName, error: error.message });
+      throw new AppError('Database query failed', HTTP_STATUS.SERVICE_UNAVAILABLE, 'AWS_SERVICE_ERROR');
+    }
+  }
 }
 
 module.exports = new DynamoDbService();

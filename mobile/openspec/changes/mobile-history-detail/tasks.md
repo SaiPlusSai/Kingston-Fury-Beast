@@ -6,15 +6,15 @@ Todas las tareas corresponden al Sprint 5 y se encuentran en estado planificado 
 
 ## Fase 1: Listado, Paginación y Filtros
 
-La lista incorpora carga incremental de 20 elementos, filtros de estado y categoría y recarga. La API actual usa `page` y `limit` y admite un valor por filtro. Queda pendiente acordar el contrato de cursor y selección múltiple descrito en el diseño.
+La lista usa cursores de DynamoDB mediante el índice `GSI_UserIdCreatedAt`. Los filtros múltiples se aplican en el backend y el contrato anterior por páginas sigue disponible.
 
-- [ ] **T-MOB-5.1:** Implementar el hook `useMyReports.ts` con soporte para paginación por cursor DynamoDB, pull-to-refresh y filtrado local/remoto.
+- [x] **T-MOB-5.1:** Implementar el hook `useMyReports.ts` con soporte para paginación por cursor DynamoDB, pull-to-refresh y filtrado local/remoto.
   - **Verificación:** Prueba unitaria con Axios Mock valida la acumulación de páginas y la recarga limpia.
 
-- [ ] **T-MOB-5.2:** Implementar el componente de filtros `FilterBar.tsx` con chips interactivos de selección múltiple por estado y categoría.
+- [x] **T-MOB-5.2:** Implementar el componente de filtros `FilterBar.tsx` con chips interactivos de selección múltiple por estado y categoría.
   - **Verificación:** Prueba de componente en RNTL confirma la activación visual y emisión del evento de filtrado.
 
-- [ ] **T-MOB-5.3:** Implementar `MyReportsScreen.tsx` integrando `FlatList` optimizado y el componente `ReportCard.tsx`.
+- [x] **T-MOB-5.3:** Implementar `MyReportsScreen.tsx` integrando `FlatList` optimizado y el componente `ReportCard.tsx`.
   - **Verificación:** `npm run lint` y `npx tsc --noEmit` validan la lista sin violaciones de rendimiento o tipos.
 
 ## Fase 2: Vista de Detalle y Timeline
@@ -29,3 +29,5 @@ La lista incorpora carga incremental de 20 elementos, filtros de estado y catego
   - **Verificación:** `npx expo export --platform android` valida el empaquetado del bundle sin fallos de dependencias.
 
 El detalle solicita hitos de creación y cambios de estado mediante `includeHistory=true`. El backend autoriza primero el acceso al reporte y devuelve solo los campos públicos de esos eventos. Las asignaciones y comentarios requieren eventos adicionales. Las pruebas locales verifican autorización, orden y apertura de la galería. El zoom táctil requiere revisión en dispositivo.
+
+La paginación se verificó contra DynamoDB local con filtros combinados y aislamiento entre ciudadanos. El índice de usuario se declara también en CloudFormation y requiere desplegar la actualización antes de usar el cursor en AWS.
