@@ -171,3 +171,5 @@ Codex añadió una opción de correo predeterminado de Cognito para demostracion
 Codex ajustó la paleta oscura móvil y el contraste de etiquetas y controles. Añadió una prueba de contraste para ambas paletas y ejecutó las pruebas móviles. La valoración visual y la revisión humana quedan pendientes.
 
 Codex corrigió las indicaciones de los campos móviles para mantener su contraste y suavizó el fondo y borde del botón de cerrar sesión en modo oscuro. Se comprobó el botón en Android con Expo Go. La revisión humana queda pendiente.
+
+Codex cambió el botón de cierre de sesión en modo oscuro a rojo moderado con texto blanco y añadió respuesta visual al pulsarlo. La revisión humana queda pendiente.
