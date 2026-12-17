@@ -204,3 +204,9 @@ Codex cambió los mapas móviles de Inicio, creación y detalle de reportes a Ma
 Codex investigó flujos públicos de ayuda y desarrolló la sección web de violencia contra la mujer, su API, la tabla privada y la bandeja con autorización individual. Añadió pruebas de integración con casos ficticios y documentó las decisiones en OpenSpec. Con Edge y LocalStack comprobó el formulario a 320 px, la salida rápida, la denegación a un administrador general, la asignación, la derivación, el cierre, el seguimiento y el acento en modo oscuro. El equipo debe revisar el flujo y confirmar el protocolo operativo antes de recibir casos reales.
 
 Codex resolvió los conflictos entre chris y main. Conservó MapLibre y el envío de coordenadas por chat junto con el mapa ampliado y el formulario de revisión de borradores del rediseño móvil. También ajustó las pruebas al comportamiento de la interfaz integrada.
+
+Codex preparó la propuesta, especificación, diseño y tareas OpenSpec para `public-confidential-reporting-preview`, una vista pública ficticia sin envío ni persistencia. `openspec validate --all` pasó con advertencias existentes en las especificaciones de chatbot y predicciones. La revisión humana y la implementación quedan pendientes.
+
+Codex asistió en la actualización de HALO Mobile a la versión 1.0.1, con `versionCode` Android 2 y `buildNumber` iOS 2. Pasaron 75 pruebas Jest, TypeScript, ESLint y la exportación Android. La prueba física y la revisión humana quedan pendientes.
+
+Codex añadió una prueba de regresión para el ajuste existente de Gemini: fallback entre modelos únicos y combinación de partes de respuesta visibles. Pasaron la prueba focal (1/1), las pruebas WebSocket y ESLint sin errores; la revisión humana queda pendiente.
