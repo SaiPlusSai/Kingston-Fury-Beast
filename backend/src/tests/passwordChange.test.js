@@ -19,7 +19,7 @@ test('changes the local password only after verifying the current password', asy
   assert.equal(await comparePassword('New12345!', update.mock.calls[0].arguments[1].password), true);
 });
 
-test('updates Cognito before persisting the local password', async (t) => {
+test('updates Cognito and removes any local password hash', async (t) => {
   const original = awsInfrastructure.cognito.useCognito;
   awsInfrastructure.cognito.useCognito = true;
   t.after(() => { awsInfrastructure.cognito.useCognito = original; });
@@ -29,4 +29,5 @@ test('updates Cognito before persisting the local password', async (t) => {
   await auth.updatePassword('u1', { currentPassword: 'Current123!', newPassword: 'New12345!' });
   assert.equal(change.mock.callCount(), 1);
   assert.equal(update.mock.callCount(), 1);
+  assert.equal(update.mock.calls[0].arguments[1].password, null);
 });

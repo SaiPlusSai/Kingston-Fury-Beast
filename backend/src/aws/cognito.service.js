@@ -13,8 +13,7 @@ const { HTTP_STATUS } = require('../constants/httpStatus');
 const logger = require('../utils/logger');
 
 /**
- * Servicio preparado para integración futura con Amazon Cognito.
- * Activar con USE_COGNITO=true en variables de entorno.
+ * Integración con Amazon Cognito para autenticación y confirmación de correo.
  */
 class CognitoService {
   constructor() {
@@ -33,8 +32,9 @@ class CognitoService {
     }
   }
 
-  async signUp({ email, password, name, role, autoConfirm = true }) {
+  async signUp({ email, password, name, autoConfirm = false }) {
     this.ensureConfigured();
+    if (autoConfirm) throw new AppError('Email confirmation is required', HTTP_STATUS.BAD_REQUEST);
     try {
       const result = await this.client.send(
         new SignUpCommand({
@@ -44,31 +44,8 @@ class CognitoService {
           UserAttributes: [
             { Name: 'email', Value: email },
             { Name: 'name', Value: name },
-            { Name: 'custom:role', Value: role },
           ],
         }),
-      );
-
-      if (!autoConfirm) return result;
-      // Compatibilidad con el registro web existente.
-      const { AdminConfirmSignUpCommand, AdminUpdateUserAttributesCommand } = require('@aws-sdk/client-cognito-identity-provider');
-      
-      await this.client.send(
-        new AdminConfirmSignUpCommand({
-          UserPoolId: this.userPoolId,
-          Username: email,
-        })
-      );
-
-      // Auto-verificar el correo para que funcione el Forgot Password
-      await this.client.send(
-        new AdminUpdateUserAttributesCommand({
-          UserPoolId: this.userPoolId,
-          Username: email,
-          UserAttributes: [
-            { Name: 'email_verified', Value: 'true' }
-          ]
-        })
       );
 
       return result;
@@ -104,7 +81,7 @@ class CognitoService {
         new AdminInitiateAuthCommand({
           UserPoolId: this.userPoolId,
           ClientId: this.clientId,
-          AuthFlow: 'ADMIN_NO_SRP_AUTH',
+          AuthFlow: 'ADMIN_USER_PASSWORD_AUTH',
           AuthParameters: {
             USERNAME: email,
             PASSWORD: password,

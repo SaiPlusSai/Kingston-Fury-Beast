@@ -24,7 +24,7 @@ provider:
     WEBSOCKET_API_ENDPOINT: !Sub 'https://${WebsocketsApi}.execute-api.${AWS::Region}.amazonaws.com/${sls:stage}'
     S3_BUCKET_NAME: !Ref S3UploadsBucket
     S3_PROFILE_BUCKET_NAME: !Ref S3ProfilePhotosBucket
-    USE_COGNITO: ${env:USE_COGNITO, 'false'}
+    USE_COGNITO: !If [IsProduction, 'true', "${env:USE_COGNITO, 'false'}"]
     JWT_ACCESS_SECRET: ${env:JWT_ACCESS_SECRET, ''}
     JWT_REFRESH_SECRET: ${env:JWT_REFRESH_SECRET, ''}
     JWT_ACCESS_EXPIRES_IN: ${env:JWT_ACCESS_EXPIRES_IN, '15m'}
@@ -37,8 +37,8 @@ provider:
       - IsProduction
       - !Sub 'https://${WebDistribution.DomainName}'
       - ${env:FRONTEND_URL, 'http://localhost:5173'}
-    COGNITO_USER_POOL_ID: ${env:COGNITO_USER_POOL_ID, ''}
-    COGNITO_CLIENT_ID: ${env:COGNITO_CLIENT_ID, ''}
+    COGNITO_USER_POOL_ID: !If [ManageCognitoPool, !Ref HaloUserPool, "${env:COGNITO_USER_POOL_ID, ''}"]
+    COGNITO_CLIENT_ID: !If [ManageCognitoPool, !Ref HaloUserPoolClient, "${env:COGNITO_CLIENT_ID, ''}"]
     SNS_TOPIC_EMERGENCY_ALERTS: !Ref EmergencyAlertsTopic
     LOCATION_MAP_NAME: ${env:LOCATION_MAP_NAME, 'UrbanShieldMap'}
     LOCATION_PLACE_INDEX: ${env:LOCATION_PLACE_INDEX, 'UrbanShieldPlaceIndex'}
@@ -51,6 +51,17 @@ provider:
         - Effect: Allow
           Action: ssm:GetParameter
           Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/halo/${sls:stage}/runtime'
+        - Effect: Allow
+          Action:
+            - cognito-idp:AdminInitiateAuth
+            - cognito-idp:AdminGetUser
+          Resource:
+            Fn::If:
+              - ManageCognitoPool
+              - !GetAtt HaloUserPool.Arn
+              - Fn::Sub:
+                  - 'arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${PoolId}'
+                  - PoolId: ${env:COGNITO_USER_POOL_ID, 'unconfigured'}
         # Permisos para DynamoDB
         - Effect: Allow
           Action:
@@ -145,7 +156,51 @@ resources:
       Default: ${sls:stage}
   Conditions:
     IsProduction: !Equals [!Ref DeploymentStage, production]
+    ManageCognitoPool: !Equals ["${env:HALO_MANAGE_COGNITO, 'false'}", 'true']
   Resources:
+    HaloUserPool:
+      Type: AWS::Cognito::UserPool
+      Condition: ManageCognitoPool
+      DeletionPolicy: Retain
+      UpdateReplacePolicy: Retain
+      Properties:
+        UserPoolName: halo-${sls:stage}-users
+        UsernameAttributes: [email]
+        AutoVerifiedAttributes: [email]
+        AdminCreateUserConfig:
+          AllowAdminCreateUserOnly: false
+        AccountRecoverySetting:
+          RecoveryMechanisms:
+            - Name: verified_email
+              Priority: 1
+        Policies:
+          PasswordPolicy:
+            MinimumLength: 8
+            RequireLowercase: true
+            RequireUppercase: true
+            RequireNumbers: true
+            RequireSymbols: true
+        EmailConfiguration:
+          EmailSendingAccount: DEVELOPER
+          SourceArn: ${env:HALO_SES_IDENTITY_ARN, ''}
+          From: ${env:HALO_SES_FROM_ADDRESS, ''}
+        VerificationMessageTemplate:
+          DefaultEmailOption: CONFIRM_WITH_CODE
+          EmailSubject: Código de verificación HALO
+          EmailMessage: 'Tu código de verificación HALO es {####}.'
+    HaloUserPoolClient:
+      Type: AWS::Cognito::UserPoolClient
+      Condition: ManageCognitoPool
+      Properties:
+        UserPoolId: !Ref HaloUserPool
+        ClientName: halo-${sls:stage}-api
+        GenerateSecret: false
+        ExplicitAuthFlows:
+          - ALLOW_ADMIN_USER_PASSWORD_AUTH
+          - ALLOW_REFRESH_TOKEN_AUTH
+        PreventUserExistenceErrors: ENABLED
+        ReadAttributes: [email, email_verified, name]
+        WriteAttributes: [email, name]
     WebBucket:
       Type: AWS::S3::Bucket
       Condition: IsProduction
