@@ -15,6 +15,21 @@ const page = (ids: string[], more: boolean) => ({
 
 beforeEach(() => get.mockReset());
 
+test('keeps deleted reports visible in the owner history during refresh', async () => {
+  const deleted = {
+    reportId: 'deleted-test',
+    title: 'PRUEBA LOCAL HALO',
+    status: 'deleted',
+  };
+  const response = { data: { data: { data: [deleted], nextKey: null } } };
+  get.mockResolvedValueOnce(response).mockResolvedValueOnce(response);
+  const { result } = renderHook(() => useMyReports([], []));
+  await waitFor(() => expect(result.current.reports).toEqual([deleted]));
+  act(() => result.current.refreshLive());
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  expect(result.current.reports).toEqual([deleted]);
+});
+
 test('loads pages once, applies filters and refreshes from page one', async () => {
   get
     .mockResolvedValueOnce(page(['a'], true))

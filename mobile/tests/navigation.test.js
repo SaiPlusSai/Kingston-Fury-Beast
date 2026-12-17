@@ -1,3 +1,6 @@
+import React from 'react';
+import { act, create } from 'react-test-renderer';
+import { glassTabs } from '../src/navigation/GlassTabBar';
 import { AuthStack } from '../src/navigation/AuthStack';
 import { MainTabs } from '../src/navigation/MainTabs';
 import { MyReportsStack } from '../src/navigation/MyReportsStack';
@@ -22,13 +25,33 @@ jest.mock('@react-navigation/bottom-tabs', () => ({
   createBottomTabNavigator: () => ({ Navigator: 'Tabs', Screen: 'Screen' }),
 }));
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('expo-blur', () => ({
+  BlurTargetView: 'BlurTargetView',
+  BlurView: 'BlurView',
+}));
+jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'LinearGradient' }));
+jest.mock('../src/chat/ChatConnectionProvider', () => ({
+  ChatConnectionProvider: ({ children }) => children,
+}));
+jest.mock('../src/guidance/GuideProvider', () => ({
+  GuideProvider: ({ children }) => children,
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ bottom: 0 }),
+}));
 jest.mock('../src/theme', () => {
   const actual = jest.requireActual('../src/theme');
   return {
     ...actual,
-    useHaloTheme: () => ({ colors: actual.colors, ui: actual.ui, mode: 'light' }),
+    useHaloTheme: () => ({
+      colors: actual.colors,
+      ui: actual.ui,
+      mode: 'light',
+    }),
     useHaloStyles: (makeStyles) => ({
-      colors: actual.colors, ui: actual.ui, mode: 'light',
+      colors: actual.colors,
+      ui: actual.ui,
+      mode: 'light',
       styles: makeStyles(actual.colors, actual.ui),
     }),
   };
@@ -50,13 +73,17 @@ jest.mock('../src/screens/ProfileScreen', () => ({
   ProfileScreen: 'ProfileScreen',
 }));
 jest.mock('../src/screens/LoginScreen', () => ({ LoginScreen: 'LoginScreen' }));
-jest.mock('../src/screens/RegisterScreen', () => ({ RegisterScreen: 'RegisterScreen' }));
+jest.mock('../src/screens/RegisterScreen', () => ({
+  RegisterScreen: 'RegisterScreen',
+}));
 jest.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Platform: { OS: 'android', select: (spec) => spec.android ?? spec.default },
   StyleSheet: { create: (styles) => styles },
   Text: 'Text',
   View: 'View',
+  Keyboard: { addListener: () => ({ remove: jest.fn() }) },
+  useWindowDimensions: () => ({ fontScale: 1 }),
 }));
 
 test('keeps the splash visible while session restoration is pending', () => {
@@ -82,7 +109,11 @@ test('switches session trees using distinct keys to discard prior history', () =
 });
 
 test('keeps the five tabs, labels and focus icons', () => {
-  const { props } = MainTabs();
+  let renderer;
+  act(() => {
+    renderer = create(React.createElement(MainTabs));
+  });
+  const { props } = renderer.root.findByType('Tabs');
   expect(props.initialRouteName).toBe('Home');
   expect(props.children[0].props.component).toBe(HomeScreen);
   expect(
@@ -108,19 +139,9 @@ test('keeps the five tabs, labels and focus icons', () => {
     props: { name },
   } of props.children) {
     const options = props.screenOptions({ route: { name } });
-    expect(options.tabBarAccessibilityLabel).toBe(options.title);
-    const active = options.tabBarIcon({
-      focused: true,
-      color: 'white',
-      size: 24,
-    });
-    const inactive = options.tabBarIcon({
-      focused: false,
-      color: 'gray',
-      size: 24,
-    });
-    expect(active.props.children.props.name).not.toBe(
-      inactive.props.children.props.name
-    );
+    expect(options.title).toBeTruthy();
+    expect(glassTabs[name].label).toBeTruthy();
+    expect(glassTabs[name].active).not.toBe(glassTabs[name].idle);
   }
+  act(() => renderer.unmount());
 });

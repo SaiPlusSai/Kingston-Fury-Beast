@@ -1,10 +1,20 @@
 # Contexto y Estado del Proyecto HALO (Registro de Cambios)
 
+Alan Franz Flores Campos confirma que revisó el funcionamiento de sus entregas, incluidas MOB-13, QA-02 y DOCS-FINAL. Esta confirmación del responsable se registra el 17 de diciembre de 2026. Los resultados técnicos de las pruebas se detallan en la evidencia de integración.
+
+## Cierre de integración del 17 de diciembre de 2026
+
+Se verificó el ciclo local de reporte, marcador del mapa, notificación WebSocket y agregación diaria. El perfil incorpora la consulta y configuración del permiso de ubicación en primer plano. La [evidencia de ejecución](qa_alan_integracion.md) detalla resultados, mediciones y límites.
+
+La arquitectura conserva la API Express en Lambda, DynamoDB para datos y conexiones, S3 para evidencias y predicciones, y el servicio Python para agregación y pronóstico. Los diagramas finales y las decisiones se consultan en [C4](Arquitectura%20y%20Seguridad/C4/) y [ADR](Arquitectura%20y%20Seguridad/ADR/). La prueba local no cubre la entrega remota ni el renderizado visual del mapa.
+
+La principal lección de integración es verificar el contrato del marcador antes de evaluar su presentación. Se registró la revisión funcional comunicada por Alan. La suite móvil se ejecutó durante el rediseño y sus resultados constan en la evidencia.
+
 ## Avance de Alan
 
-Se completaron el flujo de verificación de correo, los cursores de DynamoDB, los filtros múltiples y el historial de asignaciones y comentarios. El lint del backend pasó sin errores. La [evidencia actualizada](qa_alan_integracion.md) registra métricas, configuración de despliegue y aceptación pendiente en Android.
+Se completaron el flujo de verificación de correo, los cursores de DynamoDB, los filtros múltiples y el historial de asignaciones y comentarios. El lint del backend pasó sin errores. La [evidencia actualizada](qa_alan_integracion.md) registra métricas, configuración de despliegue y las comprobaciones Android.
 
-Se implementaron el registro móvil, la carga incremental de reportes, la galería y el historial de creación y estado, además de ajustes del perfil y la apariencia. Las pruebas locales verificaron el contrato del dashboard y el flujo de reportes hasta la agregación diaria. Las métricas, decisiones de arquitectura y pendientes de aceptación constan en la [evidencia de integración](qa_alan_integracion.md). QA-02 y DOCS-FINAL mantienen pendiente la revisión humana.
+Se implementaron el registro móvil, la carga incremental de reportes, la galería y el historial de creación y estado, además de ajustes del perfil y la apariencia. Las pruebas locales verificaron el contrato del dashboard y el flujo de reportes hasta la agregación diaria. Las métricas, decisiones de arquitectura y resultados constan en la [evidencia de integración](qa_alan_integracion.md).
 
 > **️ IMPORTANTE:** Este documento es el registro vivo del proyecto HALO. **Todos los desarrolladores y agentes IA** deben:
 > 1. **Consultarlo** antes de iniciar cualquier tarea para entender el estado actual.
@@ -73,7 +83,7 @@ El preset de Babel se declara directamente para Metro y Jest. La prueba de auten
 | Expo Go y Metro | El manifiesto LAN declaró SDK 58 y el bundle de desarrollo Android respondió HTTP 200. |
 | OpenSpec | Raíz móvil 8 de 8 cambios válidos, con 6 de 9 tareas en `mobile-auth-navigation`. La raíz general conserva los errores previos por escenarios ausentes en `CHAT-SEC` y `PRED-SEC`. |
 
-La comprobación Android cubre autolinking, exportación Hermes y entrega de desarrollo por Metro. La compilación del proyecto Bare requiere Android SDK 37, mientras que este equipo tiene plataformas instaladas hasta la 36. Las pruebas de sesión usan dobles de SecureStore y de la API, y la interacción en dispositivo queda pendiente de revisión humana.
+La comprobación Android cubre autolinking, exportación Hermes y entrega de desarrollo por Metro. La compilación del proyecto Bare requiere Android SDK 37, mientras que este equipo tiene plataformas instaladas hasta la 36. Las pruebas de sesión usan dobles de SecureStore y de la API, y Alan confirmó la revisión funcional.
 
 Las referencias de migración y requisitos de plataforma están en las [notas de SDK 58](https://expo.dev/changelog/sdk-58), la [guía de actualización de Expo](https://expo.dev/blog/how-to-upgrade-to-sdk-58) y las [notas de React Native 0.88](https://github.com/react/react-native/releases/tag/v0.88.0).
 | Documentación & Specs | Este repositorio (Kingston-Fury-Beast-) | OpenSpec, docs, prompts |

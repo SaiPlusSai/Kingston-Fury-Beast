@@ -4,6 +4,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState } from 'react-native';
+import { NavigationContext } from '@react-navigation/native';
 import type { Client } from '../api/client';
 import { ChatScreen } from '../screens/ChatScreen';
 import { MessageBubble } from '../components/MessageBubble';
@@ -17,6 +18,55 @@ jest.mock('expo-crypto', () => ({
       .randomUUID(),
 }));
 jest.mock('../api/client', () => ({ wsUrl: 'wss://test.example/dev' }));
+
+test('keeps the composer visible and hides quick actions while editing', () => {
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(<ChatScreen client={client} online={false} />);
+  const input = screen.getByLabelText('Mensaje');
+  expect(
+    screen.getByRole('button', { name: 'Reportar incidente' })
+  ).toBeTruthy();
+  fireEvent(input, 'focus');
+  expect(screen.getByLabelText('Mensaje')).toBeTruthy();
+  expect(
+    screen.queryByRole('button', { name: 'Reportar incidente' })
+  ).toBeNull();
+  fireEvent(input, 'blur');
+  expect(
+    screen.getByRole('button', { name: 'Reportar incidente' })
+  ).toBeTruthy();
+  unmount();
+});
+
+test('quick actions prepare a report from text without sending it', () => {
+  const navigate = jest.fn();
+  const navigation = {
+    navigate,
+    isFocused: () => true,
+    addListener: () => () => undefined,
+  } as unknown as NonNullable<React.ContextType<typeof NavigationContext>>;
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(
+    <NavigationContext.Provider value={navigation}>
+      <ChatScreen client={client} online={false} />
+    </NavigationContext.Provider>
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Reportar incidente' }));
+  expect(screen.getByText(/Cuéntame qué ocurrió/)).toBeTruthy();
+  fireEvent.changeText(
+    screen.getByLabelText('Mensaje'),
+    'Pasó un accidente en mi ubicación actual entre dos autos'
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
+  expect(navigate).toHaveBeenCalledWith('CreateReport', {
+    draft: expect.objectContaining({
+      category: 'accidente',
+      useCurrentLocation: true,
+    }),
+  });
+  unmount();
+  useChatStore.getState().reset();
+});
 
 test('makes assistant formatting readable without changing what the citizen typed', () => {
   const text =
@@ -117,7 +167,7 @@ test('authenticates, handles quick replies and heartbeat, and retains history af
     const second = MockSocket.instances[1];
     act(() => second.open());
     expect(screen.getByText('Opciones disponibles')).toBeTruthy();
-    expect(screen.getByText('Conectado')).toBeTruthy();
+    expect(screen.getByText('Asistente conectado')).toBeTruthy();
     unmount();
   } finally {
     globalThis.WebSocket = originalSocket;
@@ -131,14 +181,15 @@ test('switches between Kuntur and Zeo while keeping prior replies attributed to 
   const client = { token: () => '', refresh: async () => '' };
   const { unmount } = render(<ChatScreen client={client} online={false} />);
   try {
-    expect(screen.getByText(/Soy Kuntur/)).toBeTruthy();
+    expect(screen.getByText('¿En qué puedo ayudarte?')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Elegir asistente' }));
     fireEvent.press(screen.getByRole('radio', { name: 'Zeo' }));
-    expect(screen.getByText(/Soy Zeo/)).toBeTruthy();
-    expect(screen.queryByText(/Soy Kuntur/)).toBeNull();
+    expect(screen.getByText('Zeo')).toBeTruthy();
 
     act(() => useChatStore.getState().append('Consulta recibida.', 'bot'));
+    fireEvent.press(screen.getByRole('button', { name: 'Elegir asistente' }));
     fireEvent.press(screen.getByRole('radio', { name: 'Kuntur' }));
-    expect(screen.getByText(/Soy Kuntur/)).toBeTruthy();
+    expect(useChatStore.getState().mascot).toBe('kuntur');
     expect(screen.getByText('Consulta recibida.')).toBeTruthy();
     expect(
       useChatStore

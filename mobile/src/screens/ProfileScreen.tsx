@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { MainTabParamList } from '../types/navigation';
+import { useGlassInset } from '../navigation/GlassInsetContext';
+import { useGuideMenu, useSectionGuide } from '../guidance/GuideProvider';
+import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import {
   ActivityIndicator,
+  AppState,
   Linking,
   Pressable,
   ScrollView,
@@ -12,12 +15,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import * as Location from 'expo-location';
 import { api, logout, type ApiResponse } from '../api/client';
 import type { Session } from '../services/authStorage';
 import { registerPushTokenForCurrentUser } from '../services/notificationService';
 import { useAuthStore } from '../store/useAuthStore';
 import { useNotificationStore } from '../store/useNotificationStore';
-import type { MainTabParamList } from '../types/navigation';
 import type { PaginatedReports } from '../types/report';
 import { saveThemePreference } from '../services/themePreference';
 import type { ThemeMode } from '../store/useThemeStore';
@@ -37,10 +40,11 @@ const pushLabels = {
   error: 'Error de sincronización',
 };
 
-export function ProfileScreen(
-  _props: BottomTabScreenProps<MainTabParamList, 'Profile'>
-) {
+export function ProfileScreen(_props?: Partial<BottomTabScreenProps<MainTabParamList, 'Profile'>>) {
   const { styles, colors, ui, mode } = useHaloStyles(makeStyles);
+  const glassInset = useGlassInset();
+  const openGuide = useGuideMenu();
+  useSectionGuide('profile');
 
   const user = useAuthStore((state) => state.session?.user);
   const updateUser = useAuthStore((state) => state.updateUser);
@@ -66,6 +70,42 @@ export function ProfileScreen(
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
+  const [locationPermission, setLocationPermission] = useState<
+    keyof typeof permissionLabels | 'unavailable'
+  >('unavailable');
+
+  useEffect(() => {
+    let active = true;
+    const refreshPermission = () => {
+      void Location.getForegroundPermissionsAsync().then(
+        (permission) => {
+          if (active) setLocationPermission(permission.status);
+        },
+        () => {
+          if (active) setLocationPermission('unavailable');
+        }
+      );
+    };
+    refreshPermission();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshPermission();
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  async function configureLocation() {
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      setLocationPermission(permission.status);
+      if (!permission.granted && !permission.canAskAgain)
+        await Linking.openSettings();
+    } catch {
+      setFeedback('No se pudo consultar el permiso de ubicación.');
+    }
+  }
 
   async function changeTheme(next: ThemeMode) {
     try {
@@ -203,13 +243,13 @@ export function ProfileScreen(
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        glassInset > 0 && { paddingBottom: glassInset + 12 },
+      ]}
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.identity}>
-        <View style={styles.avatar}>
-          <Ionicons name="person-outline" color={colors.onForest} size={25} />
-        </View>
         <View style={styles.identityCopy}>
           <Text style={styles.identityLabel}>Perfil ciudadano</Text>
           <Text accessibilityRole="header" style={styles.identityName}>
@@ -236,6 +276,7 @@ export function ProfileScreen(
         <TextInput
           accessibilityLabel="Contraseña actual"
           placeholder="Contraseña actual"
+          placeholderTextColor={colors.muted}
           secureTextEntry
           autoComplete="current-password"
           value={currentPassword}
@@ -245,6 +286,7 @@ export function ProfileScreen(
         <TextInput
           accessibilityLabel="Nueva contraseña"
           placeholder="Nueva contraseña"
+          placeholderTextColor={colors.muted}
           secureTextEntry
           autoComplete="new-password"
           value={newPassword}
@@ -255,6 +297,7 @@ export function ProfileScreen(
         <TextInput
           accessibilityLabel="Confirmar contraseña"
           placeholder="Confirmar contraseña"
+          placeholderTextColor={colors.muted}
           secureTextEntry
           value={confirmPassword}
           onChangeText={setConfirmPassword}
@@ -368,6 +411,28 @@ export function ProfileScreen(
 
       <View style={styles.card}>
         <Text accessibilityRole="header" style={ui.section}>
+          Ubicación
+        </Text>
+        <Text style={styles.meta}>
+          Permiso en primer plano:{' '}
+          {locationPermission === 'unavailable'
+            ? 'No disponible'
+            : permissionLabels[locationPermission]}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Configurar ubicación"
+          style={styles.secondaryBtn}
+          onPress={() => {
+            void configureLocation();
+          }}
+        >
+          <Text style={styles.secondaryBtnText}>Configurar ubicación</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={ui.section}>
           Apariencia
         </Text>
         <View style={styles.row}>
@@ -390,6 +455,10 @@ export function ProfileScreen(
         </View>
       </View>
 
+      <Pressable accessibilityRole="button" onPress={() => openGuide?.('menu')} style={styles.secondaryBtn}>
+        <Text style={styles.secondaryBtnText}>Guía de uso</Text>
+      </Pressable>
+
       {!!feedback && (
         <Text accessibilityLiveRegion="polite" style={styles.feedback}>
           {feedback}
@@ -403,9 +472,19 @@ export function ProfileScreen(
         onPress={() => {
           void handleLogout();
         }}
-        style={[styles.logoutBtn, closing && styles.disabled]}
+        style={({ pressed }) => [
+          styles.logoutBtn,
+          mode === 'dark' && styles.logoutBtnDark,
+          pressed && styles.logoutPressed,
+          closing && styles.disabled,
+        ]}
       >
-        <Text style={styles.logoutBtnText}>
+        <Text
+          style={[
+            styles.logoutBtnText,
+            mode === 'dark' && styles.logoutBtnTextDark,
+          ]}
+        >
           {closing ? 'Cerrando sesión…' : 'Cerrar sesión'}
         </Text>
       </Pressable>
@@ -428,15 +507,13 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 13,
-      padding: 17,
-      borderRadius: 20,
-      backgroundColor: colors.forest,
+      paddingVertical: 10,
     },
     identityCopy: { flex: 1 },
-    identityLabel: { color: colors.onForest, fontSize: 13 },
+    identityLabel: { color: colors.secondary, fontSize: 15 },
     identityName: {
-      color: colors.surface,
-      fontSize: 24,
+      color: colors.text,
+      fontSize: 30,
       fontWeight: '800',
       letterSpacing: -0.4,
     },
@@ -444,13 +521,14 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       width: 52,
       height: 52,
       borderRadius: 17,
-      backgroundColor: colors.forestDeep,
+      backgroundColor: colors.brandSurfaceDeep,
       alignItems: 'center',
       justifyContent: 'center',
     },
     card: {
-      ...ui.card,
-      padding: 16,
+      borderTopWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: 16,
       gap: 10,
     },
     label: { color: colors.muted, fontSize: 12, fontWeight: '600' },
@@ -464,13 +542,13 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
     detail: { color: colors.muted, fontSize: 12, lineHeight: 18 },
     row: { flexDirection: 'row', gap: 10, marginTop: 4 },
     primaryBtn: {
-      backgroundColor: colors.forest,
+      backgroundColor: colors.brandSurface,
       borderRadius: 10,
       paddingVertical: 11,
       alignItems: 'center',
       marginTop: 4,
     },
-    primaryBtnText: { color: colors.surface, fontWeight: '700' },
+    primaryBtnText: { color: colors.onForest, fontWeight: '700' },
     secondaryBtn: {
       flex: 1,
       backgroundColor: colors.background,
@@ -499,7 +577,13 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       paddingVertical: 12,
       alignItems: 'center',
     },
+    logoutBtnDark: {
+      backgroundColor: '#B63D49',
+      borderColor: '#B63D49',
+    },
     logoutBtnText: { color: colors.danger, fontWeight: '700' },
+    logoutBtnTextDark: { color: '#FFFFFF' },
+    logoutPressed: { opacity: 0.8 },
     disabled: { opacity: 0.55 },
   });
 }

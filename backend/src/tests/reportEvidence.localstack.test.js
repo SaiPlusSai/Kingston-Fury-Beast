@@ -49,6 +49,7 @@ const {
 const { DeleteCommand } = require('@aws-sdk/lib-dynamodb');
 const { handler: connectChat } = require('../websocket/connect');
 const chatStatus = require('../websocket/handlers/statusHandler');
+const localTransport = require('../websocket/localTransport');
 
 test('LocalStack evidence upload, idempotent creation and report access', async (t) => {
   t.mock.method(locationService, 'reverseGeocode', async () => null);
@@ -126,6 +127,11 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
     headers: { Authorization: 'Bearer ' + registration.tokens.accessToken },
   });
   assert.equal(connected.statusCode, 200);
+  let receiveNotification;
+  const notification = new Promise((resolve) => { receiveNotification = resolve; });
+  t.mock.method(localTransport, 'send', (id, payload) => {
+    if (id === connectionId) receiveNotification(JSON.parse(payload));
+  });
   t.after(() =>
     getDynamoDbDocClient().send(
       new DeleteCommand({
@@ -174,6 +180,13 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
   assert.equal(retry.ok, true, await retry.clone().text());
   assert.equal((await retry.json()).data.reportId, report.reportId);
 
+  const map = await api('/location/markers', admin);
+  assert.equal(map.status, 200, await map.clone().text());
+  const marker = (await map.json()).data.find((item) => item.id === report.reportId);
+  assert.ok(marker, 'The administrator map must receive the new report');
+  assert.equal(marker.latitude, body.latitude);
+  assert.equal(marker.longitude, body.longitude);
+
   const nearby = await api(
     '/reports/nearby?latitude=-16.4955&longitude=-68.1336&radiusKm=5&limit=100&page=1',
     owner,
@@ -207,6 +220,20 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
     body: { status: 'resolved' },
   });
   assert.equal(update.status, 200, await update.clone().text());
+  let notificationTimeout;
+  try {
+    const delivered = await Promise.race([
+      notification,
+      new Promise((_, reject) => {
+        notificationTimeout = setTimeout(() => reject(new Error('WebSocket notification timed out')), 5000);
+      }),
+    ]);
+    assert.equal(delivered.event, 'REPORT_STATUS_UPDATED');
+    assert.equal(delivered.data.reportId, report.reportId);
+    assert.equal(delivered.data.status, 'resolved');
+  } finally {
+    clearTimeout(notificationTimeout);
+  }
   const detail = await api(reportPath + '?includeHistory=true', owner);
   const { data: withHistory } = await detail.json();
   assert.ok(

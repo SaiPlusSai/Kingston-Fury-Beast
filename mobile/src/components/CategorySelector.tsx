@@ -1,5 +1,14 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
+import React, { useState } from 'react';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useHaloTheme } from '../theme';
 import { categories, type ReportInput } from '../services/offlineSyncService';
 
 type Props = {
@@ -8,54 +17,108 @@ type Props = {
   error?: string;
   onChange: (value: ReportInput['category']) => void;
 };
-
 export function CategorySelector({ value, disabled, error, onChange }: Props) {
-  const { styles } = useHaloStyles(makeStyles);
-
+  const { colors } = useHaloTheme();
+  const [open, setOpen] = useState(false);
+  const label = categories.find(([code]) => code === value)?.[1];
   return (
-    <View style={styles.group}>
-      <Text style={styles.label}>Categoría</Text>
-      <View accessibilityRole="radiogroup" style={styles.options}>
-        {categories.map(([code, label]) => (
-          <Pressable
-            key={code}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: value === code, disabled }}
-            disabled={disabled}
-            onPress={() => onChange(code)}
-            style={[
-              styles.option,
-              value === code && styles.selected,
-              error && styles.invalid,
-            ]}
-          >
-            <Text style={styles.label}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {error && (
-        <Text accessibilityRole="alert" style={styles.error}>
+    <View style={{ gap: 6 }}>
+      <Text style={{ color: colors.text, fontWeight: '600' }}>Categoría</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Elegir categoría"
+        disabled={disabled}
+        onPress={() => setOpen(true)}
+        style={[
+          styles.field,
+          {
+            borderColor: error ? colors.danger : colors.controlBorder,
+            backgroundColor: colors.surface,
+          },
+        ]}
+      >
+        <Text
+          style={{ color: label ? colors.text : colors.muted, fontSize: 16 }}
+        >
+          {label ?? 'Selecciona una categoría'}
+        </Text>
+        <Text style={{ color: colors.forestDeep }}>Cambiar</Text>
+      </Pressable>
+      {!!error && (
+        <Text accessibilityRole="alert" style={{ color: colors.danger }}>
           {error}
         </Text>
       )}
+      <Modal
+        visible={open}
+        animationType="slide"
+        onRequestClose={() => setOpen(false)}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+          <View style={styles.header}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: colors.text }]}
+            >
+              Categoría
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.action}
+              onPress={() => setOpen(false)}
+            >
+              <Text style={{ color: colors.forestDeep }}>Cerrar</Text>
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>
+            {categories.map(([code, text]) => (
+              <Pressable
+                key={code}
+                accessibilityRole="radio"
+                accessibilityLabel={text}
+                accessibilityState={{ checked: code === value }}
+                style={[styles.option, { borderColor: colors.border }]}
+                onPress={() => {
+                  onChange(code);
+                  setOpen(false);
+                }}
+              >
+                <Text style={{ color: colors.text, fontSize: 16 }}>{text}</Text>
+                {code === value && (
+                  <Text style={{ color: colors.forestDeep }}>Seleccionada</Text>
+                )}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
-
-function makeStyles(colors: ThemeColors, _ui: ThemeUI) {
-  return StyleSheet.create({
-    group: { gap: 8 },
-    options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    option: {
-      backgroundColor: colors.surface,
-      borderColor: colors.controlBorder,
-      borderWidth: 1,
-      borderRadius: 8,
-      padding: 12,
-    },
-    selected: { backgroundColor: colors.greenTint, borderColor: colors.forest },
-    invalid: { borderColor: colors.danger },
-    label: { color: colors.text, fontWeight: '700' },
-    error: { color: colors.danger },
-  });
-}
+const styles = StyleSheet.create({
+  field: {
+    minHeight: 50,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  header: {
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  title: { fontSize: 26, fontWeight: '700' },
+  action: { minHeight: 48, justifyContent: 'center' },
+  option: {
+    minHeight: 54,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+});

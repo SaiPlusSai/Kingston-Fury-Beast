@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useForegroundRefresh } from '../hooks/useForegroundRefresh';
+import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useHaloStyles, type ThemeColors, type ThemeUI } from '../theme';
 import { isAxiosError } from 'axios';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -30,6 +32,7 @@ export function ReportDetailScreen({
   route,
 }: NativeStackScreenProps<MyReportsStackParamList, 'ReportDetail'>) {
   const { styles, colors } = useHaloStyles(makeStyles);
+  const glassInset = useGlassInset();
 
   const { reportId } = route.params;
   const [report, setReport] = useState<ReportItem | null>(null);
@@ -37,6 +40,9 @@ export function ReportDetailScreen({
   const [errorKind, setErrorKind] = useState<DetailErrorKind | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [retryCount, setRetryCount] = useState(0);
+  const hasReport = useRef(false);
+  const refresh = useCallback(() => setRetryCount((value) => value + 1), []);
+  useForegroundRefresh(refresh, 45000);
   const [comment, setComment] = useState('');
   const [commentMessage, setCommentMessage] = useState('');
   const [sending, setSending] = useState(false);
@@ -78,18 +84,26 @@ export function ReportDetailScreen({
         }
 
         if (item.status === 'deleted') {
+          setReport(item);
           setErrorKind('deleted');
           setErrorMessage(
             'Este reporte fue eliminado y ya no está disponible.'
           );
-          setReport(null);
           return;
         }
 
+        hasReport.current = true;
+        setErrorKind(null);
         setReport(item);
       })
       .catch((failure: unknown) => {
         if (!active) return;
+        if (
+          hasReport.current &&
+          (!isAxiosError(failure) ||
+            ![403, 404].includes(failure.response?.status ?? 0))
+        )
+          return;
         if (isAxiosError(failure)) {
           const status = failure.response?.status;
           if (status === 404) {
@@ -143,6 +157,9 @@ export function ReportDetailScreen({
                 : 'Error de conexión'}
         </Text>
         <Text style={styles.muted}>{errorMessage}</Text>
+        {errorKind === 'deleted' && report && (
+          <Text style={styles.muted}>{report.title}</Text>
+        )}
         <View style={styles.errorActions}>
           {errorKind === 'network' && (
             <Pressable
@@ -182,7 +199,10 @@ export function ReportDetailScreen({
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        glassInset > 0 && { paddingBottom: glassInset + 12 },
+      ]}
       testID="report-detail-content"
     >
       <View style={styles.badges}>
@@ -398,13 +418,13 @@ function makeStyles(colors: ThemeColors, ui: ThemeUI) {
       marginTop: 8,
     },
     primaryBtn: {
-      backgroundColor: colors.forest,
+      backgroundColor: colors.brandSurface,
       paddingHorizontal: 18,
       paddingVertical: 10,
       borderRadius: 10,
     },
     primaryBtnText: {
-      color: colors.surface,
+      color: colors.onForest,
       fontWeight: '700',
     },
     secondaryBtn: {
