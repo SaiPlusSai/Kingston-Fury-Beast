@@ -37,8 +37,10 @@ export function useMyReports(statuses: string[], categories: string[]) {
       try {
         const { data } = await api.get<ApiResponse<CursorPage>>('/reports', {
           params: {
-            cursorMode: true, limit: 20,
-            statuses: statusFilter || undefined, categories: categoryFilter || undefined,
+            cursorMode: true,
+            limit: 20,
+            statuses: statusFilter || undefined,
+            categories: categoryFilter || undefined,
           },
           signal: controller.signal,
         });
@@ -48,7 +50,9 @@ export function useMyReports(statuses: string[], categories: string[]) {
       } catch {
         if (!controller.signal.aborted) {
           setReports([]);
-          setError('No se pudieron cargar tus reportes. Desliza para reintentar.');
+          setError(
+            'No se pudieron cargar tus reportes. Desliza para reintentar.'
+          );
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -67,35 +71,63 @@ export function useMyReports(statuses: string[], categories: string[]) {
   }, []);
 
   const loadMore = useCallback(() => {
-    if (!nextKey || loading || refreshing || moreInFlight.current || request.current?.signal.aborted) return;
+    if (
+      !nextKey ||
+      loading ||
+      refreshing ||
+      moreInFlight.current ||
+      request.current?.signal.aborted
+    )
+      return;
     const controller = new AbortController();
     request.current?.abort();
     request.current = controller;
     moreInFlight.current = true;
     setLoadingMore(true);
     setError('');
-    void api.get<ApiResponse<CursorPage>>('/reports', {
-      params: {
-        cursorMode: true, limit: 20, lastKey: nextKey,
-        statuses: statusFilter || undefined, categories: categoryFilter || undefined,
-      },
-      signal: controller.signal,
-    }).then(({ data }) => {
-      if (controller.signal.aborted) return;
-      setReports((old) => {
-        const ids = new Set(old.map((item) => item.reportId));
-        return [...old, ...data.data.data.filter((item) => item.status !== 'deleted' && !ids.has(item.reportId))];
+    void api
+      .get<ApiResponse<CursorPage>>('/reports', {
+        params: {
+          cursorMode: true,
+          limit: 20,
+          lastKey: nextKey,
+          statuses: statusFilter || undefined,
+          categories: categoryFilter || undefined,
+        },
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setReports((old) => {
+          const ids = new Set(old.map((item) => item.reportId));
+          return [
+            ...old,
+            ...data.data.data.filter(
+              (item) => item.status !== 'deleted' && !ids.has(item.reportId)
+            ),
+          ];
+        });
+        setNextKey(data.data.nextKey);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError('No se pudo cargar la siguiente página. Intenta de nuevo.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          moreInFlight.current = false;
+          setLoadingMore(false);
+        }
       });
-      setNextKey(data.data.nextKey);
-    }).catch(() => {
-      if (!controller.signal.aborted) setError('No se pudo cargar la siguiente página. Intenta de nuevo.');
-    }).finally(() => {
-      if (!controller.signal.aborted) {
-        moreInFlight.current = false;
-        setLoadingMore(false);
-      }
-    });
   }, [nextKey, loading, refreshing, statusFilter, categoryFilter]);
 
-  return { reports, loading, refreshing, loadingMore, error, refresh, loadMore };
+  return {
+    reports,
+    loading,
+    refreshing,
+    loadingMore,
+    error,
+    refresh,
+    loadMore,
+  };
 }

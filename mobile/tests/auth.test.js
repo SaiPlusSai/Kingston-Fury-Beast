@@ -62,8 +62,14 @@ test('registers a citizen and waits for email verification', async () => {
       residenceZone: 'Centro',
     };
     registration.onPost('/auth/register').reply(({ data }) => {
-      expect(JSON.parse(data)).toEqual({ ...input, requireEmailVerification: true });
-      return [201, { data: { verificationRequired: true, email: input.email } }];
+      expect(JSON.parse(data)).toEqual({
+        ...input,
+        requireEmailVerification: true,
+      });
+      return [
+        201,
+        { data: { verificationRequired: true, email: input.email } },
+      ];
     });
     await register(input);
     expect(auth().session).toBeNull();

@@ -46,7 +46,9 @@ export function ReportDetailScreen({
     setSending(true);
     setCommentMessage('');
     try {
-      await api.post(`/reports/${encodeURIComponent(reportId)}/comments`, { comment: comment.trim() });
+      await api.post(`/reports/${encodeURIComponent(reportId)}/comments`, {
+        comment: comment.trim(),
+      });
       setComment('');
       setCommentMessage('Comentario enviado.');
       setRetryCount((value) => value + 1);
@@ -211,7 +213,10 @@ export function ReportDetailScreen({
         <Text style={styles.muted}>
           {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}
         </Text>
-        <ReportLocationMap latitude={report.latitude} longitude={report.longitude} />
+        <ReportLocationMap
+          latitude={report.latitude}
+          longitude={report.longitude}
+        />
       </View>
 
       {!!report.adminNotes && (
@@ -253,15 +258,38 @@ export function ReportDetailScreen({
       </View>
       <View style={styles.card}>
         <Text style={styles.sectionLabel}>Añadir comentario</Text>
-        <TextInput accessibilityLabel="Comentario" multiline maxLength={1000}
-          value={comment} onChangeText={setComment} style={styles.body} />
-        <Pressable accessibilityRole="button" disabled={sending || !comment.trim()}
-          style={styles.secondaryBtn} onPress={() => { void sendComment(); }}>
+        <TextInput
+          accessibilityLabel="Comentario"
+          multiline
+          maxLength={1000}
+          value={comment}
+          onChangeText={setComment}
+          style={styles.body}
+        />
+        <Pressable
+          accessibilityRole="button"
+          disabled={sending || !comment.trim()}
+          style={styles.secondaryBtn}
+          onPress={() => {
+            void sendComment();
+          }}
+        >
           <Text style={styles.secondaryBtnText}>Enviar comentario</Text>
         </Pressable>
-        {!!commentMessage && <Text accessibilityRole="alert" style={styles.muted}>{commentMessage}</Text>}
-        <Pressable accessibilityRole="button" style={styles.secondaryBtn}
-          onPress={() => { void Share.share({ message: 'Referencia del reporte HALO: ' + reportId }).catch(() => undefined); }}>
+        {!!commentMessage && (
+          <Text accessibilityRole="alert" style={styles.muted}>
+            {commentMessage}
+          </Text>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          style={styles.secondaryBtn}
+          onPress={() => {
+            void Share.share({
+              message: 'Referencia del reporte HALO: ' + reportId,
+            }).catch(() => undefined);
+          }}
+        >
           <Text style={styles.secondaryBtnText}>Compartir referencia</Text>
         </Pressable>
       </View>

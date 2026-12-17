@@ -41,8 +41,12 @@ export function MyReportsScreen({
         Consulta el estado de tus reportes y su seguimiento.
       </Text>
 
-      <FilterBar selectedStatuses={selectedStatus} selectedCategories={selectedCategory}
-        onStatusesChange={setSelectedStatus} onCategoriesChange={setSelectedCategory} />
+      <FilterBar
+        selectedStatuses={selectedStatus}
+        selectedCategories={selectedCategory}
+        onStatusesChange={setSelectedStatus}
+        onCategoriesChange={setSelectedCategory}
+      />
 
       {!!error && (
         <View>
@@ -98,7 +102,12 @@ export function MyReportsScreen({
             </View>
           }
           renderItem={({ item }) => (
-            <ReportCard report={item} onPress={() => navigation.navigate('ReportDetail', { reportId: item.reportId })} />
+            <ReportCard
+              report={item}
+              onPress={() =>
+                navigation.navigate('ReportDetail', { reportId: item.reportId })
+              }
+            />
           )}
         />
       )}

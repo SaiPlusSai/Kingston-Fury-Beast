@@ -177,12 +177,17 @@ export async function register(input: {
   password: string;
   residenceZone: string;
 }) {
-  const { data } = await api.post<ApiResponse<unknown>>(
-    '/auth/register',
-    { ...input, requireEmailVerification: true }
-  );
-  if (typeof data.data === 'object' && data.data !== null &&
-      'verificationRequired' in data.data && data.data.verificationRequired === true) return;
+  const { data } = await api.post<ApiResponse<unknown>>('/auth/register', {
+    ...input,
+    requireEmailVerification: true,
+  });
+  if (
+    typeof data.data === 'object' &&
+    data.data !== null &&
+    'verificationRequired' in data.data &&
+    data.data.verificationRequired === true
+  )
+    return;
   if (!isSession(data.data))
     throw new Error('La API devolvió una sesión inválida.');
   await useAuthStore.getState().signIn(data.data);

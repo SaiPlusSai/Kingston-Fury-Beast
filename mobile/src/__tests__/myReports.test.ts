@@ -41,7 +41,10 @@ test('loads pages once, applies filters and refreshes from page one', async () =
   );
   expect(get).toHaveBeenCalledTimes(2);
   expect(get.mock.calls[1][1]?.params).toMatchObject({ lastKey: 'cursor-2' });
-  rerender({ statuses: ['resolved', 'pending'], categories: ['otros', 'incendio'] });
+  rerender({
+    statuses: ['resolved', 'pending'],
+    categories: ['otros', 'incendio'],
+  });
   await waitFor(() => expect(result.current.reports[0]?.reportId).toBe('c'));
   expect(get.mock.calls[2][1]?.params).toMatchObject({
     cursorMode: true,
