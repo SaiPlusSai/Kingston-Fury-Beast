@@ -36,13 +36,24 @@ export function RegisterScreen({
   const validName = name.trim().length >= 2 && name.trim().length <= 100;
 
   async function submit() {
-    if (!validName || !validEmail || !validPassword || zone.trim().length < 2 || submitting.current)
+    if (
+      !validName ||
+      !validEmail ||
+      !validPassword ||
+      zone.trim().length < 2 ||
+      submitting.current
+    )
       return;
     submitting.current = true;
     setBusy(true);
     setError('');
     try {
-      await register({ name: name.trim(), email: email.trim(), password, residenceZone: zone.trim() });
+      await register({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        residenceZone: zone.trim(),
+      });
       navigation.navigate('VerifyEmail', { email: email.trim() });
     } catch {
       setError('No se pudo crear la cuenta. Revisa los datos y tu conexión.');
@@ -87,7 +98,9 @@ export function RegisterScreen({
             style={ui.input}
             editable={!busy}
           />
-          {!!email && !validEmail && <Text style={styles.error}>Ingresa un correo válido.</Text>}
+          {!!email && !validEmail && (
+            <Text style={styles.error}>Ingresa un correo válido.</Text>
+          )}
           <TextInput
             accessibilityLabel="Zona de residencia"
             placeholder="Zona de residencia"
@@ -111,7 +124,11 @@ export function RegisterScreen({
           <Text style={ui.body}>
             Usa 8 caracteres o más, una mayúscula, un número y un símbolo.
           </Text>
-          {!!password && !validPassword && <Text style={styles.error}>La contraseña aún no cumple los requisitos.</Text>}
+          {!!password && !validPassword && (
+            <Text style={styles.error}>
+              La contraseña aún no cumple los requisitos.
+            </Text>
+          )}
           {!!error && (
             <Text accessibilityRole="alert" style={styles.error}>
               {error}
@@ -120,7 +137,12 @@ export function RegisterScreen({
           <HaloButton
             title="Crear cuenta"
             busy={busy}
-            disabled={!validName || !validEmail || !validPassword || zone.trim().length < 2}
+            disabled={
+              !validName ||
+              !validEmail ||
+              !validPassword ||
+              zone.trim().length < 2
+            }
             onPress={() => {
               void submit();
             }}

@@ -29,7 +29,11 @@ export function VerifyEmailScreen({
         navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
       }
     } catch {
-      setMessage(resend ? 'No se pudo solicitar otro código.' : 'Código inválido o vencido.');
+      setMessage(
+        resend
+          ? 'No se pudo solicitar otro código.'
+          : 'Código inválido o vencido.'
+      );
     } finally {
       setBusy(false);
     }
@@ -37,7 +41,9 @@ export function VerifyEmailScreen({
 
   return (
     <View style={{ padding: 20, gap: 12 }}>
-      <Text accessibilityRole="header" style={ui.title}>Verificar correo</Text>
+      <Text accessibilityRole="header" style={ui.title}>
+        Verificar correo
+      </Text>
       <Text style={ui.body}>{'Ingresa el código enviado a ' + email}</Text>
       <TextInput
         accessibilityLabel="Código de verificación"
@@ -49,9 +55,27 @@ export function VerifyEmailScreen({
         onChangeText={(value) => setCode(value.replace(/\D/g, ''))}
         style={ui.input}
       />
-      {!!message && <Text accessibilityRole="alert" style={ui.body}>{message}</Text>}
-      <HaloButton title="Confirmar correo" busy={busy} disabled={code.length !== 6} onPress={() => { void submit(); }} />
-      <HaloButton title="Reenviar código" secondary disabled={busy} onPress={() => { void submit(true); }} />
+      {!!message && (
+        <Text accessibilityRole="alert" style={ui.body}>
+          {message}
+        </Text>
+      )}
+      <HaloButton
+        title="Confirmar correo"
+        busy={busy}
+        disabled={code.length !== 6}
+        onPress={() => {
+          void submit();
+        }}
+      />
+      <HaloButton
+        title="Reenviar código"
+        secondary
+        disabled={busy}
+        onPress={() => {
+          void submit(true);
+        }}
+      />
     </View>
   );
 }

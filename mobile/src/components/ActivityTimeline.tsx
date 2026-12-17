@@ -16,14 +16,23 @@ export function ActivityTimeline({ events }: { events: ReportActivity[] }) {
             <View style={styles.dot} />
             <View style={styles.copy}>
               <Text style={styles.label}>
-                {event.action === 'REPORT_CREATED' ? 'Reporte creado'
-                  : event.action === 'AUTHORITY_ASSIGNED' ? 'Autoridad asignada' + (event.authorityName ? ': ' + event.authorityName : '')
-                    : event.action === 'REPORT_COMMENTED' ? (event.authorRole === 'admin' ? 'Comentario de autoridad' : 'Comentario del ciudadano')
+                {event.action === 'REPORT_CREATED'
+                  ? 'Reporte creado'
+                  : event.action === 'AUTHORITY_ASSIGNED'
+                    ? 'Autoridad asignada' +
+                      (event.authorityName ? ': ' + event.authorityName : '')
+                    : event.action === 'REPORT_COMMENTED'
+                      ? event.authorRole === 'admin'
+                        ? 'Comentario de autoridad'
+                        : 'Comentario del ciudadano'
                       : `Estado actualizado${event.status ? `: ${STATUS_LABELS[event.status] ?? event.status}` : ''}`}
               </Text>
-              {!!event.comment && <Text style={styles.date}>{event.comment}</Text>}
+              {!!event.comment && (
+                <Text style={styles.date}>{event.comment}</Text>
+              )}
               <Text style={styles.date}>
-                {elapsedTime(event.createdAt)} · {new Date(event.createdAt).toLocaleString()}
+                {elapsedTime(event.createdAt)} ·{' '}
+                {new Date(event.createdAt).toLocaleString()}
               </Text>
             </View>
           </View>
