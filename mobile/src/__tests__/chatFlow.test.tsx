@@ -4,6 +4,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState } from 'react-native';
+import { NavigationContext } from '@react-navigation/native';
 import type { Client } from '../api/client';
 import { ChatScreen } from '../screens/ChatScreen';
 import { MessageBubble } from '../components/MessageBubble';
@@ -17,6 +18,36 @@ jest.mock('expo-crypto', () => ({
       .randomUUID(),
 }));
 jest.mock('../api/client', () => ({ wsUrl: 'wss://test.example/dev' }));
+
+test('quick actions prepare a report from text without sending it', () => {
+  const navigate = jest.fn();
+  const navigation = {
+    navigate,
+    isFocused: () => true,
+    addListener: () => () => undefined,
+  } as unknown as NonNullable<React.ContextType<typeof NavigationContext>>;
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(
+    <NavigationContext.Provider value={navigation}>
+      <ChatScreen client={client} online={false} />
+    </NavigationContext.Provider>
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Reportar incidente' }));
+  expect(screen.getByText(/Cuéntame qué ocurrió/)).toBeTruthy();
+  fireEvent.changeText(
+    screen.getByLabelText('Mensaje'),
+    'Pasó un accidente en mi ubicación actual entre dos autos'
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
+  expect(navigate).toHaveBeenCalledWith('CreateReport', {
+    draft: expect.objectContaining({
+      category: 'accidente',
+      useCurrentLocation: true,
+    }),
+  });
+  unmount();
+  useChatStore.getState().reset();
+});
 
 test('makes assistant formatting readable without changing what the citizen typed', () => {
   const text =
