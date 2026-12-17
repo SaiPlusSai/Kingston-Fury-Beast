@@ -147,3 +147,5 @@ Codex incorporó estadísticas, cambio de contraseña y apariencia persistente a
 Codex amplió la prueba de integración con LocalStack para verificar cambios de estado, historial, notificaciones y extracción de datos hacia la agregación diaria de Python. El paso de Python se omite explícitamente si falta `HALO_QA_PYTHON`. La prueba pasó con esa variable configurada. La [evidencia de QA](qa_alan_integracion.md) describe el alcance y las verificaciones pendientes. La revisión humana queda pendiente.
 
 Codex verificó también el contrato de cercanía y los totales por estado con una sesión ciudadana en LocalStack para MOB-05. La aceptación en dispositivo y la revisión humana siguen pendientes.
+
+Codex consolidó la evidencia de QA, documentó la arquitectura existente y añadió una medición reproducible del heartbeat en proceso con entrega simulada. La cobertura móvil se obtuvo de Jest y las métricas históricas de ML se tomaron del informe guardado. La revisión humana de este cierre queda pendiente.
