@@ -323,6 +323,9 @@ class ReportService {
   }
 
   async voteReport(reportId, voteType, currentUser) {
+    if (!['upvote', 'downvote'].includes(voteType)) {
+      throw new BadRequestError('Tipo de voto inválido');
+    }
     const report = await reportRepository.findById(reportId);
     if (!report) {
       throw new NotFoundError('Report not found');
