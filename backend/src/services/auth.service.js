@@ -27,9 +27,11 @@ const codeHash = (email, code) => createHmac('sha256', env.jwt.accessSecret)
 const createCode = () => String(randomInt(0, 1000000)).padStart(6, '0');
 
 class AuthService {
-  async register({ email, password, name, phone, residenceZone, requireEmailVerification = false }) {
+  async register({ email, password, name, phone, residenceZone, requireEmailVerification = false },
+    { requireVerification = false } = {}) {
     email = email.toLowerCase();
-    const verifyEmail = requireEmailVerification || awsInfrastructure.cognito.useCognito || env.isProduction;
+    const verifyEmail = requireVerification || requireEmailVerification ||
+      awsInfrastructure.cognito.useCognito || env.isProduction;
     const existing = await userRepository.findByEmail(email);
     if (existing) throw new ConflictError('User with this email already exists');
     if (requireEmailVerification && !residenceZone) throw new BadRequestError('Residence zone is required');

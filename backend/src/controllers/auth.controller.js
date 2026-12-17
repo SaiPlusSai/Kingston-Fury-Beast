@@ -3,7 +3,7 @@ const { sendSuccess } = require('../utils/apiResponse');
 const asyncHandler = require('../utils/asyncHandler');
 
 const register = asyncHandler(async (req, res) => {
-  const result = await authService.register(req.body);
+  const result = await authService.register(req.body, { requireVerification: true });
   sendSuccess(res, { message: 'Registration successful', data: result, statusCode: 201 });
 });
 

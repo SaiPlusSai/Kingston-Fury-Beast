@@ -7,6 +7,26 @@ const email = require('../services/email.service');
 const cognito = require('../aws/cognito.service');
 const { awsInfrastructure } = require('../config/aws');
 
+test('public web registration always requests verification', async (t) => {
+  const express = require('express');
+  const controller = require('../controllers/auth.controller');
+  const register = t.mock.method(auth, 'register', async () => ({ verificationRequired: true }));
+  const app = express();
+  app.use(express.json());
+  app.post('/register', controller.register);
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await require('node:events').once(server, 'listening');
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'web@example.invalid', requireEmailVerification: false }),
+  });
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).data.verificationRequired, true);
+  assert.deepEqual(register.mock.calls[0].arguments[1], { requireVerification: true });
+});
+
 test('local verification rejects invalid codes and activates only after confirmation', async (t) => {
   const previous = awsInfrastructure.cognito.useCognito;
   awsInfrastructure.cognito.useCognito = false;
@@ -20,8 +40,7 @@ test('local verification rejects invalid codes and activates only after confirma
   t.mock.method(email, 'sendVerificationCode', async (_address, value) => { code = value; });
   const result = await auth.register({
     email: 'citizen@example.invalid', name: 'Ciudadano', password: 'Password123!',
-    residenceZone: 'Centro', requireEmailVerification: true,
-  });
+  }, { requireVerification: true });
   assert.equal(result.verificationRequired, true);
   assert.equal(user.isActive, false);
   assert.match(code, /^\d{6}$/);
