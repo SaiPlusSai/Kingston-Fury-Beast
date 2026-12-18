@@ -24,7 +24,7 @@ El [registro del proyecto](docs/project_context.md) enlaza la arquitectura final
 | Módulo de apoyo | [Consultar orientación y canales de apoyo](https://diclrr0j49iyn.cloudfront.net/apoyo) |
 | API REST | [Comprobar el estado de la API](https://auswo2tssc.execute-api.us-east-1.amazonaws.com/api/health) |
 | Chat en tiempo real | `wss://y8rb86rgwh.execute-api.us-east-1.amazonaws.com/production` |
-| Aplicación móvil | [Guía de instalación y compilación](mobile/README.md) |
+| Aplicación móvil | [APK 1.0.1 de pruebas para Android ARM64](https://github.com/SaiPlusSai/Kingston-Fury-Beast/releases/tag/v1.0.1-qa) · [Guía de instalación y compilación](mobile/README.md) |
 | Gestión del proyecto | [Consultar las tareas en ClickUp](https://app.clickup.com/90171469961/v/l/t/90171469961) |
 | Datos y experimentos | [Repositorio de DagsHub](https://dagshub.com/christian.coronel/Kingston-Fury-Beast) · [Bitácora de experimentos](docs/experiment_log.md) |
 | Arquitectura | [Diagramas C4](docs/Arquitectura%20y%20Seguridad/C4/) · [Decisiones ADR](docs/Arquitectura%20y%20Seguridad/ADR/) |
