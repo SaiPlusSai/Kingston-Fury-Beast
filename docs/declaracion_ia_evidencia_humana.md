@@ -252,3 +252,6 @@ Codex añadió una prueba de regresión para el ajuste existente de Gemini: fall
 Codex corrigió el flujo móvil de borradores desde el chat: el análisis encontró que una descripción no reconocida repetía la misma instrucción y no conservaba el texto en un formulario. La corrección abre un borrador parcial con categoría y ubicación pendientes, y amplía el reconocimiento de robos descritos en primera persona. Pasaron 77 pruebas móviles, TypeScript, ESLint, la exportación Android y OpenSpec móvil (11/11). La aceptación en dispositivo y la revisión humana quedan pendientes.
 
 Codex integró los cambios recientes de main en alan, conservando la revisión de borradores en el chat, la detección de robos y la recuperación de descripciones no clasificadas.
+## Preparación de la entrega final
+
+Codex actualizó los enlaces de producción y de revisión del README. Una inspección de los archivos generados detectó credenciales históricas dentro de un paquete de Serverless. Se retiró el paquete versionado y se excluyó el directorio de compilación. La verificación de la revocación corresponde al propietario de la cuenta de origen.
