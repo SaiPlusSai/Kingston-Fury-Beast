@@ -1,5 +1,6 @@
 const BaseRepository = require('./base.repository');
 const { tableNames } = require('../config/database');
+const { isLocalDynamoEndpoint } = require('../utils/localDynamoEndpoint');
 
 class UserRepository extends BaseRepository {
   constructor() {
@@ -16,12 +17,24 @@ class UserRepository extends BaseRepository {
 
   async findByEmail(email) {
     const normalizedEmail = email.toLowerCase();
-    const items = await require('../aws/dynamodb.service').query(this.tableName, {
-      IndexName: 'GSI_Email',
-      KeyConditionExpression: 'email = :email',
-      ExpressionAttributeValues: { ':email': normalizedEmail },
-    });
-    return items[0] || null;
+    const dynamo = require('../aws/dynamodb.service');
+    const local = isLocalDynamoEndpoint();
+    if (!local || !this.localEmailScanUntil || Date.now() >= this.localEmailScanUntil) {
+      try {
+        const items = await dynamo.query(this.tableName, {
+          IndexName: 'GSI_Email',
+          KeyConditionExpression: 'email = :email',
+          ExpressionAttributeValues: { ':email': normalizedEmail },
+        });
+        return items[0] || null;
+      } catch (error) {
+        if (!local) throw error;
+        // LocalStack can retain a broken GSI after restoring its volume.
+        this.localEmailScanUntil = Date.now() + 60000;
+      }
+    }
+    const users = await dynamo.scanAll(this.tableName);
+    return users.find((user) => user.email?.toLowerCase() === normalizedEmail) || null;
   }
 
   async create(user) {

@@ -60,24 +60,64 @@ test('offers all official categories and exposes the selected radio state', () =
   ).toBeTruthy();
 });
 
-test('uses the coordinates returned by the location map when editing is enabled', async () => {
+test('confirms the coordinates selected on the location map', async () => {
   const onChange = jest.fn();
   const value = { latitude: -16.5, longitude: -68.15 };
   const next = { latitude: -16.51, longitude: -68.16 };
   const view = render(
     createElement(LocationPicker, { disabled: false, onChange, value })
   );
-  const map = view.UNSAFE_getByType(HaloMap);
+  fireEvent.press(
+    view.getByRole('button', { name: 'Ajustar ubicación en el mapa' })
+  );
+  const maps = view.UNSAFE_getAllByType(HaloMap);
+  const map = maps[maps.length - 1];
   expect(map.props.pin.color).toMatch(/^#[0-9a-f]{6}$/i);
-  await map.props.onSelect(next);
+  expect(map.props.editable).toBe(true);
+  await act(async () => {
+    await map.props.onSelect(next);
+  });
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.press(view.getByRole('button', { name: 'Confirmar punto' }));
   expect(onChange).toHaveBeenCalledWith(next);
   view.rerender(
     createElement(LocationPicker, { disabled: true, onChange, value })
   );
-  const readOnlyMap = view.UNSAFE_getByType(HaloMap);
-  expect(readOnlyMap.props.editable).toBe(false);
-  await readOnlyMap.props.onSelect(next);
+  expect(
+    view.getByRole('button', { name: 'Ajustar ubicación en el mapa' })
+  ).toBeDisabled();
   expect(onChange).toHaveBeenCalledTimes(1);
+});
+
+test('opens individual and grouped reports from the map', async () => {
+  const location = {
+    state: 'denied' as const,
+    center: DEFAULT_CITY_COORDINATES,
+  };
+  const report: NearbyIncident = {
+    ...location.center,
+    reportId: 'one',
+    title: 'Incidente',
+    category: 'accidente',
+    distanceKm: 0,
+    createdAt: '2026-12-17T00:00:00Z',
+  };
+  const second = { ...report, reportId: 'two' };
+  const onSelect = jest.fn();
+  const onGroupSelect = jest.fn();
+  const view = render(
+    createElement(InteractiveMap, {
+      location,
+      incidents: [report, second],
+      onSelect,
+      onGroupSelect,
+    })
+  );
+  const map = view.UNSAFE_getByType(HaloMap);
+  await map.props.onIncidentPress(['one']);
+  expect(onSelect).toHaveBeenCalledWith(report);
+  await map.props.onIncidentPress(['one', 'two']);
+  expect(onGroupSelect).toHaveBeenCalledWith([report, second]);
 });
 
 test('passes nearby reports to the map and groups them by zoom with valid pin colors', () => {

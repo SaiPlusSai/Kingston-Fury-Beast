@@ -193,6 +193,40 @@ Codex investigó flujos públicos de ayuda y desarrolló la sección web de viol
 El equipo, con apoyo de Codex, incorporó acciones rápidas y animaciones accesibles al chat móvil. Añadió la preparación local de borradores desde descripciones, la búsqueda aproximada de direcciones y la solicitud de GPS cuando se menciona la ubicación actual. El formulario exige revisión y envío explícito. Pasaron TypeScript, ESLint, las 65 pruebas móviles y la validación OpenSpec. Queda pendiente comprobar el geocodificador y los gestos en un dispositivo.
 
 El equipo, con apoyo de Codex, corrigió el ajuste del chat móvil al abrir el teclado. El campo de mensaje se adapta al área disponible y las acciones rápidas se ocultan mientras se escribe. Pasaron TypeScript, ESLint y 66 pruebas móviles. La verificación visual del teclado después del cambio queda pendiente en el dispositivo.
+
+Codex implementó la revisión de reportes dentro del chat móvil y la búsqueda de referencias de La Paz mediante la integración existente de Amazon Location. Añadió selección de candidatos, ajuste del pin, GPS y pruebas automatizadas. La precisión del índice AWS y la experiencia visual en Android requieren verificación humana en el entorno desplegado.
+
+Codex corrigió la extracción de ubicación y el título del borrador, reorganizó la revisión del chat y añadió coincidencias geográficas verificables. Incorporó el centro aproximado de Plaza San Francisco desde Wikidata Q7203642 (CC0) como sugerencia ajustable. Se requiere revisión humana del pin y del flujo antes de integrar los cambios.
+
+Codex añadió un minimapa al chat para colocar y confirmar el punto del incidente. El mapa puede centrarse en el GPS con permiso de la persona y ofrece la referencia como orientación. Se añadieron pruebas de selección manual y GPS. La precisión del GPS y los gestos del mapa requieren comprobación en un dispositivo.
+
+Codex separó el resumen y la referencia geográfica de los borradores móviles y añadió una presentación limpia para reportes antiguos sin modificar sus coordenadas ni sus registros. Se añadieron pruebas de regresión. Queda pendiente la revisión humana del resultado.
+
+Codex incorporó un recorrido guiado al chat móvil con selección de categoría, descripción y ubicación, conservó el lenguaje libre y añadió evidencias opcionales a la revisión. Se añadieron pruebas del recorrido y de la entrega de fotos al servicio de envío. La revisión humana en dispositivo queda pendiente.
+
+Codex cambió el título de la sección web a «Apoyo para mujeres» y ajustó el encabezado y su texto introductorio. La vista está disponible para revisión local antes de publicar.
+
+Codex añadió una indicación en la pantalla de verificación local para encontrar el código en la salida del servidor cuando el correo está desconfigurado.
+
+Codex añadió una pregunta explícita sobre fotos a la revisión del chat móvil y alineó el mapa y la actividad con los marcadores públicos de la web. Se añadieron pruebas de evidencia, sincronización y selección de incidentes. Queda pendiente comprobar ambos recorridos en el dispositivo conectado al mismo entorno de la web.
+
+Codex integró el reporte confidencial en el panel ciudadano, incorporó ubicación del dispositivo y añadió el mapa privado para revisores autorizados. Se verificaron la API con LocalStack, el envío y la denegación de ubicación en navegador, y la apertura del caso. La revisión humana queda pendiente.
+
+Codex unificó el selector de ubicación del chat con la creación y el detalle de reportes móviles. Fijó el mapa en modo claro, conservó la confirmación del pin y añadió pruebas de la vista previa de solo lectura. Queda pendiente revisar la apariencia y los gestos en un dispositivo.
+
+Codex amplió el formulario de violencia con título, tipo, descripción, referencia y contacto opcional. Añadió selección y confirmación del punto, validación de la API y visualización del detalle para revisores. Se verificaron los recorridos con datos ficticios en navegador y LocalStack. La revisión humana queda pendiente.
+
+Codex corrigió la lectura paginada de los marcadores públicos de DynamoDB. Se añadió una prueba con dos páginas y reportes cancelados. Queda pendiente comprobar el entorno desplegado.
+
+Codex incorporó filtros, leyenda, lista, detalles y controles al mapa móvil, y conservó los metadatos compartidos con la web. Se añadieron pruebas de normalización y selección. Queda pendiente la revisión visual en Android.
+
+Codex amplió la vista administrativa con mapa del caso, prioridad manual, próxima acción, fecha de seguimiento y notas internas. Incorporó validación de permisos y versión, y pruebas de integración. La revisión humana queda pendiente.
+
+Codex añadió el estado personal de voto y la validación de votos, además de una alternativa local cuando falla el índice de correo de LocalStack. Se verificaron el flujo HTTP entre cuentas y el acceso a la API local.
+
+Codex mejoró la respuesta de votación y los errores de carga del mapa móvil. Se verificaron las pruebas móviles y queda pendiente la confirmación del voto desde una segunda cuenta en Android.
+
+Codex añadió una lectura local alternativa de reportes propios cuando falla el índice de LocalStack. Se verificaron filtros, cursores y propiedad con pruebas y una consulta autenticada a la API local.
 Codex añadió una opción de correo predeterminado de Cognito para demostraciones fuera de producción. La revisión humana queda pendiente.
 
 Codex habilitó la selección explícita del remitente predeterminado de Cognito para producción de bajo volumen y añadió una función de migración de usuarios locales al iniciar sesión. Las pruebas locales cubrieron el uso de la contraseña existente, el rechazo de credenciales incorrectas y cuentas inactivas, y la confirmación de registros nuevos. En producción, una cuenta temporal recibió el código, confirmó el correo e inició sesión. Otra cuenta temporal migró al iniciar sesión y conservó su identificador de HALO. La migración preserva los perfiles de DynamoDB y deja pendiente la verificación de las direcciones antiguas. La revisión humana queda pendiente.
@@ -205,6 +239,10 @@ Codex investigó flujos públicos de ayuda y desarrolló la sección web de viol
 
 Codex resolvió los conflictos entre chris y main. Conservó MapLibre y el envío de coordenadas por chat junto con el mapa ampliado y el formulario de revisión de borradores del rediseño móvil. También ajustó las pruebas al comportamiento de la interfaz integrada.
 
+Codex integró en la rama alan los cambios del chat y los mapas móviles durante el merge. Adaptó el selector de ubicación y las pruebas al mapa compartido, y declaró las dependencias del visor DOM y del entorno de pruebas de React Native. Queda pendiente la revisión humana del resultado.
+
+Durante las pruebas en Android, Codex corrigió la prioridad de la referencia del incidente frente al GPS y añadió una prueba de regresión. Para resolver los errores recurrentes de DomWebView, sustituyó el visor móvil por un WebView nativo con MapLibre, mensajes validados y recursos JavaScript generados. Los recursos se regeneran con `node scripts/generate-map-assets.cjs` al actualizar MapLibre. También separó el componente web y evitó montar simultáneamente el mapa de inicio y el explorador ampliado. TypeScript, ESLint, la exportación Android y 16 pruebas relacionadas pasaron. Se verificó el mapa de inicio en Expo Go y el usuario confirmó haber realizado la última prueba antes de solicitar la publicación en su rama.
+
 Codex preparó la propuesta, especificación, diseño y tareas OpenSpec para `public-confidential-reporting-preview`, una vista pública ficticia sin envío ni persistencia. `openspec validate --all` pasó con advertencias existentes en las especificaciones de chatbot y predicciones. La revisión humana y la implementación quedan pendientes.
 
 Codex asistió en la actualización de HALO Mobile a la versión 1.0.1, con `versionCode` Android 2 y `buildNumber` iOS 2. Pasaron 75 pruebas Jest, TypeScript, ESLint y la exportación Android. La prueba física y la revisión humana quedan pendientes.
@@ -212,3 +250,5 @@ Codex asistió en la actualización de HALO Mobile a la versión 1.0.1, con `ver
 Codex añadió una prueba de regresión para el ajuste existente de Gemini: fallback entre modelos únicos y combinación de partes de respuesta visibles. Pasaron la prueba focal (1/1), las pruebas WebSocket y ESLint sin errores; la revisión humana queda pendiente.
 
 Codex corrigió el flujo móvil de borradores desde el chat: el análisis encontró que una descripción no reconocida repetía la misma instrucción y no conservaba el texto en un formulario. La corrección abre un borrador parcial con categoría y ubicación pendientes, y amplía el reconocimiento de robos descritos en primera persona. Pasaron 77 pruebas móviles, TypeScript, ESLint, la exportación Android y OpenSpec móvil (11/11). La aceptación en dispositivo y la revisión humana quedan pendientes.
+
+Codex integró los cambios recientes de main en alan, conservando la revisión de borradores en el chat, la detección de robos y la recuperación de descripciones no clasificadas.

@@ -16,10 +16,53 @@ export function categoryFor(value: string) {
     : categories.otros;
 }
 
+export const mapCategories = Object.keys(categories);
+
+export type MapFilter =
+  'all' | 'critical' | 'verified' | 'pending' | 'resolved';
+
+export function isVerified(incident: NearbyIncident) {
+  return incident.status === 'verified' || (incident.upvotesCount ?? 0) >= 3;
+}
+
+export function filterMapIncidents(
+  incidents: NearbyIncident[],
+  category: string,
+  filter: MapFilter
+) {
+  return incidents.filter((incident) => {
+    if (incident.status === 'cancelled' || incident.status === 'deleted')
+      return false;
+    if (category !== 'all' && incident.category !== category) return false;
+    if (filter === 'critical')
+      return incident.priority === 'critical' && incident.status !== 'resolved';
+    if (filter === 'resolved') return incident.status === 'resolved';
+    if (filter === 'verified')
+      return isVerified(incident) && incident.status !== 'resolved';
+    if (filter === 'pending')
+      return !isVerified(incident) && incident.status !== 'resolved';
+    return true;
+  });
+}
+
+export function mapStatus(incident: NearbyIncident) {
+  if (incident.status === 'resolved') return 'Resuelto';
+  if (isVerified(incident)) return 'Verificado por la comunidad';
+  if (incident.status === 'dispatched') return 'Despachado';
+  if (incident.status === 'in_progress') return 'En progreso';
+  return 'Por validar';
+}
+
 export function closestIncidents(incidents: NearbyIncident[]) {
   return [...incidents]
     .sort((a, b) => a.distanceKm - b.distanceKm)
     .slice(0, 10);
+}
+
+export function recentIncidents(incidents: NearbyIncident[], limit = 15) {
+  return [...incidents]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, limit);
 }
 
 export function formatDistance(km: number) {

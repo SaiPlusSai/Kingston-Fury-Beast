@@ -188,3 +188,10 @@ Seguimiento del ciclo de vida del proyecto según la metodología **CRISP-ML(Q)*
 
 
 
+
+## Reporte confidencial web
+El formulario ciudadano obtiene la ubicación con permiso del navegador. La bandeja de revisores autorizados muestra los puntos en un mapa privado y conserva la revisión por folio. La validación local cubre el envío, los permisos y la asignación del caso. El uso con casos reales requiere validar la operación y la privacidad del proveedor del mapa.
+
+El reporte web permite revisar el punto en el mapa o mediante coordenadas, además de usar el dispositivo. La autoridad autorizada consulta el título y el tipo en la bandeja y abre el detalle asignado. La integración local verifica la persistencia de estos datos.
+
+La bandeja privada incorpora seguimiento interno con prioridad y próxima acción definidas por el operador. Las fechas se muestran en el resumen de la página. El detalle conserva el mapa del caso y las notas quedan restringidas al operador asignado.

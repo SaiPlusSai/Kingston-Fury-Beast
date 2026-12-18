@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { NearbyIncident } from '../../api/dashboard';
 import type { UserLocation } from '../../hooks/useUserLocation';
@@ -8,20 +9,35 @@ type Props = {
   location: UserLocation;
   incidents: NearbyIncident[];
   expanded?: boolean;
+  onSelect?: (incident: NearbyIncident) => void;
+  onGroupSelect?: (incidents: NearbyIncident[]) => void;
 };
 
 export function InteractiveMap({
   location,
   incidents,
   expanded = false,
+  onSelect,
+  onGroupSelect,
 }: Props) {
   const { styles } = useHaloStyles(makeStyles);
+  const select = useCallback(
+    async (ids: string[]) => {
+      const selected = ids.flatMap((id) =>
+        incidents.filter((item) => item.reportId === id)
+      );
+      if (selected.length === 1) onSelect?.(selected[0]);
+      else if (selected.length) onGroupSelect?.(selected);
+    },
+    [incidents, onSelect, onGroupSelect]
+  );
   return (
     <View style={[styles.frame, expanded && styles.expanded]}>
       <HaloMap
         dom={{ scrollEnabled: false, nestedScrollEnabled: true }}
         label="Mapa de incidentes"
         mode="incidents"
+        showControls={expanded}
         center={location.center}
         incidents={incidents}
         userPosition={
@@ -29,6 +45,7 @@ export function InteractiveMap({
             ? { ...location.center, accuracy: location.accuracy }
             : undefined
         }
+        onIncidentPress={onSelect || onGroupSelect ? select : undefined}
       />
     </View>
   );

@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useHaloTheme } from '../theme';
 import { STATUS_LABELS, type ReportItem } from '../types/report';
+import { reportPresentation } from '../chat/reportPresentation';
 import {
   categoryFor,
   elapsedTime,
@@ -17,11 +18,12 @@ export function ReportCard({
   onPress: () => void;
 }) {
   const { colors } = useHaloTheme();
+  const { title } = reportPresentation(report);
   const thumbnail = report.imageUrls?.[0] || report.imageUrl;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={'Abrir detalle de ' + report.title}
+      accessibilityLabel={'Abrir detalle de ' + title}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
@@ -31,7 +33,7 @@ export function ReportCard({
     >
       <View style={styles.copy}>
         <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
-          {report.title}
+          {title}
         </Text>
         <Text
           style={[

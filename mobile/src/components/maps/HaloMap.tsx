@@ -1,47 +1,15 @@
-'use dom';
-
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Map as MapLibreMap,
-  Marker,
-  Popup,
-  setWorkerUrl,
-  type LngLat,
-  type LngLatLike,
-  type StyleSpecification,
-} from 'maplibre-gl/dist/maplibre-gl-csp';
-import mapWorker from 'maplibre-gl/dist/maplibre-gl-csp-worker';
-import type { DOMProps } from 'expo/dom';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+import WebView, { type WebViewMessageEvent } from 'react-native-webview';
+import type { ComponentType, RefAttributes } from 'react';
+import type { AndroidWebViewProps } from 'react-native-webview/lib/WebViewTypes';
 import type { Coordinates, NearbyIncident } from '../../api/dashboard';
-import { categoryFor, formatDistance } from '../dashboard/incidentPresentation';
-import { groupIncidents, type MapPin } from './mapPresentation';
-
-// Same default basemap as the HALO web client.
-const baseStyle =
-  'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
-if (typeof window !== 'undefined') {
-  setWorkerUrl(
-    URL.createObjectURL(new Blob([mapWorker], { type: 'text/javascript' }))
-  );
-}
-const fallbackStyle: StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution:
-        '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-    },
-  },
-  layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
-};
+import { categoryFor } from '../dashboard/incidentPresentation';
+import { mapDocument } from './mapDocument';
+import type { MapPin } from './mapPresentation';
 
 type Props = {
-  dom?: DOMProps;
+  dom?: { scrollEnabled?: boolean; nestedScrollEnabled?: boolean };
   label: string;
   center: Coordinates;
   mode: 'incidents' | 'picker' | 'preview';
@@ -50,58 +18,19 @@ type Props = {
   userPosition?: Coordinates & { accuracy: number | null };
   editable?: boolean;
   onSelect?: (coordinate: Coordinates) => Promise<void>;
+  onIncidentPress?: (reportIds: string[]) => Promise<void>;
+  viewZoom?: number;
+  showControls?: boolean;
 };
 
-function lngLat({ longitude, latitude }: Coordinates): LngLatLike {
-  return [longitude, latitude];
-}
-
-function coordinates({ lng, lat }: LngLat): Coordinates {
-  return { longitude: lng, latitude: lat };
-}
-
-function addIncidentMarker(map: MapLibreMap, group: NearbyIncident[]) {
-  const [incident] = group;
-  const { label, color } = categoryFor(incident.category);
-  if (group.length === 1) {
-    const content = document.createElement('div');
-    const title = document.createElement('strong');
-    title.textContent = incident.title;
-    content.append(
-      title,
-      document.createElement('br'),
-      `${label} · ${formatDistance(incident.distanceKm)}`
-    );
-    const marker = new Marker({ color })
-      .setLngLat(lngLat(incident))
-      .setPopup(new Popup({ offset: 30 }).setDOMContent(content))
-      .addTo(map);
-    marker.getElement().setAttribute('aria-label', incident.title);
-    return marker;
-  }
-
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = String(group.length);
-  button.setAttribute('aria-label', `${group.length} incidentes: ${label}`);
-  Object.assign(button.style, {
-    backgroundColor: color,
-    border: '2px solid white',
-    borderRadius: '18px',
-    minWidth: '32px',
-    padding: '6px',
-    color: 'white',
-    fontWeight: 'bold',
-    cursor: 'pointer',
-  });
-  button.onclick = (event) => {
-    event.stopPropagation();
-    map.easeTo({ center: lngLat(incident), zoom: map.getZoom() + 1.6 });
-  };
-  return new Marker({ element: button }).setLngLat(lngLat(incident)).addTo(map);
-}
+type MapWebViewHandle = { injectJavaScript: (script: string) => void };
+const NativeWebView = WebView as unknown as ComponentType<
+  AndroidWebViewProps & RefAttributes<MapWebViewHandle>
+>;
+const documentSource = { html: mapDocument, baseUrl: 'https://halo.invalid' };
 
 export default function HaloMap({
+  dom,
   label,
   center,
   mode,
@@ -110,200 +39,128 @@ export default function HaloMap({
   userPosition,
   editable,
   onSelect,
+  onIncidentPress,
+  viewZoom,
+  showControls,
 }: Props) {
-  const initialCenter = useRef(center);
-  const zoom = mode === 'incidents' ? 12 : 15;
-  const [map, setMap] = useState<MapLibreMap>();
-  const [status, setStatus] = useState('Cargando mapa…');
-  const { latitude, longitude } = center;
-
-  const attachMap = useCallback(
-    (container: HTMLDivElement | null) => {
-      if (!container) return;
-      let instance: MapLibreMap;
-      try {
-        instance = new MapLibreMap({
-          container,
-          style: baseStyle,
-          center: lngLat(initialCenter.current),
-          zoom,
-          maxZoom: 20,
-          interactive: mode !== 'preview',
-          dragRotate: false,
-          pitchWithRotate: false,
-          attributionControl: { compact: true },
-        });
-      } catch {
-        setStatus('Mapa no disponible en este dispositivo.');
-        return;
-      }
-
-      let fallback = false;
-      let ready = false;
-      let fallbackTimeout: ReturnType<typeof setTimeout> | undefined;
-      const startFallback = () => {
-        if (fallback) return;
-        fallback = true;
-        instance.setStyle(fallbackStyle);
-        fallbackTimeout = setTimeout(() => {
-          if (!ready) setStatus('No se pudo cargar el mapa.');
-        }, 9000);
-      };
-      const timeout = setTimeout(() => {
-        if (!ready) startFallback();
-      }, 9000);
-      instance.on('error', () => {
-        if (instance.isStyleLoaded()) return;
-        if (fallback) setStatus('No se pudo cargar el mapa.');
-        else startFallback();
-      });
-      instance.on('idle', () => {
-        ready = true;
-        clearTimeout(timeout);
-        clearTimeout(fallbackTimeout);
-        setStatus('');
-      });
-      const resize = new ResizeObserver(() => instance.resize());
-      resize.observe(container);
-      setMap(instance);
-      return () => {
-        clearTimeout(timeout);
-        clearTimeout(fallbackTimeout);
-        resize.disconnect();
-        instance.remove();
-      };
-    },
-    [mode, zoom]
+  const webView = useRef<MapWebViewHandle>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const payload = useMemo(
+    () =>
+      JSON.stringify({
+        center,
+        mode,
+        pin,
+        userPosition,
+        editable,
+        viewZoom,
+        showControls,
+        canSelectIncident: Boolean(onIncidentPress),
+        incidents: incidents?.map((item) => ({
+          reportId: item.reportId,
+          title: item.title,
+          category: item.category,
+          latitude: item.latitude,
+          longitude: item.longitude,
+          color: categoryFor(item.category).color,
+        })),
+      })
+        .replace(/</g, '\\u003c')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029'),
+    [
+      center,
+      mode,
+      pin,
+      userPosition,
+      editable,
+      viewZoom,
+      showControls,
+      onIncidentPress,
+      incidents,
+    ]
   );
 
   useEffect(() => {
-    map?.jumpTo({ center: [longitude, latitude] });
-  }, [map, latitude, longitude]);
+    if (loaded)
+      webView.current?.injectJavaScript(
+        'window.haloUpdate(' + payload + '); true;'
+      );
+  }, [loaded, payload]);
 
-  useEffect(() => {
-    if (!map || mode !== 'picker') return;
-    const enable = Boolean(editable);
-    for (const handler of [
-      map.dragPan,
-      map.doubleClickZoom,
-      map.scrollZoom,
-      map.touchZoomRotate,
-      map.keyboard,
-      map.boxZoom,
-    ]) {
-      if (enable) handler.enable();
-      else handler.disable();
-    }
-    const click = map.on('click', (event) => {
-      if (enable) void onSelect?.(coordinates(event.lngLat));
-    });
-    return () => click.unsubscribe();
-  }, [map, mode, editable, onSelect]);
-
-  useEffect(() => {
-    if (!map || !pin) return;
-    const marker = new Marker({
-      color: pin.color,
-      draggable: Boolean(editable),
-    })
-      .setLngLat(lngLat(pin))
-      .addTo(map);
-    marker.getElement().setAttribute('aria-label', 'Ubicación del incidente');
-    marker.on('dragend', () => {
-      if (editable) void onSelect?.(coordinates(marker.getLngLat()));
-    });
-    return () => {
-      marker.remove();
-    };
-  }, [map, pin, editable, onSelect]);
-
-  useEffect(() => {
-    if (!map || !incidents?.length) return;
-    let markers: Marker[] = [];
-    const draw = () => {
-      markers.forEach((marker) => marker.remove());
-      const bounds = map.getBounds();
-      markers = groupIncidents(
-        incidents,
-        bounds.getNorth() - bounds.getSouth()
-      ).map((group) => addIncidentMarker(map, group));
-    };
-    draw();
-    const zoomEnd = map.on('zoomend', draw);
-    return () => {
-      zoomEnd.unsubscribe();
-      markers.forEach((marker) => marker.remove());
-    };
-  }, [map, incidents]);
-
-  useEffect(() => {
-    if (!map || !userPosition) return;
-    const element = document.createElement('div');
-    element.setAttribute('role', 'img');
-    element.setAttribute('aria-label', 'Tu ubicación');
-    const dot = document.createElement('div');
-    Object.assign(dot.style, {
-      width: '14px',
-      height: '14px',
-      backgroundColor: '#367458',
-      border: '2px solid white',
-      borderRadius: '50%',
-      position: 'absolute',
-      top: '50%',
-      left: '50%',
-      transform: 'translate(-50%, -50%)',
-    });
-    element.append(dot);
-    const marker = new Marker({ element })
-      .setLngLat(lngLat(userPosition))
-      .addTo(map);
-    const updateAccuracy = () => {
-      const groundWidth =
-        40075017 * Math.cos((userPosition.latitude * Math.PI) / 180);
-      const pixels =
-        (512 * 2 ** map.getZoom() * (userPosition.accuracy ?? 0)) / groundWidth;
-      const diameter = Math.max(16, Math.min(pixels * 2, 2048));
-      Object.assign(element.style, {
-        width: `${diameter}px`,
-        height: `${diameter}px`,
-        borderRadius: '50%',
-        backgroundColor: '#4C9F7022',
-        border: '1px solid #4C9F7066',
-        pointerEvents: 'none',
-      });
-    };
-    updateAccuracy();
-    const zoomChange = map.on('zoom', updateAccuracy);
-    return () => {
-      zoomChange.unsubscribe();
-      marker.remove();
-    };
-  }, [map, userPosition]);
+  const receive = useCallback(
+    (event: WebViewMessageEvent) => {
+      try {
+        const message: unknown = JSON.parse(event.nativeEvent.data);
+        if (
+          !message ||
+          typeof message !== 'object' ||
+          !('type' in message) ||
+          !('data' in message)
+        )
+          return;
+        const data = message.data;
+        if (
+          message.type === 'select' &&
+          editable &&
+          data &&
+          typeof data === 'object' &&
+          'latitude' in data &&
+          'longitude' in data &&
+          typeof data.latitude === 'number' &&
+          typeof data.longitude === 'number' &&
+          Number.isFinite(data.latitude) &&
+          Number.isFinite(data.longitude) &&
+          Math.abs(data.latitude) <= 90 &&
+          Math.abs(data.longitude) <= 180
+        ) {
+          void onSelect?.({
+            latitude: data.latitude,
+            longitude: data.longitude,
+          }).catch(() => undefined);
+        }
+        if (message.type === 'incidents' && Array.isArray(data)) {
+          const ids = data.filter(
+            (id): id is string =>
+              typeof id === 'string' &&
+              Boolean(incidents?.some((item) => item.reportId === id))
+          );
+          if (ids.length) void onIncidentPress?.(ids).catch(() => undefined);
+        }
+      } catch {
+        // Ignore malformed messages from the map document.
+      }
+    },
+    [editable, incidents, onSelect, onIncidentPress]
+  );
 
   return (
-    <div style={{ position: 'absolute', inset: 0, background: '#eef1ef' }}>
-      <div
-        ref={attachMap}
-        aria-label={label}
-        style={{ position: 'absolute', inset: 0 }}
+    <View
+      style={{ flex: 1, backgroundColor: '#eef1ef' }}
+      accessibilityLabel={label}
+    >
+      <NativeWebView
+        ref={webView}
+        source={documentSource}
+        originWhitelist={['https://*', 'about:*']}
+        onShouldStartLoadWithRequest={(request) =>
+          request.url === 'about:blank' ||
+          request.url.startsWith('https://halo.invalid')
+        }
+        onLoadEnd={() => setLoaded(true)}
+        onError={() => {
+          setFailed(true);
+          setLoaded(false);
+        }}
+        onMessage={receive}
+        nestedScrollEnabled={dom?.nestedScrollEnabled}
+        javaScriptEnabled
+        style={{ flex: 1, backgroundColor: '#eef1ef' }}
       />
-      {status && (
-        <div
-          role="status"
-          style={{
-            position: 'absolute',
-            top: 8,
-            left: 8,
-            padding: '4px 8px',
-            background: 'white',
-            borderRadius: 6,
-            font: '13px sans-serif',
-            pointerEvents: 'none',
-          }}
-        >
-          {status}
-        </div>
+      {failed && (
+        <Text accessibilityRole="alert">No se pudo cargar el mapa.</Text>
       )}
-    </div>
+    </View>
   );
 }

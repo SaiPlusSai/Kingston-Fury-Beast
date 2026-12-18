@@ -3,7 +3,7 @@ const { sendSuccess } = require('../utils/apiResponse');
 const asyncHandler = require('../utils/asyncHandler');
 
 const searchPlaces = asyncHandler(async (req, res) => {
-  const places = await locationService.searchPlaces(req.query.q);
+  const places = await locationService.searchPlaces(req.query.q, req.query.area);
   sendSuccess(res, { message: 'Places retrieved', data: places });
 });
 
@@ -20,7 +20,7 @@ const getMapTile = asyncHandler(async (req, res) => {
 });
 
 const getMapMarkers = asyncHandler(async (req, res) => {
-  const markers = await locationService.getMapMarkers(req.query);
+  const markers = await locationService.getMapMarkers(req.query, req.user.userId);
   sendSuccess(res, { message: 'Map markers retrieved', data: markers });
 });
 

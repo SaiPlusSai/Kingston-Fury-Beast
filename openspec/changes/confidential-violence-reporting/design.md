@@ -11,8 +11,9 @@ React web (ayuda, reporte y bandeja) --> API Gateway --> Express
 ## Decisiones
 
 - **Ruta y tabla dedicadas.** El monolito REST conserva el flujo de identidad de HALO. Una tabla DynamoDB separada impide que el mapa, las alertas y las predicciones obtengan registros sensibles desde sus repositorios actuales.
-- **Bandeja con permisos explícitos.** El rol administrador y una lista operativa de IDs de usuario son necesarios para acceder a la cola. El listado incluye únicamente folio, estado, fechas y disponibilidad. La toma condicional de un caso habilita el acceso al detalle para el operador asignado. Se auditan lecturas y transiciones.
-- **Datos mínimos.** La cuenta, el folio y la narración se conservan en el servidor durante un plazo configurado. Municipio y contacto seguro son opcionales. Un folio y una sesión del propietario dan acceso solamente al estado y las fechas. Se bloquea la lectura de filas vencidas incluso si DynamoDB aún no aplicó TTL.
+- **Bandeja con permisos explícitos.** El rol administrador y una lista operativa de IDs de usuario son necesarios para acceder a la cola y su mapa. La ubicación se lee de la tabla base mediante BatchGetItem, fuera del índice. La toma condicional habilita el detalle para el operador asignado. Se auditan lecturas del detalle y transiciones.
+- **Datos mínimos.** Se conservan título, tipo, relato, relación, ubicación, cuenta y folio. La referencia y el contacto seguro son opcionales. La ubicación puede provenir del navegador o de una selección manual en el mapa o por coordenadas. La precisión se guarda cuando proviene del dispositivo. La API valida rangos, pero no puede verificar el origen físico de las coordenadas. Los registros anteriores siguen siendo legibles y las filas vencidas quedan inaccesibles incluso si DynamoDB aún no aplicó TTL.
+- **Mapa privado.** Los puntos se dibujan en el cliente autorizado. El proveedor del mapa base recibe solicitudes de teselas que pueden revelar la zona visualizada. La lista paginada también permite consultar los casos sin usar el mapa.
 - **Recepción configurable.** Por defecto la página ofrece orientación y el backend rechaza nuevos casos. La activación requiere receptores, horario y plazo de retención. La configuración de producción se carga desde SSM.
 
 ## Investigación aplicada

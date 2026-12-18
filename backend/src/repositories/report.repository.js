@@ -1,6 +1,7 @@
 const BaseRepository = require('./base.repository');
 const { tableNames } = require('../config/database');
 const dynamoDbService = require('../aws/dynamodb.service');
+const { isLocalDynamoEndpoint } = require('../utils/localDynamoEndpoint');
 
 class ReportRepository extends BaseRepository {
   constructor() {
@@ -37,6 +38,10 @@ class ReportRepository extends BaseRepository {
   }
 
   async findUserPage(userId, { statuses = [], categories = [], limit, lastKey }) {
+    const local = isLocalDynamoEndpoint();
+    if (local && this.localUserPageScanUntil > Date.now()) {
+      return this.scanLocalUserPage(userId, { statuses, categories, limit, lastKey });
+    }
     const names = { '#user': 'userId' };
     const values = { ':user': userId };
     const filters = [];
@@ -53,24 +58,53 @@ class ReportRepository extends BaseRepository {
     const items = [];
     let key = lastKey;
     do {
-      const page = await dynamoDbService.queryPage(this.tableName, {
-        IndexName: 'GSI_UserIdCreatedAt',
-        KeyConditionExpression: '#user = :user',
-        ExpressionAttributeNames: names,
-        ExpressionAttributeValues: values,
-        ...(filters.length ? { FilterExpression: filters.join(' AND ') } : {}),
-        ScanIndexForward: false,
-        Limit: limit - items.length,
-        ...(key ? { ExclusiveStartKey: key } : {}),
-      });
+      let page;
+      try {
+        page = await dynamoDbService.queryPage(this.tableName, {
+          IndexName: 'GSI_UserIdCreatedAt',
+          KeyConditionExpression: '#user = :user',
+          ExpressionAttributeNames: names,
+          ExpressionAttributeValues: values,
+          ...(filters.length ? { FilterExpression: filters.join(' AND ') } : {}),
+          ScanIndexForward: false,
+          Limit: limit - items.length,
+          ...(key ? { ExclusiveStartKey: key } : {}),
+        });
+      } catch (error) {
+        if (!local) throw error;
+        this.localUserPageScanUntil = Date.now() + 60000;
+        return this.scanLocalUserPage(userId, { statuses, categories, limit, lastKey });
+      }
       items.push(...page.items);
       key = page.lastKey;
     } while (key && items.length < limit);
     return { items, lastKey: key };
   }
 
-  async findWithFilters(filters = {}) {
-    let items = await this.findAll();
+  async scanLocalUserPage(userId, { statuses, categories, limit, lastKey }) {
+    const compare = (a, b) =>
+      b.createdAt.localeCompare(a.createdAt) || b.reportId.localeCompare(a.reportId);
+    const reports = (await dynamoDbService.scanAll(this.tableName))
+      .filter((r) => r.userId === userId && typeof r.createdAt === 'string' &&
+        typeof r.reportId === 'string' &&
+        (!statuses.length || statuses.includes(r.status)) &&
+        (!categories.length || categories.includes(r.category)))
+      .sort(compare)
+      .filter((r) => !lastKey || compare(r, lastKey) > 0);
+    const items = reports.slice(0, limit);
+    const last = items[items.length - 1];
+    return {
+      items,
+      lastKey: reports.length > limit && last
+        ? { userId, createdAt: last.createdAt, reportId: last.reportId }
+        : null,
+    };
+  }
+
+  async findWithFilters(filters = {}, { allPages = false } = {}) {
+    let items = allPages
+      ? await dynamoDbService.scanAll(this.tableName)
+      : await this.findAll();
 
     if (filters.userId) items = items.filter((r) => r.userId === filters.userId);
     if (filters.status) items = items.filter((r) => r.status === filters.status);

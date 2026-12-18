@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { confirmEmail, resendCode } from '../../services/authApi';
 
+const localDevelopment = import.meta.env.DEV && import.meta.env.VITE_HALO_LOCAL === '1';
+
 export default function VerifyEmailPage() {
   const { state } = useLocation();
   const navigate = useNavigate();
@@ -54,6 +56,12 @@ export default function VerifyEmailPage() {
         <button type="button" className="block text-primary" disabled={busy || !email.includes('@')} onClick={() => { void resend(); }}>
           Reenviar código
         </button>
+        {localDevelopment && (
+          <p className="text-sm text-text-secondary">
+            En una instalación local sin envío de correo configurado, busca el código en la
+            terminal o en el registro del servidor.
+          </p>
+        )}
         <Link to="/login" className="block text-primary">Volver al inicio de sesión</Link>
       </form>
     </main>

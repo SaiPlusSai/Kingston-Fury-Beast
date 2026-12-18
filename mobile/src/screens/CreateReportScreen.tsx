@@ -512,7 +512,9 @@ function ReportForm({
           secondary
           disabled={busy || sending}
           onPress={() => {
-            void perform(() => run());
+            void perform(async () => {
+              await run();
+            });
           }}
         />
       )}

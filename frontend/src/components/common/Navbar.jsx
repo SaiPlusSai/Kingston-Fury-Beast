@@ -24,7 +24,7 @@ const Navbar = () => {
     { label: 'Inicio', to: '/' },
     { label: 'Características', href: '#features' },
     { label: 'Mapa en Vivo', to: '/admin/map' },
-    { label: 'Ayuda confidencial', to: '/apoyo' },
+    { label: 'Reportar violencia', to: '/apoyo' },
   ];
 
   return (

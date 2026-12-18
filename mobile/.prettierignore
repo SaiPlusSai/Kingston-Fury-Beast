@@ -4,3 +4,4 @@ android
 ios
 openspec
 .expo
+src/components/maps/mapAssets.generated.ts

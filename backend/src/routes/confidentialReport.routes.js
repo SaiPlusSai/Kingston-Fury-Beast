@@ -64,6 +64,15 @@ router.get(
   }),
 );
 router.patch(
+  '/cases/:folio/review',
+  validate(schemas.lookup, 'params'),
+  validate(schemas.review),
+  asyncHandler(async (req, res) => {
+    const data = await service.saveReview(req.params.folio, req.body, req.user.userId);
+    return sendSuccess(res, { data });
+  }),
+);
+router.patch(
   '/cases/:folio',
   validate(schemas.lookup, 'params'),
   validate(schemas.transition),

@@ -25,6 +25,17 @@ jest.mock('expo-location', () => ({
   hasServicesEnabledAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
 }));
+jest.mock('../components/ChatReportReview', () => ({
+  ChatReportReview: ({
+    draft,
+  }: {
+    draft: { title: string; location: string };
+  }) => {
+    const { Text } =
+      jest.requireActual<typeof import('react-native')>('react-native');
+    return <Text>{'Revisión: ' + draft.title + ' | ' + draft.location}</Text>;
+  },
+}));
 
 test('keeps the composer visible and hides quick actions while editing', () => {
   const client = { token: () => '', refresh: async () => '' };
@@ -65,14 +76,73 @@ test('quick actions prepare a report from text without sending it', () => {
     'Pasó un accidente en mi ubicación actual entre dos autos'
   );
   fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
-  expect(navigate).toHaveBeenCalledWith('CreateReport', {
-    draft: expect.objectContaining({
-      category: 'accidente',
-      useCurrentLocation: true,
-    }),
-  });
+  expect(navigate).not.toHaveBeenCalled();
+  expect(screen.getByText(/Revisión: Accidente/)).toBeTruthy();
   unmount();
   useChatStore.getState().reset();
+});
+
+test('guides a report through category, description and location', () => {
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(<ChatScreen client={client} online={false} />);
+  try {
+    fireEvent.press(screen.getByRole('button', { name: 'Reportar incidente' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Accidente' }));
+    expect(screen.getByText(/Paso 2 de 4/)).toBeTruthy();
+    fireEvent.changeText(
+      screen.getByLabelText('Mensaje'),
+      'Dos automóviles chocaron y obstruyen la vía.'
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
+    expect(screen.getByText(/Paso 3 de 4/)).toBeTruthy();
+    fireEvent.press(
+      screen.getByRole('button', { name: 'Usar mi ubicación actual' })
+    );
+    expect(screen.getByText(/Revisión: Dos automóviles/)).toBeTruthy();
+  } finally {
+    unmount();
+    useChatStore.getState().reset();
+  }
+});
+
+test('allows switching from guided reporting to free text and cancelling', () => {
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(<ChatScreen client={client} online={false} />);
+  try {
+    fireEvent.press(screen.getByRole('button', { name: 'Reportar incidente' }));
+    fireEvent.press(
+      screen.getByRole('button', { name: 'Escribir libremente' })
+    );
+    fireEvent.changeText(
+      screen.getByLabelText('Mensaje'),
+      'Hay un bache peligroso en la plaza San Francisco'
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
+    expect(screen.getByText(/Revisión: Bache/)).toBeTruthy();
+  } finally {
+    unmount();
+    useChatStore.getState().reset();
+  }
+});
+
+test('asks for missing details when a natural request only names the incident', () => {
+  const client = { token: () => '', refresh: async () => '' };
+  const { unmount } = render(<ChatScreen client={client} online={false} />);
+  try {
+    fireEvent.changeText(
+      screen.getByLabelText('Mensaje'),
+      'Quiero reportar un accidente'
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
+    expect(screen.getByText(/Paso 2 de 4/)).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
+    expect(screen.getByRole('button', { name: 'Accidente' })).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByText('Borrador cancelado.')).toBeTruthy();
+  } finally {
+    unmount();
+    useChatStore.getState().reset();
+  }
 });
 
 test('opens an editable partial draft instead of repeating the same prompt', () => {
@@ -94,18 +164,10 @@ test('opens an editable partial draft instead of repeating the same prompt', () 
   fireEvent.changeText(screen.getByLabelText('Mensaje'), description);
   fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
 
-  expect(navigate).toHaveBeenCalledWith(
-    'CreateReport',
-    expect.objectContaining({
-      draft: expect.objectContaining({
-        title: description,
-        description,
-        category: undefined,
-        location: '',
-        useCurrentLocation: false,
-      }),
-    })
-  );
+  expect(navigate).not.toHaveBeenCalled();
+  expect(
+    screen.getByText(/Revisión: Un árbol cayó sobre un vehículo/)
+  ).toBeTruthy();
   expect(
     screen.queryByText(/Indica qué incidente ocurrió y una referencia/)
   ).toBeNull();
@@ -162,7 +224,7 @@ class MockSocket {
   }
 }
 
-test('authenticates, sends GPS when requested, and retains history after reconnection', async () => {
+test('authenticates, handles quick replies, GPS and heartbeat, and retains history after reconnection', async () => {
   jest.useFakeTimers();
   const originalSocket = globalThis.WebSocket;
   const previousState = AppState.currentState;
@@ -227,9 +289,9 @@ test('authenticates, sends GPS when requested, and retains history after reconne
         suggestedActions: ['Usar mi ubicación'],
       })
     );
-    await act(async () =>
-      fireEvent.press(screen.getByText('Usar mi ubicación'))
-    );
+    await act(async () => {
+      fireEvent.press(screen.getByText('Usar mi ubicación'));
+    });
     expect(second.send).toHaveBeenLastCalledWith(
       JSON.stringify({
         action: 'sendMessage',
