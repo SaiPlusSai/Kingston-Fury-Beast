@@ -102,13 +102,18 @@ export function HomeScreen({
             </Text>
           </Pressable>
         </View>
-        <InteractiveMap
-          key={`${location.center.latitude}:${location.center.longitude}`}
-          location={location}
-          incidents={incidents}
-          onSelect={(item) => openMap([item.reportId])}
-          onGroupSelect={(items) => openMap(items.map((item) => item.reportId))}
-        />
+        {expanded ? (
+          <View style={{ height: 320 }} />
+        ) : (
+          <InteractiveMap
+            location={location}
+            incidents={incidents}
+            onSelect={(item) => openMap([item.reportId])}
+            onGroupSelect={(items) =>
+              openMap(items.map((item) => item.reportId))
+            }
+          />
+        )}
         {city.state === 'error' && (
           <View style={styles.section}>
             <Text
