@@ -16,11 +16,22 @@ El [registro del proyecto](docs/project_context.md) enlaza la arquitectura final
 ---
 
 
-### 🌐 Acceso al Sistema Desplegado en Producción (AWS CloudFront)
-- **Frontend Web Oficial (HTTPS):** [https://d1w82jk0jx6e50.cloudfront.net](https://d1w82jk0jx6e50.cloudfront.net)
-- **API REST Backend:** https://1xh998qzp6.execute-api.us-east-1.amazonaws.com/api (Healthcheck: /api/health -> 200 OK)
-- **WebSocket Gateway (Tiempo Real):** wss://xqhdoxr886.execute-api.us-east-1.amazonaws.com/dev
-- **Repositorio de Datos DagsHub:** [https://dagshub.com/christian.coronel/Kingston-Fury-Beast](https://dagshub.com/christian.coronel/Kingston-Fury-Beast)
+## Accesos para la revisión final
+
+| Recurso | Acceso |
+|---|---|
+| Aplicación web en producción | [Abrir HALO](https://diclrr0j49iyn.cloudfront.net/) |
+| Módulo de apoyo | [Consultar orientación y canales de apoyo](https://diclrr0j49iyn.cloudfront.net/apoyo) |
+| API REST | [Comprobar el estado de la API](https://auswo2tssc.execute-api.us-east-1.amazonaws.com/api/health) |
+| Chat en tiempo real | `wss://y8rb86rgwh.execute-api.us-east-1.amazonaws.com/production` |
+| Aplicación móvil | [Guía de instalación y compilación](mobile/README.md) |
+| Gestión del proyecto | [Consultar las tareas en ClickUp](https://app.clickup.com/90171469961/v/l/t/90171469961) |
+| Datos y experimentos | [Repositorio de DagsHub](https://dagshub.com/christian.coronel/Kingston-Fury-Beast) · [Bitácora de experimentos](docs/experiment_log.md) |
+| Arquitectura | [Diagramas C4](docs/Arquitectura%20y%20Seguridad/C4/) · [Decisiones ADR](docs/Arquitectura%20y%20Seguridad/ADR/) |
+| Pruebas y estado de entrega | [Evidencia de integración](docs/qa_alan_integracion.md) · [Registro del proyecto](docs/project_context.md) |
+| Uso de IA | [Declaración de IA y revisión humana](docs/declaracion_ia_evidencia_humana.md) |
+
+La página de Apoyo ofrece orientación pública. La recepción de casos reales sigue desactivada hasta que el equipo confirme responsables, horario y retención.
 
 ---
 ## 📌 Descripción del Proyecto
