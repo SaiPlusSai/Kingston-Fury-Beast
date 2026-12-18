@@ -5,9 +5,16 @@ const { once } = require('node:events');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const path = require('node:path');
+const { WebSocket } = require('ws');
+const {
+  CreateBucketCommand,
+  DeleteBucketCommand,
+  DeleteObjectCommand,
+} = require('@aws-sdk/client-s3');
 
 const endpoint = 'http://127.0.0.1:4566';
 const usersTable = 'HaloVerificationUsers-' + randomUUID();
+const predictionsBucket = 'halo-predictions-qa-' + randomUUID();
 Object.assign(process.env, {
   HALO_LOCAL: '1',
   NODE_ENV: 'production',
@@ -23,39 +30,41 @@ Object.assign(process.env, {
   DYNAMODB_TABLE_REPORTS: 'UrbanShield-Reports',
   DYNAMODB_TABLE_ACTIVITY_LOGS: 'UrbanShield-ActivityLogs',
   DYNAMODB_TABLE_WEBSOCKET_CONNECTIONS: 'UrbanShield-WebSocketConnections',
+  DYNAMODB_TABLE_CHAT_SESSIONS: 'UrbanShield-ChatSessions',
+  PREDICTIONS_BUCKET: predictionsBucket,
   S3_BUCKET_NAME: 'urbanshield-uploads-dev-local',
   USE_COGNITO: 'false',
   EMAIL_USER: 'test@example.invalid',
   EMAIL_PASS: 'test-only',
   USE_IN_MEMORY_STORE: 'false',
   SNS_TOPIC_EMERGENCY_ALERTS: '',
+  GEMINI_API_KEY: '',
   JWT_ACCESS_SECRET: randomUUID(),
   JWT_REFRESH_SECRET: randomUUID(),
 });
 
-const app = require('../app');
+const createLocalServer = require('../localServer');
 const reportRepository = require('../repositories/report.repository');
 const userRepository = require('../repositories/user.repository');
 const s3Service = require('../aws/s3.service');
 const locationService = require('../aws/location.service');
 const emailService = require('../services/email.service');
 const { signAccessToken } = require('../utils/jwt');
-const { getDynamoDbClient, getDynamoDbDocClient } = require('../aws/clients');
+const { getDynamoDbClient, getS3Client } = require('../aws/clients');
 const {
   CreateTableCommand,
   DeleteTableCommand,
   waitUntilTableExists,
 } = require('@aws-sdk/client-dynamodb');
-const { DeleteCommand } = require('@aws-sdk/lib-dynamodb');
-const { handler: connectChat } = require('../websocket/connect');
 const chatStatus = require('../websocket/handlers/statusHandler');
-const localTransport = require('../websocket/localTransport');
 
 test('LocalStack evidence upload, idempotent creation and report access', async (t) => {
   t.mock.method(locationService, 'reverseGeocode', async () => null);
   let verificationCode;
-  t.mock.method(emailService, 'sendVerificationCode', async (_email, code) => { verificationCode = code; });
-  const server = app.listen(0, '127.0.0.1');
+  t.mock.method(emailService, 'sendVerificationCode', async (_email, code) => {
+    verificationCode = code;
+  });
+  const server = createLocalServer().listen(0, '127.0.0.1');
   t.after(() => server.close());
   await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port + '/api';
@@ -108,12 +117,14 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
     body: {
       ...credentials,
       name: 'Ciudadano de prueba',
+      residenceZone: 'Centro',
     },
   });
   assert.equal(signup.status, 201, await signup.clone().text());
   assert.equal((await signup.json()).data.verificationRequired, true);
   const confirmed = await api('/auth/confirm-email', null, {
-    method: 'POST', body: { email: credentials.email, code: verificationCode },
+    method: 'POST',
+    body: { email: credentials.email, code: verificationCode },
   });
   assert.equal(confirmed.status, 200, await confirmed.clone().text());
   const login = await api('/auth/login', null, { method: 'POST', body: credentials });
@@ -121,25 +132,11 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
   const { data: registration } = await login.json();
   const owner = registration.user;
   assert.equal(owner.role, 'citizen');
-  const connectionId = randomUUID();
-  const connected = await connectChat({
-    requestContext: { connectionId },
-    headers: { Authorization: 'Bearer ' + registration.tokens.accessToken },
-  });
-  assert.equal(connected.statusCode, 200);
-  let receiveNotification;
-  const notification = new Promise((resolve) => { receiveNotification = resolve; });
-  t.mock.method(localTransport, 'send', (id, payload) => {
-    if (id === connectionId) receiveNotification(JSON.parse(payload));
-  });
-  t.after(() =>
-    getDynamoDbDocClient().send(
-      new DeleteCommand({
-        TableName: 'UrbanShield-WebSocketConnections',
-        Key: { connectionId },
-      }),
-    ),
+  const socket = new WebSocket(
+    `ws://127.0.0.1:${server.address().port}/ws?token=${registration.tokens.accessToken}`,
   );
+  t.after(() => socket.terminate());
+  await once(socket, 'open', { signal: AbortSignal.timeout(5000) });
   const citizen = await createUser('citizen');
   const admin = await createUser('admin');
   const png = Buffer.from(
@@ -215,6 +212,7 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
   assert.equal(download.status, 200);
   assert.deepEqual(Buffer.from(await download.arrayBuffer()), png);
 
+  const notification = once(socket, 'message').then(([payload]) => JSON.parse(payload));
   const update = await api(reportPath + '/status', admin, {
     method: 'PATCH',
     body: { status: 'resolved' },
@@ -272,4 +270,83 @@ test('LocalStack evidence upload, idempotent creation and report access', async 
   assert.ok(allowed.text.includes(body.description));
   const denied = await chatStatus({ ...citizen, message });
   assert.ok(!denied.text.includes(body.description));
+
+  async function chat(text) {
+    const received = once(socket, 'message', { signal: AbortSignal.timeout(5000) });
+    socket.send(JSON.stringify({ action: 'sendMessage', message: text }));
+    const [payload] = await received;
+    return JSON.parse(payload);
+  }
+  assert.equal((await chat('Hola')).intent, 'greeting');
+  const faq = await chat('Cuál es el número de bomberos');
+  assert.equal(faq.intent, 'faq');
+  assert.ok(faq.text.trim());
+  assert.match((await chat(message)).text, new RegExp(report.reportId, 'i'));
+  const chatDescription = 'Reporte de prueba generado mediante el WebSocket local';
+  for (const [text, state] of [
+    ['Quiero reportar un bache', 'ASK_CATEGORY'],
+    ['3', 'ASK_DESCRIPTION'],
+    [chatDescription, 'ASK_LOCATION'],
+    ['GPS: [-16.4955, -68.1336] - La Paz', 'ASK_PHOTO'],
+    ['1', 'CONFIRM'],
+  ])
+    assert.equal((await chat(text)).state, state);
+  const sent = await chat('SÍ');
+  assert.equal(sent.state, 'DONE');
+  assert.ok(sent.reportId);
+  t.after(() => reportRepository.remove('reportId', sent.reportId));
+  const saved = await reportRepository.findById(sent.reportId, { consistentRead: true });
+  assert.equal(saved.description, chatDescription);
+  const chatReports = await api('/reports?status=pending&limit=100', admin);
+  assert.ok(
+    (await chatReports.json()).data.data.some(
+      (item) => item.reportId === sent.reportId && item.latitude === -16.4955,
+    ),
+  );
+  const broadcast = once(socket, 'message', { signal: AbortSignal.timeout(5000) });
+  const change = await api(`/reports/${sent.reportId}/status`, admin, {
+    method: 'PATCH',
+    body: { status: 'resolved' },
+  });
+  assert.equal(change.status, 200);
+  const [push] = await broadcast;
+  assert.equal(JSON.parse(push).data.reportId, sent.reportId);
+  assert.equal(JSON.parse(push).data.status, 'resolved');
+
+  await t.test(
+    'the same chat report reaches a published forecast and the admin API',
+    { skip: !process.env.HALO_QA_PYTHON },
+    async () => {
+      const s3 = getS3Client();
+      const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/La_Paz' }).format(
+        new Date(),
+      );
+      const key = `forecasts/${day}.json`;
+      await s3.send(new CreateBucketCommand({ Bucket: predictionsBucket }));
+      t.after(async () => {
+        await s3.send(new DeleteObjectCommand({ Bucket: predictionsBucket, Key: key }));
+        await s3.send(new DeleteBucketCommand({ Bucket: predictionsBucket }));
+      });
+      const yesterday = new Date(`${day}T12:00:00Z`);
+      yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+      await reportRepository.update(sent.reportId, { createdAt: yesterday.toISOString() });
+      const helper = path.resolve(
+        __dirname,
+        '../../../prediction-service/tests/qa_local_report.py',
+      );
+      await promisify(execFile)(
+        process.env.HALO_QA_PYTHON,
+        [helper, 'UrbanShield-Reports', sent.reportId, predictionsBucket, day],
+        { timeout: 180000 },
+      );
+      const summary = await api('/admin/predictions/summary', admin);
+      assert.equal(summary.status, 200, await summary.clone().text());
+      const forecast = (await summary.json()).data;
+      assert.equal(forecast.observed_reports, 1);
+      assert.equal(forecast.forecast_date, day);
+      const heatmap = await api('/admin/predictions/heatmap', admin);
+      assert.equal(heatmap.status, 200);
+      assert.equal((await heatmap.json()).points.length, 7);
+    },
+  );
 });

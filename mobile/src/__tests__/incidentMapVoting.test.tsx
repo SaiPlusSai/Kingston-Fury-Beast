@@ -5,10 +5,9 @@ import { IncidentMapExplorer } from '../components/dashboard/IncidentMapExplorer
 
 jest.mock('../api/client', () => ({ api: { post: jest.fn() } }));
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
-jest.mock('react-native-maps', () => ({
+jest.mock('../components/maps/HaloMap', () => ({
   __esModule: true,
-  default: 'MapView',
-  Marker: 'Marker',
+  default: 'HaloMap',
 }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'View' }));
 

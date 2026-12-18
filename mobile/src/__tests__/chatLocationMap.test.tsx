@@ -7,20 +7,20 @@ import {
 } from '@testing-library/react-native';
 import { IncidentLocationMap } from '../components/IncidentLocationMap';
 import { ReportLocationMap } from '../components/ReportLocationMap';
-import MapView, { Marker } from 'react-native-maps';
+import HaloMap from '../components/maps/HaloMap';
 
-jest.mock('react-native-maps', () => ({
+jest.mock('../components/maps/HaloMap', () => ({
   __esModule: true,
-  default: 'MapView',
-  Marker: 'Marker',
+  default: 'HaloMap',
 }));
 
 test('GPS centers the map without marking the incident until explicitly chosen', async () => {
   const gps = { latitude: -16.497, longitude: -68.136 };
   const confirm = jest.fn();
-  render(
+  const locate = async () => gps;
+  const view = render(
     <IncidentLocationMap
-      locate={async () => gps}
+      locate={locate}
       onConfirm={confirm}
       onClose={jest.fn()}
     />
@@ -30,6 +30,8 @@ test('GPS centers the map without marking the incident until explicitly chosen',
       screen.getByRole('button', { name: 'Poner pin en mi GPS' })
     ).toBeTruthy()
   );
+  expect(view.UNSAFE_getByType(HaloMap).props.center).toEqual(gps);
+  expect(view.UNSAFE_getByType(HaloMap).props.pin).toBeUndefined();
   expect(
     screen.getByRole('button', { name: 'Confirmar punto' })
   ).toBeDisabled();
@@ -38,12 +40,12 @@ test('GPS centers the map without marking the incident until explicitly chosen',
   expect(confirm).toHaveBeenCalledWith(gps);
 });
 
-test('report preview uses the shared light map without requesting GPS or editing the pin', () => {
+test('report preview uses the shared map without editing the pin', () => {
   const view = render(
     <ReportLocationMap latitude={-16.5} longitude={-68.15} />
   );
-  expect(view.UNSAFE_getByType(MapView).props.userInterfaceStyle).toBe('light');
-  expect(view.UNSAFE_getByType(Marker).props.draggable).toBe(false);
-  expect(screen.getByRole('button', { name: 'Acercar mapa' })).toBeTruthy();
+  const map = view.UNSAFE_getByType(HaloMap);
+  expect(map.props.mode).toBe('preview');
+  expect(map.props.pin).toMatchObject({ latitude: -16.5, longitude: -68.15 });
   expect(screen.queryByRole('button', { name: 'Confirmar punto' })).toBeNull();
 });

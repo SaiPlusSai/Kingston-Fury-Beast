@@ -13,9 +13,12 @@
     "type-check": "tsc --noEmit",
     "test": "jest --runInBand",
     "test:auth": "jest --runInBand tests/auth.test.js",
-    "prebuild": "expo prebuild"
+    "prebuild": "expo prebuild",
+    "eas-build-post-install": "node -e \"const fs = require('node:fs'); const file = process.env.GOOGLE_SERVICES_JSON; if (file) fs.copyFileSync(file, 'android/app/google-services.json');\""
   },
   "dependencies": {
+    "@expo/dom-webview": "58.0.2",
+    "@expo/metro-runtime": "~58.0.19",
     "@expo/vector-icons": "^15.0.2",
     "@noble/ciphers": "^1.3.0",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -42,14 +45,17 @@
     "expo-secure-store": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
+    "maplibre-gl": "5.24.2",
     "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-native": "0.88.2",
-    "react-native-maps": "1.29.11",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
+    "react-native-web": "^0.21.4",
     "zustand": "^4.5.7"
   },
   "devDependencies": {
+    "@react-native/jest-preset": "0.88.2",
     "@babel/core": "^7.24.0",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^30.0.0",

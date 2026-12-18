@@ -29,10 +29,9 @@ jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../components/ReportLocationMap', () => ({
   ReportLocationMap: () => null,
 }));
-jest.mock('react-native-maps', () => ({
+jest.mock('../components/maps/HaloMap', () => ({
   __esModule: true,
-  default: 'MapView',
-  Marker: 'Marker',
+  default: 'HaloMap',
 }));
 jest.mock('../theme', () => {
   const actual = jest.requireActual<typeof import('../theme')>('../theme');

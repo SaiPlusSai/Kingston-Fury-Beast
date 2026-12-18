@@ -2,6 +2,7 @@
 
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 import boto3
@@ -42,6 +43,17 @@ def main():
     if result is None or len(result["forecast"]) != 2 or not np.isfinite(result["forecast"]["yhat"]).all():
         raise AssertionError("Expected a finite forecast after including the report")
     print(json.dumps({"reportId": report_id, "dailyCount": count, "forecastDays": 2}))
+    if len(sys.argv) == 5:
+        from handler import build_report
+
+        bucket, day = sys.argv[3:5]
+        if not bucket.startswith("halo-predictions-qa-"):
+            raise ValueError("Expected a temporary QA bucket")
+        forecast = build_report([report], date.fromisoformat(day))
+        assert forecast["observed_reports"] == 1
+        s3 = boto3.client("s3", endpoint_url="http://127.0.0.1:4566", region_name="us-east-1",
+                          aws_access_key_id="test", aws_secret_access_key="test")
+        s3.put_object(Bucket=bucket, Key=f"forecasts/{day}.json", Body=json.dumps(forecast, allow_nan=False))
 
 
 if __name__ == "__main__":

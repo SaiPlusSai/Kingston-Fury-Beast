@@ -19,7 +19,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { Marker } from 'react-native-maps';
+import HaloMap from '../components/maps/HaloMap';
+import { groupIncidents } from '../components/maps/mapPresentation';
+import { categoryFor } from '../components/dashboard/incidentPresentation';
 import { EvidenceAttachments } from '../components/EvidenceAttachments';
 import { CategorySelector } from '../components/CategorySelector';
 import { LocationPicker } from '../components/LocationPicker';
@@ -36,10 +38,9 @@ import {
   createSyncScheduler,
 } from '../services/offlineSyncService';
 
-jest.mock('react-native-maps', () => ({
+jest.mock('../components/maps/HaloMap', () => ({
   __esModule: true,
-  default: 'MapView',
-  Marker: 'Marker',
+  default: 'HaloMap',
 }));
 
 test('offers all official categories and exposes the selected radio state', () => {
@@ -59,7 +60,7 @@ test('offers all official categories and exposes the selected radio state', () =
   ).toBeTruthy();
 });
 
-test('uses the coordinates returned by dragging the report pin', () => {
+test('confirms the coordinates selected on the location map', async () => {
   const onChange = jest.fn();
   const value = { latitude: -16.5, longitude: -68.15 };
   const next = { latitude: -16.51, longitude: -68.16 };
@@ -69,18 +70,57 @@ test('uses the coordinates returned by dragging the report pin', () => {
   fireEvent.press(
     view.getByRole('button', { name: 'Ajustar ubicación en el mapa' })
   );
-  const markers = view.UNSAFE_getAllByType(Marker);
-  const marker = markers[markers.length - 1];
-  expect(marker.props.draggable).toBe(true);
-  fireEvent(marker, 'dragEnd', {
-    nativeEvent: { coordinate: next },
+  const maps = view.UNSAFE_getAllByType(HaloMap);
+  const map = maps[maps.length - 1];
+  expect(map.props.pin.color).toMatch(/^#[0-9a-f]{6}$/i);
+  expect(map.props.editable).toBe(true);
+  await act(async () => {
+    await map.props.onSelect(next);
   });
   expect(onChange).not.toHaveBeenCalled();
   fireEvent.press(view.getByRole('button', { name: 'Confirmar punto' }));
   expect(onChange).toHaveBeenCalledWith(next);
+  view.rerender(
+    createElement(LocationPicker, { disabled: true, onChange, value })
+  );
+  expect(
+    view.getByRole('button', { name: 'Ajustar ubicación en el mapa' })
+  ).toBeDisabled();
+  expect(onChange).toHaveBeenCalledTimes(1);
 });
 
-test('passes valid pin colors as nearby reports group and separate', () => {
+test('opens individual and grouped reports from the map', async () => {
+  const location = {
+    state: 'denied' as const,
+    center: DEFAULT_CITY_COORDINATES,
+  };
+  const report: NearbyIncident = {
+    ...location.center,
+    reportId: 'one',
+    title: 'Incidente',
+    category: 'accidente',
+    distanceKm: 0,
+    createdAt: '2026-12-17T00:00:00Z',
+  };
+  const second = { ...report, reportId: 'two' };
+  const onSelect = jest.fn();
+  const onGroupSelect = jest.fn();
+  const view = render(
+    createElement(InteractiveMap, {
+      location,
+      incidents: [report, second],
+      onSelect,
+      onGroupSelect,
+    })
+  );
+  const map = view.UNSAFE_getByType(HaloMap);
+  await map.props.onIncidentPress(['one']);
+  expect(onSelect).toHaveBeenCalledWith(report);
+  await map.props.onIncidentPress(['one', 'two']);
+  expect(onGroupSelect).toHaveBeenCalledWith([report, second]);
+});
+
+test('passes nearby reports to the map and groups them by zoom with valid pin colors', () => {
   const location = {
     state: 'denied' as const,
     center: DEFAULT_CITY_COORDINATES,
@@ -93,54 +133,16 @@ test('passes valid pin colors as nearby reports group and separate', () => {
     distanceKm: 0.1,
     createdAt: '2026-12-16T00:00:00Z',
   };
-  const view = render(
-    createElement(InteractiveMap, { location, incidents: [report] })
-  );
-  expect(view.UNSAFE_getByType(Marker).props.pinColor).toBe('#475569');
-
-  view.rerender(
-    createElement(InteractiveMap, {
-      location,
-      incidents: [report, { ...report, reportId: 'report-2' }],
-    })
-  );
-  expect(view.getByLabelText('2 incidentes: Otros').props.pinColor).toBe(
-    '#475569'
-  );
-
-  view.rerender(
-    createElement(InteractiveMap, { location, incidents: [report] })
-  );
-  expect(view.UNSAFE_getByType(Marker).props.pinColor).toBe('#475569');
-});
-
-test('opens individual reports and grouped reports from the map', () => {
-  const location = {
-    state: 'denied' as const,
-    center: DEFAULT_CITY_COORDINATES,
-  };
-  const report = {
-    reportId: 'one',
-    title: 'Incidente',
-    category: 'accidente',
-    ...DEFAULT_CITY_COORDINATES,
-    distanceKm: 0,
-    createdAt: '2026-12-17T00:00:00Z',
-  };
-  const onSelect = jest.fn();
-  const onGroupSelect = jest.fn();
-  const props = { location, onSelect, onGroupSelect };
-  const view = render(
-    createElement(InteractiveMap, { ...props, incidents: [report] })
-  );
-  fireEvent.press(view.getByLabelText('Incidente'));
-  expect(onSelect).toHaveBeenCalledWith(report);
-  const second = { ...report, reportId: 'two' };
-  view.rerender(
-    createElement(InteractiveMap, { ...props, incidents: [report, second] })
-  );
-  fireEvent.press(view.getByLabelText('2 incidentes: Accidente'));
-  expect(onGroupSelect).toHaveBeenCalledWith([report, second]);
+  const nextReport = { ...report, reportId: 'report-2' };
+  const incidents = [report, nextReport];
+  const view = render(createElement(InteractiveMap, { location, incidents }));
+  expect(view.UNSAFE_getByType(HaloMap).props.incidents).toEqual(incidents);
+  expect(groupIncidents(incidents, 0.11)).toEqual([incidents]);
+  expect(groupIncidents(incidents, 0.004)).toEqual([[report], [nextReport]]);
+  expect(categoryFor(report.category)).toEqual({
+    label: 'Otros',
+    color: '#475569',
+  });
 });
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -396,7 +398,9 @@ test('secures a queued report and photo, then retries the same submission withou
   const resumed = createOfflineSync('test-citizen', api);
   const operation = resumed.sync(signal, onProgress, onSent);
   expect(resumed.sync(signal, onProgress, onSent)).toBe(operation);
+  const later = resumed.sync(new AbortController().signal, onProgress, onSent);
   await expect(operation).resolves.toBe(1);
+  await expect(later).resolves.toBe(0);
   expect(FileSystem.createUploadTask).toHaveBeenCalledWith(
     expect.stringMatching(/^https:/),
     expect.any(String),

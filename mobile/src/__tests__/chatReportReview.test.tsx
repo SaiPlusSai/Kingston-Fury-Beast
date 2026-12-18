@@ -1,11 +1,13 @@
 import React from 'react';
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
 } from '@testing-library/react-native';
 import { ChatReportReview } from '../components/ChatReportReview';
+import HaloMap from '../components/maps/HaloMap';
 import {
   matchesPlaceReference,
   searchDraftPlaces,
@@ -33,11 +35,20 @@ jest.mock('../store/useAuthStore', () => ({
     select: (state: { session: { user: { userId: string } } }) => unknown
   ) => select({ session: { user: { userId: 'citizen' } } }),
 }));
-jest.mock('react-native-maps', () => ({
+jest.mock('../components/maps/HaloMap', () => ({
   __esModule: true,
-  default: 'MapView',
-  Marker: 'Marker',
+  default: 'HaloMap',
 }));
+
+async function selectMapPoint(latitude: number, longitude: number) {
+  const map = screen.UNSAFE_getAllByType(HaloMap).find(
+    (item) => item.props.mode === 'picker'
+  );
+  if (!map) throw new Error('No se encontró el selector del mapa');
+  await act(async () => {
+    await map.props.onSelect({ latitude, longitude });
+  });
+}
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('../services/mediaService', () => ({
   PHOTO_LIMIT: 3,
@@ -88,13 +99,7 @@ test('attaches optional evidence to the confirmed report', async () => {
   fireEvent.press(
     screen.getByRole('button', { name: 'Colocar pin en minimapa' })
   );
-  fireEvent(
-    screen.getByLabelText('Minimapa para colocar el pin del incidente'),
-    'press',
-    {
-      nativeEvent: { coordinate: { latitude: -16.5, longitude: -68.15 } },
-    }
-  );
+  await selectMapPoint(-16.5, -68.15);
   fireEvent.press(screen.getByRole('button', { name: 'Confirmar punto' }));
   fireEvent.press(screen.getByRole('button', { name: 'Confirmar y enviar' }));
   await waitFor(() =>
@@ -156,13 +161,7 @@ test('uses the reference for orientation and sends only a manually confirmed pin
   expect(
     screen.getByRole('button', { name: 'Confirmar punto' })
   ).toBeDisabled();
-  fireEvent(
-    screen.getByLabelText('Minimapa para colocar el pin del incidente'),
-    'press',
-    {
-      nativeEvent: { coordinate: { latitude: -16.5102, longitude: -68.1203 } },
-    }
-  );
+  await selectMapPoint(-16.5102, -68.1203);
   fireEvent.press(screen.getByRole('button', { name: 'Confirmar punto' }));
   fireEvent.press(
     screen.getByRole('button', { name: 'No, continuar sin foto' })
