@@ -1,5 +1,5 @@
-import React from 'react';
-import { IncidentLocationMap } from './IncidentLocationMap';
+import { StyleSheet, View } from 'react-native';
+import HaloMap from './maps/HaloMap';
 
 export function ReportLocationMap({
   latitude,
@@ -9,10 +9,18 @@ export function ReportLocationMap({
   longitude: number;
 }) {
   return (
-    <IncidentLocationMap
-      key={`${latitude}:${longitude}`}
-      mode="preview"
-      value={{ latitude, longitude }}
-    />
+    <View style={styles.frame}>
+      <HaloMap
+        dom={{ scrollEnabled: false }}
+        label="Ubicación del reporte"
+        mode="preview"
+        center={{ latitude, longitude }}
+        pin={{ latitude, longitude, color: '#367458' }}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  frame: { height: 160, borderRadius: 10, overflow: 'hidden' },
+});

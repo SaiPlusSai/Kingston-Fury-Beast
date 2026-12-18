@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -6,10 +6,10 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
 import type { Coordinates } from '../api/dashboard';
 import { DEFAULT_CITY_COORDINATES } from '../hooks/useUserLocation';
 import { useHaloTheme } from '../theme';
+import HaloMap from './maps/HaloMap';
 
 type Props = {
   mode?: 'select' | 'preview';
@@ -21,10 +21,6 @@ type Props = {
 };
 
 const noLocation = async () => null;
-
-function region(point: Coordinates) {
-  return { ...point, latitudeDelta: 0.003, longitudeDelta: 0.003 };
-}
 
 export function isValidMapPoint(point: Coordinates) {
   return (
@@ -45,73 +41,56 @@ export function IncidentLocationMap({
 }: Props) {
   const { colors } = useHaloTheme();
   const { height } = useWindowDimensions();
-  const map = useRef<MapView>(null);
-  const ready = useRef(false);
-  const interacted = useRef(false);
-  const pendingCenter = useRef<Coordinates>(
+  const preview = mode === 'preview';
+  const [center, setCenter] = useState(
     value ?? reference ?? DEFAULT_CITY_COORDINATES
   );
-  const [initialRegion] = useState(() =>
-    region(value ?? reference ?? DEFAULT_CITY_COORDINATES)
-  );
-  const visibleRegion = useRef(initialRegion);
-  const mounted = useRef(false);
   const [pin, setPin] = useState<Coordinates | undefined>(value);
   const [gps, setGps] = useState<Coordinates>();
-  const preview = mode === 'preview';
+  const [zoom, setZoom] = useState(15);
   const [loading, setLoading] = useState(!preview);
   const [message, setMessage] = useState(
     'Toca el mapa para colocar el pin del incidente.'
   );
+  const interacted = useRef(false);
+  const mounted = useRef(false);
 
-  const centerOn = useCallback((point: Coordinates) => {
-    pendingCenter.current = point;
-    visibleRegion.current = region(point);
-    if (ready.current) map.current?.animateToRegion(region(point), 350);
-  }, []);
-
-  function zoom(factor: number) {
-    interacted.current = true;
-    const current = visibleRegion.current;
-    const next = {
-      ...current,
-      latitudeDelta: Math.max(
-        0.00015,
-        Math.min(0.05, current.latitudeDelta * factor)
-      ),
-      longitudeDelta: Math.max(
-        0.00015,
-        Math.min(0.05, current.longitudeDelta * factor)
-      ),
-    };
-    visibleRegion.current = next;
-    map.current?.animateToRegion(next, 250);
-  }
+  const select = useCallback(
+    async (point: Coordinates) => {
+      if (!preview && isValidMapPoint(point)) {
+        interacted.current = true;
+        setPin(point);
+      }
+    },
+    [preview]
+  );
 
   const loadGps = useCallback(
     async (centerRequested = false) => {
-      const position = await locate();
-      if (!mounted.current) return;
-      setLoading(false);
-      if (position && isValidMapPoint(position)) {
-        setGps(position);
-        if (centerRequested || (!interacted.current && !value))
-          centerOn(position);
-        setMessage(
-          'Tu ubicación aparece en azul. Toca el lugar del incidente para colocar el pin.'
-        );
-      } else {
-        setMessage(
-          'GPS no disponible. Puedes mover el mapa o usar la referencia.'
-        );
+      try {
+        const position = await locate();
+        if (!mounted.current) return;
+        if (position && isValidMapPoint(position)) {
+          setGps(position);
+          if (centerRequested || (!interacted.current && !value))
+            setCenter(position);
+          setMessage('Toca el mapa para elegir el lugar del incidente.');
+        } else {
+          setMessage('GPS no disponible. Puedes elegir el punto en el mapa.');
+        }
+      } catch {
+        if (mounted.current)
+          setMessage('GPS no disponible. Puedes elegir el punto en el mapa.');
+      } finally {
+        if (mounted.current) setLoading(false);
       }
     },
-    [locate, centerOn, value]
+    [locate, value]
   );
 
   useEffect(() => {
     mounted.current = true;
-    // Request the device location when the map opens.
+    // GPS is an external asynchronous request.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!preview) void loadGps();
     return () => {
@@ -119,141 +98,117 @@ export function IncidentLocationMap({
     };
   }, [loadGps, preview]);
 
+  function changeZoom(delta: number) {
+    interacted.current = true;
+    setZoom((current) => Math.max(3, Math.min(20, current + delta)));
+  }
+
   return (
     <View style={[styles.container, preview && styles.preview]}>
       {!preview && (
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { color: colors.text }]}
-        >
-          Ubicar el incidente
-        </Text>
+        <>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: colors.text }]}
+          >
+            Ubicar el incidente
+          </Text>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ color: colors.secondary }}
+          >
+            {loading ? 'Obteniendo tu ubicación…' : message}
+          </Text>
+        </>
       )}
-      {!preview && (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{ color: colors.secondary }}
-        >
-          {loading ? 'Obteniendo tu ubicación…' : message}
-        </Text>
-      )}
-      <MapView
-        ref={map}
-        userInterfaceStyle="light"
-        accessibilityLabel={
-          preview
-            ? 'Ubicación del reporte'
-            : 'Minimapa para colocar el pin del incidente'
-        }
-        initialRegion={initialRegion}
+      <View
         style={[
           styles.map,
           {
             height: preview ? 210 : Math.min(380, Math.max(200, height * 0.46)),
           },
         ]}
-        showsUserLocation={!!gps}
-        onMapReady={() => {
-          ready.current = true;
-          map.current?.animateToRegion(region(pendingCenter.current), 0);
-        }}
-        onPanDrag={() => {
-          interacted.current = true;
-        }}
-        onRegionChangeComplete={(next) => {
-          visibleRegion.current = next;
-        }}
-        onPress={
-          preview
-            ? undefined
-            : ({ nativeEvent }) => {
-                if (!isValidMapPoint(nativeEvent.coordinate)) return;
-                interacted.current = true;
-                setPin(nativeEvent.coordinate);
-              }
-        }
       >
-        {pin && (
-          <Marker
-            title="Incidente"
-            coordinate={pin}
-            draggable={!preview}
-            onDragEnd={
-              preview
-                ? undefined
-                : ({ nativeEvent }) => {
-                    if (isValidMapPoint(nativeEvent.coordinate)) {
-                      interacted.current = true;
-                      setPin(nativeEvent.coordinate);
-                    }
-                  }
-            }
-          />
-        )}
-      </MapView>
+        <HaloMap
+          dom={{ scrollEnabled: false }}
+          label={
+            preview
+              ? 'Ubicación del reporte'
+              : 'Minimapa para colocar el pin del incidente'
+          }
+          mode={preview ? 'preview' : 'picker'}
+          center={center}
+          viewZoom={zoom}
+          pin={pin && { ...pin, color: colors.danger }}
+          editable={!preview}
+          onSelect={select}
+        />
+      </View>
       <View style={styles.actions}>
-        <MapAction label="Acercar mapa" onPress={() => zoom(0.5)} />
-        <MapAction label="Alejar mapa" onPress={() => zoom(2)} />
+        <MapAction label="Acercar mapa" onPress={() => changeZoom(1)} />
+        <MapAction label="Alejar mapa" onPress={() => changeZoom(-1)} />
         {!preview && (
-          <MapAction
-            label="Ver mi ubicación"
-            disabled={loading}
-            onPress={() => {
-              interacted.current = true;
-              if (gps) centerOn(gps);
-              else {
-                setLoading(true);
-                void loadGps(true);
-              }
-            }}
-          />
-        )}
-        {!preview && reference && (
-          <MapAction
-            label="Ver referencia"
-            onPress={() => {
-              interacted.current = true;
-              centerOn(reference);
-            }}
-          />
-        )}
-        {!preview && gps && (
-          <MapAction
-            label="Poner pin en mi GPS"
-            onPress={() => {
-              interacted.current = true;
-              setPin(gps);
-              centerOn(gps);
-            }}
-          />
+          <>
+            <MapAction
+              label="Ver mi ubicación"
+              disabled={loading}
+              onPress={() => {
+                interacted.current = true;
+                if (gps) setCenter(gps);
+                else {
+                  setLoading(true);
+                  void loadGps(true);
+                }
+              }}
+            />
+            {reference && (
+              <MapAction
+                label="Ver referencia"
+                onPress={() => {
+                  interacted.current = true;
+                  setCenter(reference);
+                }}
+              />
+            )}
+            {gps && (
+              <MapAction
+                label="Poner pin en mi GPS"
+                onPress={() => {
+                  interacted.current = true;
+                  setPin(gps);
+                  setCenter(gps);
+                }}
+              />
+            )}
+          </>
         )}
       </View>
       {!preview && (
-        <Text style={{ color: colors.secondary }}>
-          {pin
-            ? 'Pin elegido · ' +
-              pin.latitude.toFixed(6) +
-              ', ' +
-              pin.longitude.toFixed(6)
-            : 'Aún no has colocado un pin.'}
-        </Text>
-      )}
-      {!preview && (
-        <View style={styles.actions}>
-          <MapAction label="Cancelar" onPress={() => onClose?.()} />
-          <MapAction
-            label="Confirmar punto"
-            disabled={!pin}
-            primary
-            onPress={() => {
-              if (pin)
-                onConfirm?.({
-                  latitude: pin.latitude,
-                  longitude: pin.longitude,
-                });
-            }}
-          />
-        </View>
+        <>
+          <Text style={{ color: colors.secondary }}>
+            {pin
+              ? 'Pin elegido · ' +
+                pin.latitude.toFixed(6) +
+                ', ' +
+                pin.longitude.toFixed(6)
+              : 'Aún no has colocado un pin.'}
+          </Text>
+          <View style={styles.actions}>
+            <MapAction label="Cancelar" onPress={() => onClose?.()} />
+            <MapAction
+              label="Confirmar punto"
+              disabled={!pin}
+              primary
+              onPress={() => {
+                if (pin)
+                  onConfirm?.({
+                    latitude: pin.latitude,
+                    longitude: pin.longitude,
+                  });
+              }}
+            />
+          </View>
+        </>
       )}
     </View>
   );
@@ -301,7 +256,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, gap: 10, padding: 12 },
   preview: { flex: 0, padding: 0, gap: 6 },
   title: { fontSize: 22, fontWeight: '700' },
-  map: { width: '100%', borderRadius: 14 },
+  map: { width: '100%', borderRadius: 14, overflow: 'hidden' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   action: {
     minHeight: 44,

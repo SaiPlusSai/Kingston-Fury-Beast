@@ -5,6 +5,8 @@
  */
 
 const express = require('express');
+const { GetObjectCommand, ListObjectsV2Command } = require('@aws-sdk/client-s3');
+const { getS3Client } = require('../aws/clients');
 const fs = require('fs');
 const path = require('path');
 const router = express.Router();
@@ -21,10 +23,11 @@ const ZONES_CONFIG_PATH = (() => {
   return path.resolve(__dirname, '../../../prediction-service/config/zones.json');
 })();
 
-const getLatestReport = () => {
+const getPackagedReport = () => {
   if (!fs.existsSync(PREDICTION_OUTPUT_DIR)) return null;
-  const files = fs.readdirSync(PREDICTION_OUTPUT_DIR)
-    .filter(f => f.startsWith('evaluation_report_') && f.endsWith('.json'))
+  const files = fs
+    .readdirSync(PREDICTION_OUTPUT_DIR)
+    .filter((f) => f.startsWith('evaluation_report_') && f.endsWith('.json'))
     .sort()
     .reverse();
   if (files.length === 0) return null;
@@ -34,13 +37,85 @@ const getLatestReport = () => {
   };
 };
 
+let cachedReport;
+
+const dateInLaPaz = () =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/La_Paz' }).format(new Date());
+
+async function getLatestReport() {
+  const bucket = process.env.PREDICTIONS_BUCKET;
+  if (!bucket) return getPackagedReport();
+  if (cachedReport && cachedReport.expiresAt > Date.now()) return cachedReport.report;
+
+  const s3 = getS3Client();
+  const today = dateInLaPaz();
+  const earliest = new Date(`${today}T00:00:00Z`);
+  earliest.setUTCDate(earliest.getUTCDate() - 29);
+  const results = await s3.send(
+    new ListObjectsV2Command({
+      Bucket: bucket,
+      Prefix: 'forecasts/',
+      StartAfter: `forecasts/${earliest.toISOString().slice(0, 10)}`,
+    }),
+  );
+  const keys = (results.Contents || [])
+    .map((item) => item.Key)
+    .filter(
+      (key) => /^forecasts\/\d{4}-\d{2}-\d{2}\.json$/.test(key) && key <= `forecasts/${today}.json`,
+    )
+    .sort();
+  const file = keys.at(-1);
+  if (!file) return getPackagedReport();
+
+  const object = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: file }));
+  const report = { file, data: JSON.parse(await object.Body.transformToString()) };
+  cachedReport = { report, expiresAt: Date.now() + 60_000 };
+  return report;
+}
+
+async function forecastPoints() {
+  const report = await getLatestReport();
+  const today = dateInLaPaz();
+  const zones = JSON.parse(fs.readFileSync(ZONES_CONFIG_PATH, 'utf8')).zones || [];
+  const forecasts = zones.flatMap((zone) => {
+    const data = report?.data.zones?.[zone.zoneId];
+    const forecast = data?.forecast?.find((point) => point.ds === today);
+    if (!forecast) return [];
+    return [
+      {
+        zoneId: zone.zoneId,
+        name: zone.zoneName,
+        latitude: zone.centerLatitude,
+        longitude: zone.centerLongitude,
+        predictedDailyIncidents: forecast.yhat,
+        model: data.forecast_model,
+      },
+    ];
+  });
+  const maxIncidents = Math.max(1, ...forecasts.map((point) => point.predictedDailyIncidents));
+  const points = forecasts.map((point) => {
+    const intensity = point.predictedDailyIncidents / maxIncidents;
+    return {
+      ...point,
+      intensity,
+      riskLevel: intensity > 0.75 ? 'HIGH' : intensity > 0.5 ? 'MEDIUM' : 'LOW',
+    };
+  });
+  return {
+    points,
+    timestamp: report?.data.timestamp || null,
+    forecastDate: today,
+    trainingSource: report?.data.training_source || null,
+  };
+}
+
 /**
  * GET /api/predictions (or /summary)
  * Returns global model comparison metrics (Prophet vs ARIMA vs Baselines).
  */
-const handleSummary = (req, res) => {
+const handleSummary = async (req, res) => {
   try {
-    const report = getLatestReport();
+    const report = await getLatestReport();
     if (!report) {
       return res.status(404).json({
         success: false,
@@ -57,7 +132,6 @@ const handleSummary = (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Failed to retrieve prediction summary.',
-      error: error.message,
     });
   }
 };
@@ -87,7 +161,6 @@ router.get('/zones', (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Failed to retrieve zones.',
-      error: error.message,
     });
   }
 });
@@ -96,92 +169,30 @@ router.get('/zones', (req, res) => {
  * GET /api/predictions/heatmap
  * Returns geospatial heatmap data for the 7 macrodistritos of La Paz.
  */
-router.get('/heatmap', (req, res) => {
+router.get('/heatmap', async (req, res, next) => {
   try {
-    if (!fs.existsSync(ZONES_CONFIG_PATH)) {
-      return res.status(404).json({ success: false, message: 'Zones config missing' });
-    }
-    const zonesData = JSON.parse(fs.readFileSync(ZONES_CONFIG_PATH, 'utf8'));
-    const zones = zonesData.zones || [];
-
-    // Assign risk weights based on historical baseline
-    const riskScores = {
-      Centro: 0.92,
-      'Max Paredes': 0.85,
-      Cotahuma: 0.74,
-      Periférica: 0.68,
-      'San Antonio': 0.61,
-      Sur: 0.45,
-      Mallasa: 0.28,
-    };
-
-    const heatmapPoints = zones.map(z => ({
-      zoneId: z.zoneId,
-      name: z.zoneName,
-      latitude: z.centerLatitude,
-      longitude: z.centerLongitude,
-      intensity: riskScores[z.zoneName] || 0.5,
-      riskLevel: (riskScores[z.zoneName] || 0.5) > 0.75 ? 'HIGH' : (riskScores[z.zoneName] || 0.5) > 0.5 ? 'MEDIUM' : 'LOW',
-      predictedDailyIncidents: Math.round((riskScores[z.zoneName] || 0.5) * 18),
-    }));
-
-    return res.json({
-      success: true,
-      points: heatmapPoints,
-      timestamp: new Date().toISOString(),
-    });
+    return res.json({ success: true, ...(await forecastPoints()) });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Failed to retrieve heatmap data.',
-      error: error.message,
-    });
+    return next(error);
   }
 });
 
-/**
- * GET /api/predictions/hotspots
- * Returns ranked hotspot zones.
- */
-router.get('/hotspots', (req, res) => {
+router.get('/hotspots', async (req, res, next) => {
   try {
-    if (!fs.existsSync(ZONES_CONFIG_PATH)) {
-      return res.status(404).json({ success: false, message: 'Zones config missing' });
-    }
-    const zonesData = JSON.parse(fs.readFileSync(ZONES_CONFIG_PATH, 'utf8'));
-    const zones = zonesData.zones || [];
-
-    const riskScores = {
-      Centro: { score: 0.92, level: 'CRITICAL', mainIncident: 'Robos y Comercio Informal' },
-      'Max Paredes': { score: 0.85, level: 'HIGH', mainIncident: 'Tráfico y Aglomeraciones' },
-      Cotahuma: { score: 0.74, level: 'HIGH', mainIncident: 'Deslizamientos y Bloqueos' },
-      Periférica: { score: 0.68, level: 'MEDIUM', mainIncident: 'Fallas de Luminarias' },
-      'San Antonio': { score: 0.61, level: 'MEDIUM', mainIncident: 'Accidentes de Tránsito' },
-      Sur: { score: 0.45, level: 'LOW', mainIncident: 'Inundaciones Ribereñas' },
-      Mallasa: { score: 0.28, level: 'LOW', mainIncident: 'Derrumbes Menores' },
-    };
-
-    const hotspots = zones
-      .map(z => ({
-        zoneId: z.zoneId,
-        zoneName: z.zoneName,
-        center: [z.centerLongitude, z.centerLatitude],
-        riskScore: riskScores[z.zoneName]?.score || 0.5,
-        riskLevel: riskScores[z.zoneName]?.level || 'MEDIUM',
-        primaryIncidentType: riskScores[z.zoneName]?.mainIncident || 'Varios',
+    const { points, ...metadata } = await forecastPoints();
+    const hotspots = points
+      .map((point) => ({
+        zoneId: point.zoneId,
+        zoneName: point.name,
+        center: [point.longitude, point.latitude],
+        riskScore: point.intensity,
+        riskLevel: point.riskLevel,
+        predictedDailyIncidents: point.predictedDailyIncidents,
       }))
       .sort((a, b) => b.riskScore - a.riskScore);
-
-    return res.json({
-      success: true,
-      hotspots,
-    });
+    return res.json({ success: true, hotspots, ...metadata });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: 'Failed to retrieve hotspots.',
-      error: error.message,
-    });
+    return next(error);
   }
 });
 
@@ -189,11 +200,11 @@ router.get('/hotspots', (req, res) => {
  * GET /api/predictions/:zoneId
  * Returns historical evaluation and forecast for a specific macrodistrito zone.
  */
-router.get('/:zoneId', (req, res) => {
+router.get('/:zoneId', async (req, res) => {
   const { zoneId } = req.params;
 
   try {
-    const report = getLatestReport();
+    const report = await getLatestReport();
     if (!report) {
       return res.status(404).json({
         success: false,
@@ -206,7 +217,7 @@ router.get('/:zoneId', (req, res) => {
 
     if (!zoneData) {
       const matchedKey = Object.keys(latestReport.zones || {}).find(
-        k => k.toLowerCase() === zoneId.toLowerCase()
+        (k) => k.toLowerCase() === zoneId.toLowerCase(),
       );
       if (matchedKey) {
         return res.json({
@@ -231,7 +242,6 @@ router.get('/:zoneId', (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Failed to retrieve zone prediction.',
-      error: error.message,
     });
   }
 });

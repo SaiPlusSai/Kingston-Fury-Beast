@@ -266,3 +266,32 @@ test('rejects unconfigured and external destinations before dispatch', async () 
   );
   expect(mock.history.get).toHaveLength(0);
 });
+
+test('restores secure data once and reports a storage failure without opening a session', async () => {
+  await saveSession(initial);
+  useAuthStore.setState({ loading: true });
+  await auth().restore();
+  await auth().restore();
+  expect(auth()).toMatchObject({ session: initial, loading: false });
+  SecureStore.getItemAsync.mockRejectedValueOnce(
+    new Error('storage unavailable')
+  );
+  useAuthStore.setState({ loading: true });
+  await auth().restore();
+  expect(auth()).toMatchObject({ session: null, loading: false });
+});
+
+test('persists same-user profile updates and rejects a cross-account token refresh', async () => {
+  await auth().signIn(initial);
+  const updated = { ...initial.user, name: 'Nombre actualizado' };
+  await auth().updateUser(updated);
+  await auth().updateUser({ ...updated, userId: 'other' });
+  expect((await readSession()).user).toEqual(updated);
+  await expect(
+    auth().replaceTokens(auth().epoch, {
+      ...renewed,
+      user: { userId: 'other' },
+    })
+  ).rejects.toThrow('La renovación devolvió otro usuario.');
+  expect((await readSession()).tokens).toEqual(initial.tokens);
+});

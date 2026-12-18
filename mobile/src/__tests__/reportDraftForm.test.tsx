@@ -24,11 +24,7 @@ jest.mock('../store/useAuthStore', () => ({
     select: (state: { session: { user: { userId: string } } }) => unknown
   ) => select({ session: { user: { userId: 'test' } } }),
 }));
-jest.mock('react-native-maps', () => ({
-  __esModule: true,
-  default: 'MapView',
-  Marker: 'Marker',
-}));
+jest.mock('../components/maps/HaloMap', () => 'HaloMap');
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 
 test('prefills the review form and resolves the pin without submitting', async () => {

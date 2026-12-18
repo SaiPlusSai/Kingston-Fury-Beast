@@ -1,5 +1,22 @@
 # Evidencia de integración de Alan
 
+## Verificación de cierre del 17 de diciembre de 2026
+
+- La regresión del chatbot verifica que un error de guardado conserva el borrador, evita devolver un ID de éxito y reutiliza la misma clave cuando se reintenta. El registro usa el servicio común de reportes y acepta coordenadas GPS, una dirección geocodificada o el centro del macrodistrito seleccionado expresamente, identificado como ubicación aproximada.
+- En LocalStack, un cliente abrió un WebSocket autenticado y completó un reporte. La prueba comprobó su persistencia, su aparición en la consulta administrativa utilizada por el mapa, la notificación WebSocket del cambio de estado y su inclusión en la agregación observada del pronóstico que S3 sirvió a la API.
+- En AWS, la primera ejecución de Lambda analizó **104 reportes de DynamoDB** y publicó las predicciones de **7 zonas**. La API desplegada leyó `forecasts/2026-12-17.json`. Se configuró la ejecución diaria a las **03:00 de Bolivia**, con una alarma de errores y un tema SNS de operación. La entrega de alertas por correo depende de una suscripción confirmada del responsable.
+- En producción, una cuenta temporal inició sesión contra Cognito y recibió `pong` por el WebSocket autenticado. Se eliminó la cuenta de prueba tras la verificación.
+- En un holdout temporal de **73 días**, Prophet obtuvo MAE 0,1992 y RMSE 0,3382. ARIMA obtuvo MAE 0,2062 y RMSE 0,3513. La línea base estacional obtuvo MAE 0,1361 y RMSE 0,3473. Los errores se expresan en incidentes por zona y día. El P95 local del heartbeat fue 0,223 ms en 1000 muestras con entrega simulada a API Gateway.
+- Se verificó `eas.json` para APK interno y AAB de producción, además de la exportación Android de Metro. La aceptación en dos teléfonos y la entrega real de Expo Push requieren ejecutar el APK con las credenciales FCM del proyecto y los dispositivos disponibles.
+- Gradle generó `HALO-Android-QA-2026-12-17.apk` para ARM64, con firma de prueba verificada, 38 791 409 bytes y SHA-256 `1c1c3aeb2f39c9c981bc039a038438033cb71e544348585400fb7d5e7a582625`. El bundle contiene las URLs REST y WebSocket de producción y la acción de GPS. El APK se copió a Descargas de un Xiaomi con Android 16. El dispositivo rechazó la instalación por USB, por lo que la prueba de arranque quedó pendiente de instalación manual.
+
+| Alcance móvil | Cobertura de líneas | Cobertura de funciones |
+| --- | ---: | ---: |
+| Autenticación (pantallas, cliente API, store y almacenamiento de sesión) | 91,98 % | 90,00 % |
+| Reportes (formulario, historial, detalle, componentes y hooks) | 88,81 % | 83,53 % |
+| Offline (cola y cifrado de borradores) | 88,24 % | 82,35 % |
+| Suite móvil completa (62 pruebas) | 82,88 % | 80,00 % |
+
 Alan Franz Flores Campos confirma que revisó el funcionamiento de sus entregas, incluidas MOB-13, QA-02 y DOCS-FINAL. Esta confirmación del responsable se registra el 17 de diciembre de 2026. Los resultados técnicos de las pruebas se detallan en la evidencia de integración.
 
 La última ejecución de Jest registró 57 pruebas aprobadas y una fallida en la comprobación de la etiqueta del asistente del chat. TypeScript y ESLint terminaron correctamente. Este resultado corresponde al estado local del rediseño durante la ejecución.
@@ -79,6 +96,12 @@ Se implementaron la confirmación OTP y la zona de residencia móvil, los cursor
 ## Lecciones
 
 Las pruebas con LocalStack permitieron contrastar los contratos de la aplicación con respuestas persistidas. La exportación de Metro verifica la resolución del bundle y deja pendiente la interacción con GPS, gestos y mapas en un teléfono. Las mediciones con servicios simulados deben conservar su alcance al presentarse.
+
+## Verificación de MapLibre en Android 16
+
+El cambio `d2bed28` utiliza CARTO Positron en Inicio, creación y detalle de reportes. En el Redmi se actualizaron los archivos de la app sin borrar la sesión. Se verificaron visualmente las calles, los marcadores de incidentes cercanos y el punto de ubicación del ciudadano en Inicio. El selector y el detalle también se comprobaron con el bundle exportado en Chromium.
+
+El APK interno `HALO-Android-QA-MapLibre.apk` se firmó con el certificado de pruebas del APK anterior. Docker dejó de responder durante la compilación nativa. Para esta verificación se reutilizó la base nativa del APK anterior y se sustituyeron el bundle Android y los recursos de MapLibre por los del cambio. La compilación nativa completa queda pendiente. El SHA-256 del archivo copiado a Descargas y del APK instalado fue `803e47422596c2db134de745f8095475372b33fef647c3c865e2cfcbc7fc8a9c`.
 
 ## Verificación en Android con Expo Go
 

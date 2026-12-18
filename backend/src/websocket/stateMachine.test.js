@@ -1,50 +1,63 @@
+const assert = require('node:assert/strict');
+const { mock, test } = require('node:test');
+const clients = require('../aws/clients');
+const reportService = require('../services/report.service');
+
+mock.method(clients, 'getDynamoDbDocClient', () => ({ send: async () => ({}) }));
 const { processReportStep, STATES } = require('./stateMachine');
 
-async function runStateMachineTest() {
-  console.log('Testing Chat Report State Machine...');
-  const userId = `test_user_sim_${Date.now()}`;
-
-  // Step 1: Start
-  let res = await processReportStep(userId, 'Quiero reportar un bache peligroso');
-  console.log('Step 1:', res.state === STATES.ASK_CATEGORY ? 'PASS' : 'FAIL', `(State: ${res.state})`);
-
-  // Step 2: Category
-  res = await processReportStep(userId, '3');
-  console.log('Step 2:', res.state === STATES.ASK_DESCRIPTION ? 'PASS' : 'FAIL', `(State: ${res.state})`);
-
-  // Step 3: Description
-  res = await processReportStep(userId, 'Bache profundo en el carril derecho frente a la plaza');
-  console.log('Step 3:', res.state === STATES.ASK_LOCATION ? 'PASS' : 'FAIL', `(State: ${res.state})`);
-
-  // Step 4: Location
-  res = await processReportStep(userId, 'Plaza Abaroa, Sopocachi');
-  console.log('Step 4:', res.state === STATES.ASK_PHOTO ? 'PASS' : 'FAIL', `(State: ${res.state})`);
-
-  // Step 5: Photo (skip)
-  res = await processReportStep(userId, '1');
-  console.log('Step 5:', res.state === STATES.CONFIRM ? 'PASS' : 'FAIL', `(State: ${res.state})`);
-
-  // Step 6: Confirm
-  res = await processReportStep(userId, 'SÍ');
-  console.log('Step 6:', res.state === STATES.DONE ? 'PASS' : 'FAIL', `(State: ${res.state}, ReportId: ${res.reportId})`);
-
-  if (res.state === STATES.DONE && res.reportId) {
-    console.log('SUCCESS: Full E2E conversation flow created report successfully.');
-  } else {
-    console.error('FAILED: Report creation flow did not complete.');
-    process.exitCode = 1;
+test('preserves the draft after a failed write and confirms the same report on retry', async () => {
+  const attempts = [];
+  const save = mock.method(reportService, 'createReport', async (_, report) => {
+    attempts.push(report);
+    if (attempts.length === 1) throw new Error('DynamoDB unavailable');
+    return { reportId: 'INC-confirmed' };
+  });
+  const userId = 'chat-persistence-test';
+  for (const [message, expected] of [
+    ['reportar', STATES.ASK_CATEGORY],
+    ['3', STATES.ASK_DESCRIPTION],
+    ['Bache profundo en el carril derecho frente a la plaza', STATES.ASK_LOCATION],
+    ['GPS: [-16.5032, -68.1284] - La Paz', STATES.ASK_PHOTO],
+    ['1', STATES.CONFIRM],
+  ]) {
+    assert.equal((await processReportStep(userId, message)).state, expected);
   }
 
-  console.log('Testing Natural Language Category Classification...');
-  const nlUserId1 = `test_user_nl1_${Date.now()}`;
-  await processReportStep(nlUserId1, 'reportar');
-  const catRes1 = await processReportStep(nlUserId1, 'paso un incendio cerca de mi casa');
-  console.log('NL Category (Incendio):', catRes1.text && catRes1.text.includes('Incendio / Fuga de gas') ? 'PASS' : 'FAIL');
+  const failed = await processReportStep(userId, 'SÍ');
+  assert.equal(failed.state, STATES.CONFIRM);
+  assert.equal(failed.reportId, undefined);
+  assert.match(failed.text, /reintentar/);
 
-  const nlUserId2 = `test_user_nl2_${Date.now()}`;
-  await processReportStep(nlUserId2, 'reportar');
-  const catRes2Step = await processReportStep(nlUserId2, 'hay un bache tremendo y no hay luz');
-  console.log('NL Category (Infraestructura):', catRes2Step.text && catRes2Step.text.includes('Infraestructura / Bache / Luminaria') ? 'PASS' : 'FAIL');
-}
+  const confirmed = await processReportStep(userId, 'SÍ');
+  assert.equal(confirmed.state, STATES.DONE);
+  assert.equal(confirmed.reportId, 'INC-confirmed');
+  assert.equal(save.mock.callCount(), 2);
+  assert.deepEqual(attempts[1], attempts[0]);
+  assert.equal(attempts[1].latitude, -16.5032);
+  assert.equal(attempts[1].longitude, -68.1284);
+});
 
-runStateMachineTest();
+test('classifies natural-language categories', async () => {
+  for (const [userId, message, category] of [
+    ['fire-test', 'paso un incendio cerca de mi casa', 'Incendio / Fuga de gas'],
+    ['road-test', 'hay un bache tremendo y no hay luz', 'Infraestructura / Bache / Luminaria'],
+  ]) {
+    await processReportStep(userId, 'reportar');
+    const response = await processReportStep(userId, message);
+    assert.ok(response.text.includes(category));
+  }
+});
+
+test('uses an explicitly selected macrodistrict as an approximate location', async () => {
+  const user = 'district-selection-test';
+  await processReportStep(user, 'reportar');
+  await processReportStep(user, '3');
+  await processReportStep(user, 'Bache en el carril derecho');
+  assert.equal(
+    (await processReportStep(user, 'Macrodistrito Sur (Calacoto/Obrajes)')).state,
+    STATES.ASK_PHOTO,
+  );
+  const confirmation = await processReportStep(user, '1');
+  assert.match(confirmation.text, /Ubicación aproximada: macrodistrito Sur/);
+});

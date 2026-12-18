@@ -9,10 +9,7 @@ export default function PredictionsDashboard() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    Promise.all([
-      api.get('/predictions/summary').catch(() => null),
-      api.get('/predictions/heatmap').catch(() => null)
-    ])
+    Promise.all([api.get('/predictions/summary'), api.get('/predictions/heatmap')])
       .then(([summaryRes, heatmapRes]) => {
         if (summaryRes?.data?.success) {
           setSummaryData(summaryRes.data.data);
@@ -34,6 +31,10 @@ export default function PredictionsDashboard() {
         <span className="text-text-secondary animate-pulse text-sm">Cargando modelos y pronóstico de hotspots...</span>
       </div>
     );
+  }
+
+  if (error) {
+    return <p role="alert">No se pudo cargar el reporte de predicción.</p>;
   }
 
   const globalAverages = summaryData?.global_averages || {};
@@ -67,7 +68,10 @@ export default function PredictionsDashboard() {
 
           <div className="flex items-center gap-2 bg-white/10 px-3.5 py-2 rounded-xl text-xs backdrop-blur-md border border-white/20 shadow-sm">
             <span className="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-            <span className="font-medium text-emerald-50">Modelo Activo: ARIMA(1,1,1)</span>
+            <span className="font-medium text-emerald-50">
+              {summaryData?.training_source === 'synthetic' ? 'Entrenado con datos sintéticos' :
+                summaryData?.forecast_date ? `Corrida del ${summaryData.forecast_date}` : 'Evaluación histórica'}
+            </span>
           </div>
         </div>
       </div>
@@ -78,7 +82,7 @@ export default function PredictionsDashboard() {
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-5 h-5 text-emerald-700" />
             <h3 className="text-sm font-bold uppercase tracking-wider text-text-primary">
-              Pronóstico de Incidentes Estimados para las Próximas 24 Horas
+              Pronóstico de incidentes para hoy
             </h3>
           </div>
           <span className="text-xs text-text-secondary bg-white px-2.5 py-1 rounded-lg border border-border-light shadow-sm">
@@ -86,6 +90,7 @@ export default function PredictionsDashboard() {
           </span>
         </div>
 
+        {!heatmapPoints.length && <p className="text-sm text-text-secondary">Todavía no hay un pronóstico para hoy.</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {heatmapPoints.map((hp) => {
             const isHigh = hp.riskLevel === 'HIGH';
@@ -113,7 +118,7 @@ export default function PredictionsDashboard() {
                   </div>
                   <div className="flex items-baseline gap-1 mt-1">
                     <span className="text-2xl font-black text-text-primary">
-                      ~{hp.predictedDailyIncidents}
+                      ~{hp.predictedDailyIncidents.toFixed(1)}
                     </span>
                     <span className="text-xs text-text-muted">incidentes previstos/día</span>
                   </div>
@@ -121,7 +126,7 @@ export default function PredictionsDashboard() {
 
                 <div className="mt-3 pt-3 border-t border-border-light">
                   <div className="flex justify-between text-[11px] text-text-secondary mb-1">
-                    <span>Intensidad de Hotspot</span>
+                    <span>Intensidad relativa</span>
                     <span className="font-semibold">{Math.round(hp.intensity * 100)}%</span>
                   </div>
                   <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">

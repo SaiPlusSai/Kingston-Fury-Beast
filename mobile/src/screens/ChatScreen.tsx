@@ -23,6 +23,7 @@ import { MessageBubble } from '../components/MessageBubble';
 import { chatMascots, mascotIds } from '../components/chatMascots';
 import { useChatConnection } from '../chat/ChatConnectionProvider';
 import { useMobileWebSocket } from '../hooks/useMobileWebSocket';
+import { useUserLocation } from '../hooks/useUserLocation';
 import { useChatStore, type ChatMessage } from '../store/useChatStore';
 import { useGlassInset } from '../navigation/GlassInsetContext';
 import { useSectionGuide } from '../guidance/GuideProvider';
@@ -94,6 +95,7 @@ function ChatView({
     };
   }, []);
   const { state, typing, send } = connection;
+  const location = useUserLocation({ automatic: false });
   const messages = useChatStore((s) => s.messages);
   const replies = useChatStore((s) => s.replies);
   const mascot = useChatStore((s) => s.mascot);
@@ -115,10 +117,19 @@ function ChatView({
               ),
             ]
           : ['Reportar incidente', 'Mis reportes', 'Ayuda'];
+  async function sendLocation() {
+    const point = await location.locate();
+    if (point) send(`GPS: [${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}]`);
+    else setNotice('No se pudo obtener tu ubicación.');
+  }
   function submit(text: string) {
     const value = text.trim();
     if (!value || typing) return;
     setNotice('');
+    if (value === 'Usar mi ubicación' && !disabled) {
+      void sendLocation();
+      return;
+    }
     if (draft && /^cancelar( reporte)?$/i.test(value)) {
       setDraft(null);
       setInput('');
