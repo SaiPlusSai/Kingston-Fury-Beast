@@ -72,7 +72,7 @@ export function IncidentLocationMap({
         if (!mounted.current) return;
         if (position && isValidMapPoint(position)) {
           setGps(position);
-          if (centerRequested || (!interacted.current && !value))
+          if (centerRequested || (!interacted.current && !value && !reference))
             setCenter(position);
           setMessage('Toca el mapa para elegir el lugar del incidente.');
         } else {
@@ -85,7 +85,7 @@ export function IncidentLocationMap({
         if (mounted.current) setLoading(false);
       }
     },
-    [locate, value]
+    [locate, value, reference]
   );
 
   useEffect(() => {
