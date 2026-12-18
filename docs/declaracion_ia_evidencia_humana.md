@@ -242,3 +242,13 @@ Codex resolvió los conflictos entre chris y main. Conservó MapLibre y el enví
 Codex integró en la rama alan los cambios del chat y los mapas móviles durante el merge. Adaptó el selector de ubicación y las pruebas al mapa compartido, y declaró las dependencias del visor DOM y del entorno de pruebas de React Native. Queda pendiente la revisión humana del resultado.
 
 Durante las pruebas en Android, Codex corrigió la prioridad de la referencia del incidente frente al GPS y añadió una prueba de regresión. Para resolver los errores recurrentes de DomWebView, sustituyó el visor móvil por un WebView nativo con MapLibre, mensajes validados y recursos JavaScript generados. Los recursos se regeneran con `node scripts/generate-map-assets.cjs` al actualizar MapLibre. También separó el componente web y evitó montar simultáneamente el mapa de inicio y el explorador ampliado. TypeScript, ESLint, la exportación Android y 16 pruebas relacionadas pasaron. Se verificó el mapa de inicio en Expo Go y el usuario confirmó haber realizado la última prueba antes de solicitar la publicación en su rama.
+
+Codex preparó la propuesta, especificación, diseño y tareas OpenSpec para `public-confidential-reporting-preview`, una vista pública ficticia sin envío ni persistencia. `openspec validate --all` pasó con advertencias existentes en las especificaciones de chatbot y predicciones. La revisión humana y la implementación quedan pendientes.
+
+Codex asistió en la actualización de HALO Mobile a la versión 1.0.1, con `versionCode` Android 2 y `buildNumber` iOS 2. Pasaron 75 pruebas Jest, TypeScript, ESLint y la exportación Android. La prueba física y la revisión humana quedan pendientes.
+
+Codex añadió una prueba de regresión para el ajuste existente de Gemini: fallback entre modelos únicos y combinación de partes de respuesta visibles. Pasaron la prueba focal (1/1), las pruebas WebSocket y ESLint sin errores; la revisión humana queda pendiente.
+
+Codex corrigió el flujo móvil de borradores desde el chat: el análisis encontró que una descripción no reconocida repetía la misma instrucción y no conservaba el texto en un formulario. La corrección abre un borrador parcial con categoría y ubicación pendientes, y amplía el reconocimiento de robos descritos en primera persona. Pasaron 77 pruebas móviles, TypeScript, ESLint, la exportación Android y OpenSpec móvil (11/11). La aceptación en dispositivo y la revisión humana quedan pendientes.
+
+Codex integró los cambios recientes de main en alan, conservando la revisión de borradores en el chat, la detección de robos y la recuperación de descripciones no clasificadas.

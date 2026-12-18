@@ -145,6 +145,36 @@ test('asks for missing details when a natural request only names the incident', 
   }
 });
 
+test('opens an editable partial draft instead of repeating the same prompt', () => {
+  const navigate = jest.fn();
+  const navigation = {
+    navigate,
+    isFocused: () => true,
+    addListener: () => () => undefined,
+  } as unknown as NonNullable<React.ContextType<typeof NavigationContext>>;
+  const client = { token: () => '', refresh: async () => '' };
+  const description =
+    'Un árbol cayó sobre un vehículo frente al mercado central.';
+  const { unmount } = render(
+    <NavigationContext.Provider value={navigation}>
+      <ChatScreen client={client} online={false} />
+    </NavigationContext.Provider>
+  );
+  fireEvent.press(screen.getByRole('button', { name: 'Reportar incidente' }));
+  fireEvent.changeText(screen.getByLabelText('Mensaje'), description);
+  fireEvent.press(screen.getByRole('button', { name: 'Enviar mensaje' }));
+
+  expect(navigate).not.toHaveBeenCalled();
+  expect(
+    screen.getByText(/Revisión: Un árbol cayó sobre un vehículo/)
+  ).toBeTruthy();
+  expect(
+    screen.queryByText(/Indica qué incidente ocurrió y una referencia/)
+  ).toBeNull();
+  unmount();
+  useChatStore.getState().reset();
+});
+
 test('makes assistant formatting readable without changing what the citizen typed', () => {
   const text =
     '### Estado\n****\n* **Reporte #REP-ABC**\n- _En revisión_\n[Detalle](https://example.com)';

@@ -119,8 +119,35 @@ function ChatView({
           : ['Reportar incidente', 'Mis reportes', 'Ayuda'];
   async function sendLocation() {
     const point = await location.locate();
-    if (point) send(`GPS: [${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}]`);
-    else setNotice('No se pudo obtener tu ubicación.');
+    if (point)
+      send(
+        `GPS: [${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}]`
+      );
+    else setNotice(location.error ?? 'No se pudo obtener tu ubicación.');
+  }
+  function preparePartialReport(value: string) {
+    const useCurrentLocation =
+      mentionsCurrentLocation(value) || reference === 'Mi ubicación actual';
+    setDraft({
+      id: randomUUID(),
+      title: value.slice(0, 80),
+      description: value.slice(0, 1000),
+      location: useCurrentLocation
+        ? ''
+        : extractLocationReference(value) || reference,
+      useCurrentLocation,
+    });
+    setReference('');
+    setGuided(null);
+    setComposingReport(false);
+    useChatStore
+      .getState()
+      .append(
+        'Preparé un borrador con tu descripción. Completa la categoría, confirma la ubicación y decide si quieres adjuntar una foto.',
+        'bot',
+        []
+      );
+    Keyboard.dismiss();
   }
   function submit(text: string) {
     const value = text.trim();
@@ -199,7 +226,14 @@ function ChatView({
         const result = advanceGuided(guided, value, randomUUID());
         useChatStore.getState().append(value, 'user');
         setInput('');
-        if (result.kind === 'retry') {
+        if (
+          result.kind === 'retry' &&
+          guided.step === 'category' &&
+          value.length >= 20 &&
+          !natural
+        ) {
+          preparePartialReport(value);
+        } else if (result.kind === 'retry') {
           useChatStore
             .getState()
             .append(result.message, 'bot', guidedPrompt(guided).actions);
@@ -369,17 +403,16 @@ function ChatView({
       setComposingReport(false);
     else if (composingReport) {
       useChatStore.getState().append(value, 'user');
-      if (location || currentLocation)
+      if (location || currentLocation) {
         setReference(currentLocation ? 'Mi ubicación actual' : location);
-      useChatStore
-        .getState()
-        .append(
-          location || currentLocation
-            ? 'Ya tengo la referencia. ¿Qué incidente ocurrió?'
-            : 'Indica qué incidente ocurrió y dónde.',
-          'bot',
-          ['Cancelar']
-        );
+        useChatStore
+          .getState()
+          .append('Ya tengo la referencia. ¿Qué incidente ocurrió?', 'bot', [
+            'Cancelar',
+          ]);
+      } else {
+        preparePartialReport(value);
+      }
       setInput('');
       return;
     }

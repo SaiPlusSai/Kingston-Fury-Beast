@@ -36,6 +36,17 @@ test('requests current location only when explicitly mentioned', () => {
   });
 });
 
+test('recognizes a theft described in first person and extracts its landmark', () => {
+  const text = 'Me robaron el celular cerca de la Plaza Murillo';
+  expect(parseReportDraft(text, 'draft-4')).toMatchObject({
+    category: 'delito',
+    description: text,
+    title: text,
+    location: 'la Plaza Murillo',
+    useCurrentLocation: false,
+  });
+});
+
 test('leaves questions and hypothetical events to the assistant', () => {
   expect(parseReportDraft('¿Qué hago si hay un accidente?', 'x')).toBeNull();
   expect(parseReportDraft('Si ocurre un incendio, ¿qué hago?', 'x')).toBeNull();
