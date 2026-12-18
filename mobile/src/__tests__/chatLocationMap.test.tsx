@@ -49,3 +49,21 @@ test('report preview uses the shared map without editing the pin', () => {
   expect(map.props.pin).toMatchObject({ latitude: -16.5, longitude: -68.15 });
   expect(screen.queryByRole('button', { name: 'Confirmar punto' })).toBeNull();
 });
+
+test('keeps the incident reference centered when GPS is available', async () => {
+  const gps = { latitude: -16.497, longitude: -68.136 };
+  const reference = { latitude: -16.495, longitude: -68.1365 };
+  const locate = async () => gps;
+  const view = render(
+    <IncidentLocationMap locate={locate} reference={reference} />
+  );
+  await waitFor(() => {
+    expect(
+      screen.getByRole('button', { name: 'Poner pin en mi GPS' })
+    ).toBeTruthy();
+  });
+  expect(view.UNSAFE_getByType(HaloMap).props.center).toEqual(reference);
+  expect(view.UNSAFE_getByType(HaloMap).props.pin).toBeUndefined();
+  fireEvent.press(screen.getByRole('button', { name: 'Ver mi ubicación' }));
+  expect(view.UNSAFE_getByType(HaloMap).props.center).toEqual(gps);
+});
