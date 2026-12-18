@@ -6,7 +6,7 @@ export type TextReportDraft = {
   id: string;
   title: string;
   description: string;
-  category: ReportInput['category'];
+  category?: ReportInput['category'];
   location: string;
   useCurrentLocation: boolean;
   openMap?: boolean;
@@ -29,7 +29,12 @@ export function extractLocationReference(value: string, standalone = false) {
     '(?:(?:la|el|l)\\s+)?(?:av\\.?\\s|avenida\\s|calle\\s|plaza\\s|zona\\s|esquina\\s|ruta\\s)';
   const match =
     value.match(
-      new RegExp('\\b(?:en|sobre|por|de)\\s+(' + street + '.*)', 'i')
+      new RegExp(
+        '\\b(?:en|sobre|por|cerca de|frente a|a la altura de|de)\\s+(' +
+          street +
+          '.*)',
+        'i'
+      )
     ) ??
     (standalone
       ? value.trim().match(new RegExp('^(' + street + '.*)', 'i'))
@@ -145,9 +150,17 @@ export function summarizeProblem(
     if (index > 0) {
       const following = cleaned.slice(index + address.length).trim();
       const preceding = cleaned.slice(0, index);
-      if (following && /\b(?:en|sobre|por|de)\s+$/i.test(preceding)) {
+      if (
+        following &&
+        /\b(?:en|sobre|por|cerca de|frente a|a la altura de|de)\s+$/i.test(
+          preceding
+        )
+      ) {
         cleaned =
-          preceding.replace(/\s*\b(?:en|sobre|por|de)\s+$/i, '') +
+          preceding.replace(
+            /\s*\b(?:en|sobre|por|cerca de|frente a|a la altura de|de)\s+$/i,
+            ''
+          ) +
           ' ' +
           following;
       }
@@ -173,7 +186,7 @@ export function parseReportDraft(
   text: string,
   id: string,
   inReportFlow = false
-): TextReportDraft | null {
+): (TextReportDraft & { category: ReportInput['category'] }) | null {
   const value = text.trim();
   const plain = normalize(value);
   if (
@@ -185,7 +198,7 @@ export function parseReportDraft(
   )
     return null;
   if (
-    !/\b(paso|hubo|hay|ocurrio|sucedio|reportar|reporto|veo|acaba de|se produjo|chocaron|colisionaron|se incendi[oó])\b/.test(
+    !/\b(paso|hubo|hay|ocurrio|sucedio|reportar|reporto|veo|acaba de|se produjo|chocaron|colisionaron|se incendio|robaron|asaltaron|hurtaron|atropellaron|se llevaron|me quitaron)\b/.test(
       plain
     ) &&
     !inReportFlow &&
@@ -198,12 +211,15 @@ export function parseReportDraft(
     ['incendio', /\b(incendio|fuego|humo|fuga de gas)\b/],
     [
       'accidente',
-      /\b(accidente|choque|chocaron|colision|colisionaron|atropello|vuelco)\b/,
+      /\b(accidente|choque|chocaron|colision|colisionaron|atropello|atropellaron|vuelco)\b/,
     ],
     ['inundacion', /\b(inundacion|inundado|inundada)\b/],
     ['bloqueo', /\b(bloqueo|via cortada)\b/],
     ['infraestructura', /\b(bache|luminaria|semaforo|alcantarilla|poste)\b/],
-    ['delito', /\b(robo|asalto|hurto)\b/],
+    [
+      'delito',
+      /\b(robo|robaron|robado|robada|asalto|asaltaron|hurto|hurtaron|atraco|atracaron|se llevaron|me quitaron)\b/,
+    ],
   ];
   const category = rules.find(([, pattern]) => pattern.test(plain))?.[0];
   if (!category) return null;

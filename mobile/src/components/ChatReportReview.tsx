@@ -97,7 +97,7 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
   const [referencePoint, setReferencePoint] = useState<Coordinates>();
   const [selectedLabel, setSelectedLabel] = useState('');
   const [places, setPlaces] = useState<PlaceCandidate[]>([]);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(!draft.category);
   const [mapOpen, setMapOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -239,9 +239,14 @@ export function ChatReportReview({ draft, onCancel, onFinish }: Props) {
       setMapOpen(true);
       return;
     }
-    if (!userId || title.trim().length < 5 || description.trim().length < 20) {
+    if (
+      !userId ||
+      !category ||
+      title.trim().length < 5 ||
+      description.trim().length < 20
+    ) {
       setNotice(
-        'Completa el título, la descripción y la ubicación antes de enviar.'
+        'Completa el título, la descripción, la categoría y la ubicación antes de enviar.'
       );
       setEditing(true);
       return;
